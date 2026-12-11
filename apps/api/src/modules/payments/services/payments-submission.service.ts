@@ -81,8 +81,12 @@ export class PaymentsSubmissionService {
       throw new ConflictException('This payment round is no longer open');
     }
 
+    const memberCount = group.memberships?.length || group.maxMembers || 1;
     const currentRound =
-      await this.paymentsRepository.findCurrentRoundByGroupId(group.id);
+      await this.paymentsRepository.findCurrentCollectionRoundByGroupId(
+        group.id,
+        memberCount,
+      );
     if (!currentRound || currentRound.id !== round.id) {
       throw new ConflictException(
         'Payments are only open for the current round',

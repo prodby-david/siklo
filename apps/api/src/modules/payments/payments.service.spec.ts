@@ -25,6 +25,7 @@ describe('PaymentsService', () => {
     findRoundByRoundId: jest.Mock;
     findRoundByGroupCycleAndNumber: jest.Mock;
     findCurrentRoundByGroupId: jest.Mock;
+    findCurrentCollectionRoundByGroupId: jest.Mock;
     findMembership: jest.Mock;
     createPayment: jest.Mock;
     findPaymentByGroupRoundAndUser: jest.Mock;
@@ -50,6 +51,7 @@ describe('PaymentsService', () => {
       findRoundByRoundId: jest.fn(),
       findRoundByGroupCycleAndNumber: jest.fn(),
       findCurrentRoundByGroupId: jest.fn(),
+      findCurrentCollectionRoundByGroupId: jest.fn(),
       findMembership: jest.fn(),
       createPayment: jest.fn(),
       findPaymentByGroupRoundAndUser: jest.fn(),
@@ -211,7 +213,7 @@ describe('PaymentsService', () => {
         allowedPaymentMethods: ['CASH'],
         memberships: [{ userId: 'user-1', position: 1 }],
       });
-      paymentsRepository.findCurrentRoundByGroupId.mockResolvedValue({
+      paymentsRepository.findCurrentCollectionRoundByGroupId.mockResolvedValue({
         id: 'round-current',
       });
 
@@ -248,7 +250,7 @@ describe('PaymentsService', () => {
         roundNumber: 1,
         targetDate: new Date(),
       });
-      paymentsRepository.findCurrentRoundByGroupId.mockResolvedValue({
+      paymentsRepository.findCurrentCollectionRoundByGroupId.mockResolvedValue({
         id: 'round-1',
       });
       paymentsRepository.findPaymentByGroupRoundAndUser.mockResolvedValue(null);
@@ -317,7 +319,7 @@ describe('PaymentsService', () => {
         roundNumber: 1,
         targetDate: new Date(),
       });
-      paymentsRepository.findCurrentRoundByGroupId.mockResolvedValue({
+      paymentsRepository.findCurrentCollectionRoundByGroupId.mockResolvedValue({
         id: 'round-1',
       });
       paymentsRepository.findPaymentByGroupRoundAndUser.mockResolvedValue({
@@ -366,7 +368,7 @@ describe('PaymentsService', () => {
         allowedPaymentMethods: ['CASH'],
         memberships: [{ userId: 'user-1', position: 1 }],
       });
-      paymentsRepository.findCurrentRoundByGroupId.mockResolvedValue({
+      paymentsRepository.findCurrentCollectionRoundByGroupId.mockResolvedValue({
         id: 'round-1',
       });
 
@@ -377,6 +379,55 @@ describe('PaymentsService', () => {
         ),
       ).rejects.toThrow(ConflictException);
       expect(paymentsRepository.createPayment).not.toHaveBeenCalled();
+    });
+
+    it('should allow submitting payment for Turn #2 once Turn #1 is fully collected even if Turn #1 payout is pending', async () => {
+      paymentsRepository.findGroupByGroupId.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'organizer-1',
+        startDate: new Date(),
+        cycleDuration: 1,
+        contributionAmount: 1000,
+        gracePeriodDays: 0,
+        latePenaltyAmount: 0,
+        organizerFeeAmount: 0,
+        allowedPaymentMethods: ['CASH'],
+        memberships: [
+          { userId: 'organizer-1', position: 1 },
+          { userId: 'user-2', position: 2 },
+        ],
+      });
+      paymentsRepository.findMembership.mockResolvedValue({
+        userId: 'user-2',
+        position: 2,
+        user: { name: 'Member Two' },
+      });
+      paymentsRepository.findRoundByRoundId.mockResolvedValue({
+        id: 'round-2',
+        groupId: 'group-1',
+        status: 'PENDING',
+        cycleNumber: 1,
+        roundNumber: 2,
+        targetDate: new Date('2026-08-08'),
+      });
+      paymentsRepository.findCurrentCollectionRoundByGroupId.mockResolvedValue({
+        id: 'round-2',
+      });
+      paymentsRepository.findPaymentByGroupRoundAndUser.mockResolvedValue(null);
+      paymentsRepository.createPayment.mockResolvedValue({
+        id: 'payment-2',
+        status: 'PENDING',
+      });
+
+      const result = await service.submitPayment(
+        { roundId: 'round-2', paymentMethod: 'CASH' },
+        'user-2',
+      );
+
+      expect(result.payment.status).toBe('PENDING');
+      expect(
+        paymentsRepository.findCurrentCollectionRoundByGroupId,
+      ).toHaveBeenCalledWith('group-1', 2);
     });
 
     it('should block resubmission while a payment is awaiting verification', async () => {
@@ -401,7 +452,7 @@ describe('PaymentsService', () => {
         status: 'PENDING',
         targetDate: new Date('2026-08-01'),
       });
-      paymentsRepository.findCurrentRoundByGroupId.mockResolvedValue({
+      paymentsRepository.findCurrentCollectionRoundByGroupId.mockResolvedValue({
         id: 'round-1',
       });
       paymentsRepository.findPaymentByGroupRoundAndUser.mockResolvedValue({
@@ -441,7 +492,7 @@ describe('PaymentsService', () => {
         status: 'PENDING',
         targetDate: new Date('2026-08-01'),
       });
-      paymentsRepository.findCurrentRoundByGroupId.mockResolvedValue({
+      paymentsRepository.findCurrentCollectionRoundByGroupId.mockResolvedValue({
         id: 'round-1',
       });
       paymentsRepository.findPaymentByGroupRoundAndUser.mockResolvedValue({
@@ -502,6 +553,7 @@ describe('PaymentsService', () => {
         service.disbursePayout(
           {
             roundId: 'r-1',
+            paymentMethod: 'E_WALLET',
             referenceNumber: 'REF-12345',
             proofUrl: 'proof.png',
           },
@@ -519,6 +571,7 @@ describe('PaymentsService', () => {
         maxMembers: 2,
         cycleDuration: 2,
         billingCycle: 'MONTHLY',
+        allowedPaymentMethods: ['E_WALLET', 'CASH'],
         memberships: [
           { userId: 'user-1', position: 1, user: { name: 'Member 1' } },
           { userId: 'user-2', position: 2, user: { name: 'Member 2' } },
@@ -550,12 +603,159 @@ describe('PaymentsService', () => {
       });
 
       const result = await service.disbursePayout(
-        { roundId: 'r-1', referenceNumber: 'REF-12345', proofUrl: 'proof.png' },
+        {
+          roundId: 'r-1',
+          paymentMethod: 'E_WALLET',
+          referenceNumber: 'REF-12345',
+          proofUrl: 'proof.png',
+        },
         'organizer-1',
       );
 
       expect(result.success).toBe(true);
       expect(result.round.status).toBe('DISBURSED');
+    });
+
+    it('should disburse cash payout without reference number or proof when group allows CASH', async () => {
+      groupsCoreService.getExistingGroup.mockResolvedValue({
+        id: 'group-1',
+        startDate: new Date(),
+        organizerId: 'organizer-1',
+        contributionAmount: 1000,
+        maxMembers: 2,
+        cycleDuration: 2,
+        billingCycle: 'MONTHLY',
+        allowedPaymentMethods: ['CASH'],
+        memberships: [
+          { userId: 'user-1', position: 1, user: { name: 'Member 1' } },
+          { userId: 'user-2', position: 2, user: { name: 'Member 2' } },
+        ],
+      });
+      paymentsRepository.findRoundByRoundId.mockResolvedValue({
+        id: 'r-1',
+        groupId: 'group-1',
+        status: 'PENDING',
+        cycleNumber: 1,
+        roundNumber: 1,
+        recipientId: 'user-1',
+      });
+      paymentsRepository.findCurrentRoundByGroupId.mockResolvedValue({
+        id: 'r-1',
+      });
+      paymentsRepository.findVerifiedPaymentsByGroupId.mockResolvedValue([
+        { roundId: 'r-1', userId: 'user-1' },
+        { roundId: 'r-1', userId: 'user-2' },
+      ]);
+      paymentsRepository.transitionRoundStatus.mockResolvedValue({
+        id: 'r-1',
+        status: 'DISBURSED',
+      });
+
+      const result = await service.disbursePayout(
+        { roundId: 'r-1', paymentMethod: 'CASH' },
+        'organizer-1',
+      );
+
+      expect(result.success).toBe(true);
+      expect(paymentsRepository.transitionRoundStatus).toHaveBeenCalledWith(
+        'r-1',
+        'PENDING',
+        'DISBURSED',
+        expect.objectContaining({
+          disbursementReferenceNumber: null,
+          disbursementProofUrl: null,
+        }),
+        undefined,
+      );
+      expect(activityService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          activityType: 'PAYOUT_DISBURSED',
+          description: expect.stringContaining('Cash / In-person Handover'),
+        }),
+        undefined,
+      );
+    });
+
+    it('should reject cash disbursement when group does not allow CASH', async () => {
+      groupsCoreService.getExistingGroup.mockResolvedValue({
+        id: 'group-1',
+        startDate: new Date(),
+        organizerId: 'organizer-1',
+        contributionAmount: 1000,
+        maxMembers: 2,
+        cycleDuration: 2,
+        allowedPaymentMethods: ['E_WALLET'],
+        memberships: [
+          { userId: 'user-1', position: 1, user: { name: 'Member 1' } },
+          { userId: 'user-2', position: 2, user: { name: 'Member 2' } },
+        ],
+      });
+      paymentsRepository.findRoundByRoundId.mockResolvedValue({
+        id: 'r-1',
+        groupId: 'group-1',
+        status: 'PENDING',
+        cycleNumber: 1,
+        roundNumber: 1,
+        recipientId: 'user-1',
+      });
+      paymentsRepository.findCurrentRoundByGroupId.mockResolvedValue({
+        id: 'r-1',
+      });
+      paymentsRepository.findVerifiedPaymentsByGroupId.mockResolvedValue([
+        { roundId: 'r-1', userId: 'user-1' },
+        { roundId: 'r-1', userId: 'user-2' },
+      ]);
+
+      await expect(
+        service.disbursePayout(
+          { roundId: 'r-1', paymentMethod: 'CASH' },
+          'organizer-1',
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should allow disbursing Turn #1 payout even after collection has advanced to Turn #2', async () => {
+      groupsCoreService.getExistingGroup.mockResolvedValue({
+        id: 'group-1',
+        startDate: new Date(),
+        organizerId: 'organizer-1',
+        contributionAmount: 1000,
+        maxMembers: 2,
+        cycleDuration: 1,
+        billingCycle: 'MONTHLY',
+        allowedPaymentMethods: ['CASH'],
+        memberships: [
+          { userId: 'user-1', position: 1, user: { name: 'Member 1' } },
+          { userId: 'user-2', position: 2, user: { name: 'Member 2' } },
+        ],
+      });
+      paymentsRepository.findRoundByRoundId.mockResolvedValue({
+        id: 'r-1',
+        groupId: 'group-1',
+        status: 'PENDING',
+        cycleNumber: 1,
+        roundNumber: 1,
+        recipientId: 'user-1',
+      });
+      paymentsRepository.findVerifiedPaymentsByGroupId.mockResolvedValue([
+        { roundId: 'r-1', userId: 'user-1' },
+        { roundId: 'r-1', userId: 'user-2' },
+      ]);
+      paymentsRepository.transitionRoundStatus.mockResolvedValue({
+        id: 'r-1',
+        status: 'DISBURSED',
+      });
+
+      const result = await service.disbursePayout(
+        { roundId: 'r-1', paymentMethod: 'CASH' },
+        'organizer-1',
+      );
+
+      expect(result.success).toBe(true);
+      expect(result.round.status).toBe('DISBURSED');
+      expect(
+        paymentsRepository.findCurrentRoundByGroupId,
+      ).not.toHaveBeenCalled();
     });
   });
 

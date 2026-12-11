@@ -149,6 +149,42 @@ export class PaymentsRepository {
     });
   }
 
+  async findCurrentCollectionRoundByGroupId(
+    groupId: string,
+    memberCount: number,
+  ) {
+    const rounds = await this.prisma.round.findMany({
+      where: { groupId },
+      orderBy: [{ cycleNumber: 'asc' }, { roundNumber: 'asc' }],
+      include: {
+        _count: {
+          select: {
+            payments: {
+              where: { status: PaymentStatus.VERIFIED },
+            },
+          },
+        },
+      },
+    });
+
+    const activeCycle = rounds.find(
+      (round) =>
+        round._count.payments < memberCount ||
+        round.status !== RoundStatus.RECEIVED,
+    )?.cycleNumber;
+
+    if (!activeCycle) return null;
+
+    return (
+      rounds.find(
+        (round) =>
+          round.cycleNumber === activeCycle &&
+          round.status === RoundStatus.PENDING &&
+          round._count.payments < memberCount,
+      ) ?? null
+    );
+  }
+
   async findUserActiveGroupsWithMemberships(userId: string) {
     return this.prisma.group.findMany({
       where: {

@@ -7,6 +7,7 @@ import { PrismaService } from '@/database/prisma.service';
 import { GroupsRepository } from '../groups.repository';
 import { ActivityService } from '../../activity/activity.service';
 import { GroupsCoreService } from './groups-core.service';
+import { computeGroupCompletion } from '@/commons/utils/computeGroupCompletion';
 
 @Injectable()
 export class GroupsTurnsService {
@@ -88,6 +89,11 @@ export class GroupsTurnsService {
     );
     if (group.organizerId !== organizerUserId) {
       throw new ForbiddenException('Only the organizer can post announcements');
+    }
+    if (computeGroupCompletion(group).isComplete) {
+      throw new ConflictException(
+        'Announcements are closed because this group cycle has already completed',
+      );
     }
 
     const activity = await this.activityService.createActivity({

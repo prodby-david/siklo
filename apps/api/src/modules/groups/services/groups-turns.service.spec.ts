@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { GroupsTurnsService } from './groups-turns.service';
 import { GroupsCoreService } from './groups-core.service';
 import { GroupsRepository } from '../groups.repository';
@@ -78,6 +78,28 @@ describe('GroupsTurnsService', () => {
       await expect(
         service.sendAnnouncement(groupId, 'Hello', 'not-organizer'),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw ConflictException when group cycle is already complete', async () => {
+      const groupId = 'group-1';
+      const organizerUserId = 'organizer-1';
+
+      groupsCoreService.getExistingGroup.mockResolvedValue({
+        id: groupId,
+        organizerId: organizerUserId,
+        startDate: new Date(),
+        cycleDuration: 1,
+        maxMembers: 1,
+        organizerFeeAmount: 0,
+        memberships: [{ userId: organizerUserId }],
+        payments: [{ status: 'VERIFIED', userId: organizerUserId }],
+        rounds: [{ status: 'RECEIVED' }],
+      });
+
+      await expect(
+        service.sendAnnouncement(groupId, 'Cycle done notice', organizerUserId),
+      ).rejects.toThrow(ConflictException);
+      expect(activityService.createActivity).not.toHaveBeenCalled();
     });
   });
 });

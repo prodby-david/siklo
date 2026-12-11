@@ -17,6 +17,12 @@ import { NotificationsService } from '../../notifications/notifications.service'
 import { PaymentsRepository } from '../payments.repository';
 import { PrismaService } from '@/database/prisma.service';
 
+const DISBURSEMENT_CHANNEL_LABELS: Record<string, string> = {
+  CASH: 'Cash / In-person Handover',
+  E_WALLET: 'E-Wallet',
+  BANK_TRANSFER: 'Bank Transfer',
+};
+
 @Injectable()
 export class PaymentsPayoutService {
   constructor(
@@ -146,14 +152,6 @@ export class PaymentsPayoutService {
       );
     }
 
-    const currentRound =
-      await this.paymentsRepository.findCurrentRoundByGroupId(group.id);
-    if (!currentRound || currentRound.id !== round.id) {
-      throw new ConflictException(
-        'Only the current payout round can be disbursed',
-      );
-    }
-
     const memberships = group.memberships || [];
     const recipientMembership = memberships.find(
       (membership) => membership.userId === round.recipientId,
@@ -181,6 +179,16 @@ export class PaymentsPayoutService {
       );
     }
 
+    const allowedMethods =
+      group.allowedPaymentMethods && group.allowedPaymentMethods.length > 0
+        ? group.allowedPaymentMethods
+        : ['CASH'];
+    if (!allowedMethods.includes(dto.paymentMethod)) {
+      throw new BadRequestException(
+        `${dto.paymentMethod.replace('_', ' ')} disbursement is not enabled for this group`,
+      );
+    }
+
     const recipientName =
       recipientMembership.user?.name || 'Scheduled Beneficiary';
     const recipientUserId = recipientMembership.userId;
@@ -189,13 +197,9 @@ export class PaymentsPayoutService {
       totalMembers,
     );
 
-    const gatewayInfo = recipientMembership.preferredPaymentMethod
-      ? `${recipientMembership.preferredPaymentMethod}${
-          recipientMembership.paymentAccountDetails
-            ? `: ${recipientMembership.paymentAccountDetails}`
-            : ''
-        }`
-      : 'Preferred Gateway';
+    const gatewayInfo =
+      DISBURSEMENT_CHANNEL_LABELS[dto.paymentMethod] ||
+      dto.paymentMethod.replace('_', ' ');
 
     const refInfo = dto.referenceNumber ? ` [Ref: ${dto.referenceNumber}]` : '';
     const description = `Organizer disbursed the lump-sum payout of ₱${poolTotal.toLocaleString()} to ${recipientName} for Turn #${round.roundNumber} (Cycle ${round.cycleNumber}) via ${gatewayInfo}${refInfo}.`;

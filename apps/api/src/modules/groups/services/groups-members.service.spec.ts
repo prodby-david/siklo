@@ -126,24 +126,34 @@ describe('GroupsMembersService', () => {
       );
     });
 
-    it('should throw ForbiddenException when payment accounts have no usable number', async () => {
+    it('should join group successfully without saved payment accounts', async () => {
       const dto = { inviteCode: 'ABC123' };
-      const userId = 'user-2';
+      const userId = 'user-3';
+      const mockGroup = {
+        id: 'group-1',
+        maxMembers: 5,
+        payoutSequence: 'RANDOM',
+        startDate: null,
+      };
 
       prisma.$transaction.mockImplementation(async (cb) => {
+        groupsRepository.findGroupByInviteCode.mockResolvedValue(mockGroup);
+        groupsRepository.findMembershipsByGroupId.mockResolvedValue([
+          { position: 1 },
+        ]);
+        groupsRepository.findMembership.mockResolvedValue(null);
+        groupsRepository.createMembership.mockResolvedValue({});
         return cb({
-          user: {
-            findUnique: jest.fn().mockResolvedValue({
-              id: userId,
-              paymentAccounts: { gcashName: 'Juan' },
-            }),
+          group: {
+            findUnique: jest.fn().mockResolvedValue(mockGroup),
           },
         });
       });
 
-      await expect(service.joinGroup(dto, userId)).rejects.toThrow(
-        ForbiddenException,
-      );
+      const result = await service.joinGroup(dto, userId);
+
+      expect(result.message).toBe('Group joined successfully');
+      expect(result.groupId).toBe('group-1');
     });
   });
 

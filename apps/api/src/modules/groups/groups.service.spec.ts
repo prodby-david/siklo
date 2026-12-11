@@ -128,6 +128,45 @@ describe('GroupsService', () => {
       expect(result.group.id).toBe('group-1');
     });
 
+    it('should create a cash-only group without saved payment accounts', async () => {
+      const dto = {
+        name: 'Cash Group',
+        description: 'Cash Description',
+        contributionAmount: 1000,
+        billingCycle: 'WEEKLY' as const,
+        payoutSequence: 'RANDOM' as const,
+        cycleDuration: 4,
+        maxMembers: 5,
+        allowedPaymentMethods: ['CASH' as const],
+        gracePeriodDays: 0,
+        latePenaltyAmount: 0,
+        isOrganizerParticipating: true,
+        organizerFeeAmount: 0,
+      };
+      const userId = 'user-1';
+
+      groupsRepository.findGroupByName.mockResolvedValue(null);
+      prisma.$transaction.mockImplementation(async (cb) => {
+        return cb({
+          user: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: userId,
+              paymentAccounts: null,
+              subscriptionPlan: 'STARTER',
+            }),
+          },
+          group: {
+            create: jest.fn().mockResolvedValue({ id: 'group-cash', ...dto }),
+          },
+        });
+      });
+
+      const result = await service.createGroup(dto, userId);
+
+      expect(result.message).toBe('Group created successfully');
+      expect(result.group.id).toBe('group-cash');
+    });
+
     it('should throw ConflictException if group name already exists', async () => {
       const dto = {
         name: 'Existing Group',
@@ -189,6 +228,36 @@ describe('GroupsService', () => {
               paymentAccounts: { gcashNumber: '09123456789' },
             }),
           },
+          group: {
+            findUnique: jest.fn().mockResolvedValue(mockGroup),
+          },
+        });
+      });
+
+      const result = await service.joinGroup(dto, userId);
+
+      expect(result.message).toBe('Group joined successfully');
+      expect(result.groupId).toBe('group-1');
+    });
+
+    it('should join group without saved payment accounts', async () => {
+      const dto = { inviteCode: 'ABC123' };
+      const userId = 'user-3';
+      const mockGroup = {
+        id: 'group-1',
+        maxMembers: 5,
+        payoutSequence: 'RANDOM',
+        startDate: null,
+      };
+
+      prisma.$transaction.mockImplementation(async (cb) => {
+        groupsRepository.findGroupByInviteCode.mockResolvedValue(mockGroup);
+        groupsRepository.findMembershipsByGroupId.mockResolvedValue([
+          { position: 1 },
+        ]);
+        groupsRepository.findMembership.mockResolvedValue(null);
+        groupsRepository.createMembership.mockResolvedValue({});
+        return cb({
           group: {
             findUnique: jest.fn().mockResolvedValue(mockGroup),
           },

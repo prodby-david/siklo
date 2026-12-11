@@ -31,7 +31,10 @@ describe('GroupsCoreService', () => {
   };
   let activityService: { createActivity: jest.Mock };
   let notificationService: { createNotification: jest.Mock };
-  let prisma: { $transaction: jest.Mock };
+  let prisma: {
+    $transaction: jest.Mock;
+    user: { findUnique: jest.Mock };
+  };
 
   beforeEach(async () => {
     groupsRepository = {
@@ -57,6 +60,9 @@ describe('GroupsCoreService', () => {
 
     prisma = {
       $transaction: jest.fn(),
+      user: {
+        findUnique: jest.fn(),
+      },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -116,7 +122,46 @@ describe('GroupsCoreService', () => {
       expect(result.group.id).toBe('group-1');
     });
 
-    it('should throw ForbiddenException when payment accounts have no usable number', async () => {
+    it('should create a cash-only group without saved payment accounts', async () => {
+      const dto = {
+        name: 'Cash Only Circle',
+        description: 'Cash test',
+        contributionAmount: 1000,
+        billingCycle: 'WEEKLY' as const,
+        payoutSequence: 'RANDOM' as const,
+        cycleDuration: 4,
+        maxMembers: 5,
+        allowedPaymentMethods: ['CASH' as const],
+        gracePeriodDays: 0,
+        latePenaltyAmount: 0,
+        isOrganizerParticipating: true,
+        organizerFeeAmount: 0,
+      };
+      const userId = 'user-1';
+
+      groupsRepository.findGroupByName.mockResolvedValue(null);
+      prisma.$transaction.mockImplementation(async (cb) => {
+        return cb({
+          user: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: userId,
+              paymentAccounts: null,
+              subscriptionPlan: 'STARTER',
+            }),
+          },
+          group: {
+            create: jest.fn().mockResolvedValue({ id: 'group-cash', ...dto }),
+          },
+        });
+      });
+
+      const result = await service.createGroup(dto, userId);
+
+      expect(result.message).toBe('Group created successfully');
+      expect(result.group.id).toBe('group-cash');
+    });
+
+    it('should throw ForbiddenException when e-wallet is selected without a usable number', async () => {
       const dto = {
         name: 'No Setup Group',
         description: 'Test',
@@ -139,6 +184,40 @@ describe('GroupsCoreService', () => {
             findUnique: jest.fn().mockResolvedValue({
               id: userId,
               paymentAccounts: { gcashName: 'Juan' },
+              subscriptionPlan: 'STARTER',
+            }),
+          },
+        });
+      });
+
+      await expect(service.createGroup(dto, userId)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('should throw ForbiddenException when bank transfer is selected without a bank account', async () => {
+      const dto = {
+        name: 'Missing Bank Group',
+        description: 'Test',
+        contributionAmount: 1000,
+        billingCycle: 'WEEKLY' as const,
+        payoutSequence: 'RANDOM' as const,
+        cycleDuration: 4,
+        maxMembers: 5,
+        allowedPaymentMethods: ['BANK_TRANSFER' as const],
+        gracePeriodDays: 0,
+        latePenaltyAmount: 0,
+        isOrganizerParticipating: true,
+        organizerFeeAmount: 0,
+      };
+      const userId = 'user-1';
+
+      prisma.$transaction.mockImplementation(async (cb) => {
+        return cb({
+          user: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: userId,
+              paymentAccounts: { gcashNumber: '09123456789' },
               subscriptionPlan: 'STARTER',
             }),
           },
@@ -450,6 +529,74 @@ describe('GroupsCoreService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('group-completed');
       expect(result[0].status).toBe('COMPLETED');
+    });
+  });
+
+  describe('updateGroup', () => {
+    it('should allow updating allowedPaymentMethods to CASH without saved accounts', async () => {
+      groupsRepository.getGroupById.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'organizer-1',
+        startDate: null,
+      });
+      prisma.user.findUnique.mockResolvedValue({
+        paymentAccounts: null,
+      });
+      groupsRepository.updateGroup.mockResolvedValue({
+        id: 'group-1',
+        allowedPaymentMethods: ['CASH'],
+      });
+
+      const result = await service.updateGroup(
+        'group-1',
+        { allowedPaymentMethods: ['CASH'] },
+        'organizer-1',
+      );
+
+      expect(result.message).toBe('Group updated successfully');
+      expect(groupsRepository.updateGroup).toHaveBeenCalledWith('group-1', {
+        allowedPaymentMethods: ['CASH'],
+      });
+    });
+
+    it('should throw ForbiddenException when enabling E_WALLET without saved e-wallet account', async () => {
+      groupsRepository.getGroupById.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'organizer-1',
+        startDate: null,
+      });
+      prisma.user.findUnique.mockResolvedValue({
+        paymentAccounts: null,
+      });
+
+      await expect(
+        service.updateGroup(
+          'group-1',
+          { allowedPaymentMethods: ['E_WALLET'] },
+          'organizer-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(groupsRepository.updateGroup).not.toHaveBeenCalled();
+    });
+
+    it('should throw ForbiddenException when enabling BANK_TRANSFER without saved bank account', async () => {
+      groupsRepository.getGroupById.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'organizer-1',
+        startDate: null,
+      });
+      prisma.user.findUnique.mockResolvedValue({
+        paymentAccounts: { gcashNumber: '09171234567' },
+      });
+
+      await expect(
+        service.updateGroup(
+          'group-1',
+          { allowedPaymentMethods: ['BANK_TRANSFER'] },
+          'organizer-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(groupsRepository.updateGroup).not.toHaveBeenCalled();
     });
   });
 });

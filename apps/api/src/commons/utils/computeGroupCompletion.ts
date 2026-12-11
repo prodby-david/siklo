@@ -1,9 +1,5 @@
 export const VERIFIED_PAYMENT_STATUS = 'VERIFIED';
-export const COMPLETED_ROUND_STATUSES = new Set([
-  'DISBURSED',
-  'RECEIVED',
-  'PAID',
-]);
+export const COMPLETED_ROUND_STATUSES = new Set(['RECEIVED', 'PAID']);
 
 export interface GroupCompletionPayment {
   status: string;

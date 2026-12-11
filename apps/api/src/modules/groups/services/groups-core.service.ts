@@ -18,7 +18,7 @@ import { shuffle } from '../utils/shuffleMembers';
 import { computeGroupCompletion } from '@/commons/utils/computeGroupCompletion';
 import { BILLING_CYCLE_DAYS } from '@/commons/constants/billing-cycle.constants';
 import { computeNextPayoutee } from '@/commons/utils/computeNextPayoutee';
-import { hasUsablePaymentAccount } from '@/commons/utils/hasUsablePaymentAccount';
+import { getMissingPaymentMethods } from '@/commons/utils/hasUsablePaymentAccount';
 import { SUBSCRIPTION_PLAN_LIMITS } from '@/commons/constants/subscription-plan.constant';
 
 @Injectable()
@@ -38,14 +38,28 @@ export class GroupsCoreService {
     return group;
   }
 
+  private assertAllowedMethodsConfigured(
+    paymentAccounts: unknown,
+    allowedPaymentMethods?: readonly string[] | null,
+  ) {
+    const missingMethods = getMissingPaymentMethods(
+      paymentAccounts,
+      allowedPaymentMethods,
+    );
+    if (missingMethods.length > 0) {
+      throw new ForbiddenException(
+        'Configure matching digital payment account details in Settings before enabling online payment channels',
+      );
+    }
+  }
+
   async createGroup(dto: CreateGroupData, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId } });
-      if (!hasUsablePaymentAccount(user?.paymentAccounts)) {
-        throw new ForbiddenException(
-          'Payment account setup required in Settings before creating a group',
-        );
-      }
+      this.assertAllowedMethodsConfigured(
+        user?.paymentAccounts,
+        dto.allowedPaymentMethods,
+      );
 
       const userPlan =
         user?.subscriptionPlan &&
@@ -378,6 +392,17 @@ export class GroupsCoreService {
           'Group parameters cannot be modified once the cycle has started',
         );
       }
+    }
+
+    if (dto.allowedPaymentMethods !== undefined) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { paymentAccounts: true },
+      });
+      this.assertAllowedMethodsConfigured(
+        user?.paymentAccounts,
+        dto.allowedPaymentMethods,
+      );
     }
 
     const updatedGroup = await this.groupsRepository.updateGroup(groupId, dto);
