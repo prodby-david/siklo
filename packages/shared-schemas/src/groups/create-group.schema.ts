@@ -32,7 +32,7 @@ export const createGroupBaseSchema = z.object({
       message: "Please select valid payment methods",
     })
     .min(1, "Please select at least 1 allowed payment method for members")
-    .default(["E_WALLET", "BANK_TRANSFER", "CASH"]),
+    .default(["CASH"]),
   paymentDetails: z.string().optional(),
   gracePeriodDays: z.coerce
     .number()

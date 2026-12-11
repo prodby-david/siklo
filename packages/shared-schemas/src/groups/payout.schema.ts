@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { uuidSchema } from "../common/identifier.schema.js";
+import {
+  optionalProofSchema,
+  uuidSchema,
+} from "../common/identifier.schema.js";
+import { PAYMENT_METHODS } from "../enums/payment-method.js";
+import { validateDigitalTransferProof } from "../common/payment-proof.validation.js";
 
 export const requestAdvancePayoutSchema = z
   .object({
@@ -20,17 +25,23 @@ export const requestAdvancePayoutSchema = z
 export const disbursePayoutSchema = z
   .object({
     roundId: uuidSchema,
+    paymentMethod: z.enum(PAYMENT_METHODS),
     referenceNumber: z
       .string()
       .trim()
-      .min(3, "Disbursement reference number is required (min 3 characters)")
-      .max(100, "Reference number cannot exceed 100 characters"),
-    proofUrl: z
-      .string()
-      .trim()
-      .min(1, "Transfer proof screenshot or receipt is required"),
+      .max(100, "Reference number cannot exceed 100 characters")
+      .optional()
+      .or(z.literal("")),
+    proofUrl: optionalProofSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) =>
+    validateDigitalTransferProof(data, ctx, {
+      referenceMessage:
+        "Disbursement reference number is required (min 3 characters)",
+      proofMessage: "Transfer proof screenshot or receipt is required",
+    }),
+  );
 
 export const confirmPayoutReceiptSchema = z
   .object({

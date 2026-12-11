@@ -4,16 +4,39 @@ import {
   optionalProofSchema,
   uuidSchema,
 } from "../common/identifier.schema.js";
+import { validateDigitalTransferProof } from "../common/payment-proof.validation.js";
 
-export const submitPaymentSchema = z
+const SUBMIT_PAYMENT_PROOF_MESSAGES = {
+  referenceMessage:
+    "Transaction reference number is required (min 3 characters)",
+  proofMessage: "Payment receipt or proof screenshot is required",
+};
+
+const submitPaymentBaseSchema = z
   .object({
     roundId: uuidSchema,
     paymentMethod: z.enum(PAYMENT_METHODS),
-    referenceNumber: z.string().trim().max(100).optional(),
+    referenceNumber: z
+      .string()
+      .trim()
+      .max(100, "Reference number cannot exceed 100 characters")
+      .optional()
+      .or(z.literal("")),
     proofUrl: optionalProofSchema,
     includeOrganizerFee: z.boolean().optional(),
   })
   .strict();
+
+export const submitPaymentSchema = submitPaymentBaseSchema.superRefine(
+  (data, ctx) =>
+    validateDigitalTransferProof(data, ctx, SUBMIT_PAYMENT_PROOF_MESSAGES),
+);
+
+export const paymentSubmissionFormSchema = submitPaymentBaseSchema
+  .omit({ roundId: true })
+  .superRefine((data, ctx) =>
+    validateDigitalTransferProof(data, ctx, SUBMIT_PAYMENT_PROOF_MESSAGES),
+  );
 
 export const rejectPaymentSchema = z
   .object({
@@ -66,6 +89,9 @@ export const markMemberRejectedSchema = z
   .strict();
 
 export type SubmitPaymentDTO = z.infer<typeof submitPaymentSchema>;
+export type PaymentSubmissionFormDTO = z.infer<
+  typeof paymentSubmissionFormSchema
+>;
 export type RejectPaymentDTO = z.infer<typeof rejectPaymentSchema>;
 export type UpdateMemberPaymentPreferenceDTO = z.infer<
   typeof updateMemberPaymentPreferenceSchema

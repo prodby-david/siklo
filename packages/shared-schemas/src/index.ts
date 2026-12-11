@@ -39,11 +39,13 @@ export {
 } from "./groups/update-group.schema.js";
 export {
   submitPaymentSchema,
+  paymentSubmissionFormSchema,
   rejectPaymentSchema,
   updateMemberPaymentPreferenceSchema,
   markMemberPaidSchema,
   markMemberRejectedSchema,
   type SubmitPaymentDTO,
+  type PaymentSubmissionFormDTO,
   type RejectPaymentDTO,
   type UpdateMemberPaymentPreferenceDTO,
   type MarkMemberPaidDTO,
