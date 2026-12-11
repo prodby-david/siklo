@@ -16,76 +16,65 @@ export default function SimulatorMemberRow({
   simulationFinished,
   membersCount,
 }: SimulatorMemberRowProps) {
+  const isActiveRecipient = isCurrentRecipient && !simulationFinished;
+
   return (
     <div
-      className={`p-3 sm:p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 ${
-        isCurrentRecipient && !simulationFinished
-          ? "border-brand-accent/40 bg-brand-accent/10 ring-1 ring-brand-accent/30"
-          : "border-brand-accent/25 bg-card/80 backdrop-blur-xl"
+      className={`grid grid-cols-1 items-center gap-3 px-4 py-3.5 transition-colors duration-150 sm:grid-cols-12 sm:px-6 ${
+        isActiveRecipient ? "bg-brand-accent-soft/50" : "bg-card"
       }`}
     >
-      <div className="flex items-center gap-3">
-        <div
-          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-            isCurrentRecipient && !simulationFinished
-              ? "bg-brand-accent/20 text-brand-accent"
-              : "bg-brand-accent/10 text-brand-accent"
+      <div className="flex items-center gap-3 sm:col-span-5">
+        <User
+          className={`h-4 w-4 shrink-0 ${
+            isActiveRecipient ? "text-brand-accent" : "text-neutral-subtext"
           }`}
-        >
-          <User className="w-4 h-4" />
-        </div>
-        <div>
-          <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-            {member.name}
-            {isCurrentRecipient && !simulationFinished && (
-              <span className="text-[9px] font-bold text-brand-accent bg-brand-accent/15 px-1.5 py-0.5 rounded-full uppercase tracking-wider border border-brand-accent/25">
+        />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+            <span className="truncate">{member.name}</span>
+            {isActiveRecipient && (
+              <span className="rounded-sm bg-brand-accent-soft px-2 py-0.5 text-xs font-semibold text-brand-accent">
                 Recipient
               </span>
             )}
           </div>
-          <div className="text-[10px] text-neutral-subtext font-semibold">
-            Payout Slot: Round {member.payoutRound}
+          <div className="siklo-tabular text-xs text-neutral-subtext">
+            Slot #{member.payoutRound}
           </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 text-right w-full sm:w-auto pt-2 sm:pt-0 border-t border-brand-accent/15 sm:border-0">
-        <div className="flex flex-col text-left sm:text-right">
-          <div className="text-[10px] text-neutral-subtext font-semibold uppercase tracking-wider">
-            Current Action
-          </div>
-          <div className="text-[11px] font-bold text-foreground flex items-center gap-1">
-            {simulationFinished ? (
-              <span className="text-neutral-subtext">Cycle Finished</span>
-            ) : isCurrentRecipient ? (
-              <span className="flex items-center gap-0.5 font-bold text-success">
-                <ArrowUpRight className="w-3 h-3" />
-                Receiving ₱{(amount * membersCount).toLocaleString()}
-              </span>
-            ) : (
-              <span className="text-neutral-subtext flex items-center gap-0.5">
-                <ArrowDownLeft className="w-3 h-3 text-neutral-subtext/70" />
-                Paying ₱{amount.toLocaleString()}
-              </span>
-            )}
-          </div>
+      <div className="flex items-center justify-between gap-4 border-t border-neutral-border pt-2.5 sm:col-span-7 sm:grid sm:grid-cols-7 sm:border-0 sm:pt-0">
+        <div className="flex items-center text-sm sm:col-span-4 sm:justify-end">
+          {simulationFinished ? (
+            <span className="text-xs font-medium text-neutral-subtext">
+              Cycle Finished
+            </span>
+          ) : isCurrentRecipient ? (
+            <span className="siklo-tabular flex items-center gap-0.5 font-bold text-success">
+              <ArrowUpRight className="h-3.5 w-3.5" />
+              +₱{(amount * membersCount).toLocaleString()}
+            </span>
+          ) : (
+            <span className="siklo-tabular flex items-center gap-0.5 font-medium text-neutral-subtext">
+              <ArrowDownLeft className="h-3.5 w-3.5 text-neutral-subtext/70" />
+              -₱{amount.toLocaleString()}
+            </span>
+          )}
         </div>
 
-        <div className="flex flex-col text-right">
-          <div className="text-[10px] text-neutral-subtext font-semibold uppercase tracking-wider">
-            Net Balance
-          </div>
-          <div
-            className={`text-xs font-extrabold ${
-              member.netBalance > 0
-                ? "text-success"
-                : member.netBalance < 0
+        <div
+          className={`siklo-tabular text-right text-sm font-bold sm:col-span-3 ${
+            member.netBalance > 0
+              ? "text-success"
+              : member.netBalance < 0
                 ? "text-danger"
                 : "text-foreground"
-            }`}
-          >
-            {member.netBalance > 0 ? "+" : ""}₱{member.netBalance.toLocaleString()}
-          </div>
+          }`}
+        >
+          {member.netBalance > 0 ? "+" : ""}₱
+          {member.netBalance.toLocaleString()}
         </div>
       </div>
     </div>

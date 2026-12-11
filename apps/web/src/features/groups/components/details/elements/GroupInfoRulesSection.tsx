@@ -1,4 +1,3 @@
-import { Clock, AlertTriangle } from "lucide-react";
 import formatDate from "@/shared/utils/formatDate";
 import type { GroupInfoRulesSectionProps } from "../../../types/group.types";
 
@@ -13,54 +12,56 @@ export default function GroupInfoRulesSection({
 }: GroupInfoRulesSectionProps) {
   return (
     <>
-      <div className="flex justify-between items-center">
+      <div className="flex items-center justify-between">
         <span className="text-neutral-subtext">Start Date</span>
         <span className="font-semibold text-foreground">
-          {startDate ? formatDate(startDate) : "Pending (Not Started)"}
+          {startDate ? formatDate(startDate) : "Pending"}
         </span>
       </div>
 
-      <div className="flex justify-between items-center">
+      <div className="flex items-center justify-between">
         <span className="text-neutral-subtext">Est. End Date</span>
         <span className="font-semibold text-foreground">
           {endDate ? formatDate(endDate) : "Pending"}
         </span>
       </div>
 
-      <div className="flex justify-between items-center">
-        <span className="text-neutral-subtext">Total Duration</span>
-        <span className="font-semibold text-foreground">
+      <div className="flex items-center justify-between">
+        <span className="text-neutral-subtext">Duration</span>
+        <span className="font-semibold text-foreground siklo-tabular">
           {totalDays > 0 ? `${totalDays} Days` : "Calculating..."}
         </span>
       </div>
 
-      <div className="flex justify-between items-center">
-        <span className="text-neutral-subtext">Billing Frequency</span>
+      <div className="flex items-center justify-between">
+        <span className="text-neutral-subtext">Billing Cycle</span>
         <span className="font-semibold text-foreground">{billingLabel}</span>
       </div>
 
-      <div className="flex justify-between items-center">
-        <span className="text-neutral-subtext">Payout Distribution</span>
+      <div className="flex items-center justify-between">
+        <span className="text-neutral-subtext">Payout Order</span>
         <span className="font-semibold text-foreground">{sequenceLabel}</span>
       </div>
 
-      <div className="pt-2 border-t border-neutral-border/50 space-y-2">
-        <div className="flex justify-between items-center">
-          <span className="text-neutral-subtext flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-brand-accent" /> Grace Period
-          </span>
-          <span className="font-semibold text-foreground">
+      <div className="space-y-2 border-t border-neutral-border/60 pt-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-neutral-subtext">Grace Period</span>
+          <span className="font-semibold text-foreground siklo-tabular">
             {gracePeriodDays && gracePeriodDays > 0
               ? `${gracePeriodDays} Day(s)`
-              : "None (Due Immediately)"}
+              : "None"}
           </span>
         </div>
 
-        <div className="flex justify-between items-center">
-          <span className="text-neutral-subtext flex items-center gap-1.5">
-            <AlertTriangle className="h-3.5 w-3.5 text-warning" /> Daily Late Penalty
-          </span>
-          <span className="font-bold text-warning">
+        <div className="flex items-center justify-between">
+          <span className="text-neutral-subtext">Daily Late Penalty</span>
+          <span
+            className={`font-semibold siklo-tabular ${
+              latePenaltyAmount && latePenaltyAmount > 0
+                ? "text-warning"
+                : "text-foreground"
+            }`}
+          >
             {latePenaltyAmount && latePenaltyAmount > 0
               ? `${latePenaltyAmount}% / day`
               : "None"}

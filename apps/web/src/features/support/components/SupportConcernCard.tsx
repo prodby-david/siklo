@@ -1,4 +1,7 @@
-import { ChevronDown, CheckCircle2, Info } from "lucide-react";
+"use client";
+
+import { ChevronDown, Info } from "lucide-react";
+import { MotionCollapse } from "@/shared/motion";
 import { ConcernItem } from "../types/support.types";
 
 interface SupportConcernCardProps {
@@ -13,40 +16,42 @@ export default function SupportConcernCard({
   onToggle,
 }: SupportConcernCardProps) {
   return (
-    <div className="rounded-2xl border border-neutral-border/70 bg-card overflow-hidden transition-all duration-200 hover:border-brand-accent/30 shadow-2xs">
+    <div
+      className={`rounded-sm border bg-card overflow-hidden transition-colors duration-150 ${
+        isExpanded
+          ? "border-brand-accent/45"
+          : "border-neutral-border hover:border-neutral-border-strong"
+      }`}
+    >
       <button
         type="button"
         onClick={onToggle}
+        aria-expanded={isExpanded}
         className="w-full flex items-center justify-between gap-4 p-4 sm:p-5 text-left cursor-pointer transition-colors"
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-brand-accent/10 text-brand-accent border border-brand-accent/20 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-4 h-4" />
-          </div>
-          <span className="text-sm font-bold text-foreground leading-snug">
-            {item.question}
-          </span>
-        </div>
+        <span className="text-sm sm:text-[15px] font-semibold tracking-[-0.01em] text-foreground leading-snug">
+          {item.question}
+        </span>
         <ChevronDown
-          className={`w-4 h-4 text-neutral-subtext shrink-0 transition-transform duration-200 ${
+          className={`w-4 h-4 text-neutral-subtext shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             isExpanded ? "rotate-180 text-brand-accent" : ""
           }`}
         />
       </button>
 
-      {isExpanded && (
-        <div className="px-4 pb-5 pt-1 sm:px-5 sm:pb-5 border-t border-neutral-border/40 space-y-3 bg-neutral-table-stripe/30">
-          <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed">
+      <MotionCollapse isOpen={isExpanded}>
+        <div className="px-4 pb-5 pt-4 sm:px-5 sm:pb-5 border-t border-neutral-border space-y-3.5 bg-surface-sunken/35">
+          <p className="text-sm text-foreground/85 siklo-prose">
             {item.answer}
           </p>
           {item.actionHint && (
-            <div className="flex items-start gap-2 p-2.5 rounded-xl bg-brand-accent/5 border border-brand-accent/20 text-[11px] sm:text-xs text-foreground font-medium">
-              <Info className="w-3.5 h-3.5 text-brand-accent shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-3 rounded-sm bg-card border border-neutral-border text-[13px] text-foreground font-medium leading-relaxed">
+              <Info className="w-4 h-4 text-brand-accent shrink-0 mt-0.5" />
               <span>{item.actionHint}</span>
             </div>
           )}
         </div>
-      )}
+      </MotionCollapse>
     </div>
   );
 }

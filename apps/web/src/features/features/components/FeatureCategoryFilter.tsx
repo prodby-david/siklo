@@ -1,7 +1,9 @@
+"use client";
 
 import type { ReactNode } from "react";
 import { FeatureCategory } from "../types/features.types";
 import { Layers, RotateCcw, ShieldCheck, Users, Settings } from "lucide-react";
+import { MotionTabIndicator } from "@/shared/motion";
 
 interface FeatureCategoryFilterProps {
   activeCategory: FeatureCategory;
@@ -9,11 +11,27 @@ interface FeatureCategoryFilterProps {
 }
 
 const categories: { id: FeatureCategory; label: string; icon: ReactNode }[] = [
-  { id: "all", label: "All Features", icon: <Layers className="w-3.5 h-3.5" /> },
-  { id: "rotation", label: "Rotation & Payouts", icon: <RotateCcw className="w-3.5 h-3.5" /> },
-  { id: "transparency", label: "Ledger & Security", icon: <ShieldCheck className="w-3.5 h-3.5" /> },
-  { id: "collaboration", label: "Group & Activity Logs", icon: <Users className="w-3.5 h-3.5" /> },
-  { id: "customization", label: "Personalization", icon: <Settings className="w-3.5 h-3.5" /> },
+  { id: "all", label: "All Features", icon: <Layers className="h-4 w-4" /> },
+  {
+    id: "rotation",
+    label: "Rotation & Payouts",
+    icon: <RotateCcw className="h-4 w-4" />,
+  },
+  {
+    id: "transparency",
+    label: "Ledger & Security",
+    icon: <ShieldCheck className="h-4 w-4" />,
+  },
+  {
+    id: "collaboration",
+    label: "Group & Activity Logs",
+    icon: <Users className="h-4 w-4" />,
+  },
+  {
+    id: "customization",
+    label: "Personalization",
+    icon: <Settings className="h-4 w-4" />,
+  },
 ];
 
 export default function FeatureCategoryFilter({
@@ -21,7 +39,7 @@ export default function FeatureCategoryFilter({
   onSelectCategory,
 }: FeatureCategoryFilterProps) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 mb-10 w-full">
+    <div className="mb-12 flex w-full flex-wrap items-center justify-center gap-2.5">
       {categories.map((cat) => {
         const isActive = activeCategory === cat.id;
         return (
@@ -29,14 +47,20 @@ export default function FeatureCategoryFilter({
             key={cat.id}
             type="button"
             onClick={() => onSelectCategory(cat.id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all duration-200 cursor-pointer ${
+            className={`relative flex cursor-pointer items-center gap-2 rounded-sm px-4 py-2 text-xs font-semibold transition-colors duration-150 sm:text-sm ${
               isActive
-                ? "border border-brand-accent bg-brand-accent text-brand-accent-foreground"
-                : "bg-background/80 text-neutral-subtext border border-neutral-border hover:border-brand-accent/30 hover:text-foreground"
+                ? "text-surface-inverse-foreground dark:text-brand-accent-foreground"
+                : "border border-neutral-border bg-card text-neutral-subtext hover:border-neutral-border-strong hover:text-foreground"
             }`}
           >
-            {cat.icon}
-            <span>{cat.label}</span>
+            {isActive && (
+              <MotionTabIndicator
+                layoutId="feature-category-pill"
+                className="pointer-events-none absolute inset-0 rounded-sm bg-surface-inverse dark:bg-brand-accent"
+              />
+            )}
+            <span className="relative z-10">{cat.icon}</span>
+            <span className="relative z-10">{cat.label}</span>
           </button>
         );
       })}

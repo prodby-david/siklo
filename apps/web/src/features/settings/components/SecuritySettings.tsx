@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Lock, KeyRound, ShieldCheck } from "lucide-react";
 import { PasswordInput } from "@/shared/components/inputs";
+import { Button } from "@/shared/components/ui/button";
+import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
+import { SIKLO_SPRING } from "@/shared/motion";
 import useSecuritySettings from "../hooks/useSecuritySettings";
-import Loader from "@/shared/components/loader/Loader";
 
 export default function SecuritySettings() {
   const [twoFactor, setTwoFactor] = useState(false);
@@ -12,18 +15,17 @@ export default function SecuritySettings() {
   const { register, handleSubmit, isSubmitting } = useSecuritySettings();
 
   return (
-    <div className="space-y-8">
-      {isSubmitting && <Loader />}
-      <div>
-        <h3 className="text-base font-bold text-foreground">
+    <div className="space-y-7 max-w-2xl">
+      <div className="border-b border-neutral-border pb-4">
+        <h3 className="text-base sm:text-lg siklo-display text-foreground">
           Login & Security
         </h3>
-        <p className="text-xs text-neutral-subtext">
+        <p className="text-xs sm:text-sm text-neutral-subtext mt-1">
           Manage your password and secure your account access.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 max-w-xl">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <PasswordInput
           id="currentPassword"
           labelText="Current Password"
@@ -46,38 +48,51 @@ export default function SecuritySettings() {
         />
 
         <div className="pt-2 flex items-center gap-3">
-          <button
+          <Button
             type="submit"
-            className="cursor-pointer rounded-2xl bg-brand-accent px-6 py-2.5 text-xs font-semibold text-brand-accent-foreground shadow-sm transition-all hover:bg-brand-accent-hover active:scale-[0.98]"
+            variant="brand"
+            disabled={isSubmitting}
+            className="px-6 text-xs sm:text-sm"
           >
-            Update Password
-          </button>
+            <ActionStateLabel
+              state={isSubmitting ? "loading" : "idle"}
+              idleLabel="Update Password"
+              loadingLabel="Updating..."
+            />
+          </Button>
         </div>
       </form>
 
-      <div className="border-t border-neutral-border/50 pt-6 max-w-xl">
-        <div className="flex items-center justify-between gap-4 bg-neutral-subtext/5 border border-neutral-border/50 p-4 rounded-2xl">
-          <div className="flex gap-3">
-            <ShieldCheck className="w-8 h-8 text-brand-accent shrink-0" />
-            <div>
-              <h4 className="text-xs font-bold text-foreground">
+      <div className="border-t border-neutral-border pt-6">
+        <div className="flex items-center justify-between gap-4 siklo-surface-sunken p-5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-brand-accent shrink-0" />
+              <h4 className="text-sm font-bold text-foreground">
                 Two-Factor Authentication (2FA)
               </h4>
-              <p className="text-[11px] text-neutral-subtext mt-0.5 leading-relaxed">
-                Add an extra layer of security to your savings account by
-                requiring a code from your authentication app.
-              </p>
             </div>
+            <p className="text-xs text-neutral-subtext leading-relaxed">
+              Require an authenticator code when signing in.
+            </p>
           </div>
           <button
+            type="button"
+            role="switch"
+            aria-label="Two-Factor Authentication (2FA)"
+            aria-checked={twoFactor}
             onClick={() => setTwoFactor(!twoFactor)}
-            className={`w-10 h-6 flex items-center rounded-full p-1 cursor-pointer transition-all duration-200 ${
+            className={`w-11 h-6 shrink-0 flex items-center rounded-sm p-1 cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.96] ${
               twoFactor
-                ? "bg-brand-accent justify-end"
-                : "bg-muted justify-start"
+                ? "bg-brand-accent"
+                : "bg-neutral-border-strong"
             }`}
           >
-            <div className="h-4 w-4 rounded-full bg-brand-accent-foreground shadow-sm" />
+            <motion.span
+              animate={{ x: twoFactor ? 20 : 0 }}
+              transition={SIKLO_SPRING.snappy}
+              className="h-4 w-4 rounded-sm bg-card shadow-xs"
+            />
           </button>
         </div>
       </div>

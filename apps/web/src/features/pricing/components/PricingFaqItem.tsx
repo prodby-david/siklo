@@ -1,19 +1,26 @@
+"use client";
+
 import { motion } from "framer-motion";
+import { SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
 import { PricingFaqItemProps } from "../types/pricing.types";
 
 export default function PricingFaqItem({ faq, idx }: PricingFaqItemProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.4, delay: idx * 0.1 }}
-      className="p-6 bg-card/80 backdrop-blur-md relative z-10 border border-neutral-border/60 rounded-2xl space-y-1.5"
+      initial={{ opacity: 0, y: 10 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={SIKLO_VIEWPORT}
+      transition={{
+        duration: 0.34,
+        delay: Math.min(idx * 0.04, 0.2),
+        ease: SIKLO_EASE,
+      }}
+      className="space-y-2 py-6 first:pt-4 last:pb-4"
     >
-      <h3 className="font-extrabold text-sm md:text-base text-foreground">
+      <h3 className="font-heading text-base font-bold tracking-[-0.015em] text-foreground sm:text-lg">
         {faq.question}
       </h3>
-      <p className="text-xs md:text-sm text-neutral-subtext leading-relaxed">
+      <p className="siklo-prose text-sm text-neutral-subtext sm:text-[15px]">
         {faq.answer}
       </p>
     </motion.div>

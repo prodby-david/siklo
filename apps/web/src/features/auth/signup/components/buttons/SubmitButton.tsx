@@ -1,4 +1,7 @@
-import { Loader2, UserPlus } from "lucide-react";
+"use client";
+
+import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
+import { Button } from "@/shared/components/ui/button";
 import type { SubmitButtonProps } from "../../types/signup.types";
 
 export default function SubmitButton({
@@ -7,19 +10,18 @@ export default function SubmitButton({
   isRedirecting,
 }: SubmitButtonProps) {
   return (
-    <button
+    <Button
       type="submit"
+      variant="brand"
+      size="lg"
       disabled={isSubmitting || isRedirecting}
-      className="w-full flex h-11 items-center justify-center gap-2 rounded-2xl bg-brand-accent text-xs sm:text-sm font-bold text-brand-accent-foreground hover:bg-brand-accent-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-2 transition-all duration-200"
+      className="mt-2 w-full"
     >
-      {isSubmitting ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
-      ) : (
-        <>
-          <UserPlus className="h-4 w-4" />
-          <span>{text}</span>
-        </>
-      )}
-    </button>
+      <ActionStateLabel
+        state={isSubmitting || isRedirecting ? "loading" : "idle"}
+        idleLabel={text}
+        loadingLabel={isRedirecting ? "Redirecting..." : "Creating account..."}
+      />
+    </Button>
   );
 }

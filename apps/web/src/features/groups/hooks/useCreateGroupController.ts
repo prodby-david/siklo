@@ -1,6 +1,7 @@
 import { useForm, useWatch, Resolver, SubmitHandler } from "react-hook-form";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { PaymentAccountDetailsDTO } from "@siklo/shared-schemas";
 import {
   createGroupSchema,
   type CreateGroupInput,
@@ -12,6 +13,8 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { calculateCycleDetails } from "@/features/groups/utils/groupCalculations";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
+import { getDefaultAllowedPaymentMethods } from "@/shared/utils/hasUsablePaymentAccount";
+import buildOrganizerPaymentDetails from "@/features/groups/utils/buildOrganizerPaymentDetails";
 
 export function useCreateGroupController() {
   const router = useRouter();
@@ -23,6 +26,7 @@ export function useCreateGroupController() {
     watch,
     setValue,
     control,
+    trigger,
     formState: { errors },
   } = useForm<CreateGroupInput>({
     resolver: zodResolver(createGroupSchema) as unknown as Resolver<CreateGroupInput>,
@@ -35,10 +39,10 @@ export function useCreateGroupController() {
       cycleDuration: 1,
       totalPayout: 0,
       maxMembers: undefined as unknown as number,
-      allowedPaymentMethods: ["E_WALLET", "BANK_TRANSFER", "CASH"],
-      paymentDetails: "",
-      gracePeriodDays: undefined as unknown as number,
-      latePenaltyAmount: undefined as unknown as number,
+      allowedPaymentMethods: ["CASH"],
+      paymentDetails: "Cash on Hand",
+      gracePeriodDays: 0,
+      latePenaltyAmount: 0,
       isOrganizerParticipating: true,
       organizerFeeAmount: 0,
     },
@@ -55,16 +59,10 @@ export function useCreateGroupController() {
     cycleDuration: watchedValues.cycleDuration ?? 1,
     totalPayout: watchedValues.totalPayout ?? 0,
     maxMembers: watchedValues.maxMembers ?? (undefined as unknown as number),
-    allowedPaymentMethods: watchedValues.allowedPaymentMethods ?? [
-      "E_WALLET",
-      "BANK_TRANSFER",
-      "CASH",
-    ],
-    paymentDetails: watchedValues.paymentDetails ?? "",
-    gracePeriodDays:
-      watchedValues.gracePeriodDays ?? (undefined as unknown as number),
-    latePenaltyAmount:
-      watchedValues.latePenaltyAmount ?? (undefined as unknown as number),
+    allowedPaymentMethods: watchedValues.allowedPaymentMethods ?? ["CASH"],
+    paymentDetails: watchedValues.paymentDetails ?? "Cash on Hand",
+    gracePeriodDays: watchedValues.gracePeriodDays ?? 0,
+    latePenaltyAmount: watchedValues.latePenaltyAmount ?? 0,
     isOrganizerParticipating: watchedValues.isOrganizerParticipating !== false,
     organizerFeeAmount: watchedValues.organizerFeeAmount ?? 0,
   };
@@ -77,41 +75,26 @@ export function useCreateGroupController() {
   );
 
   const { data: user } = useGetCurrentName();
+  const hasInitializedPaymentMethodsRef = useRef(false);
 
   useEffect(() => {
     setValue("totalPayout", totalPayout);
   }, [totalPayout, setValue]);
 
   useEffect(() => {
-    if (user?.paymentAccounts) {
-      const accounts = user.paymentAccounts as {
-        gcashName?: string;
-        gcashNumber?: string;
-        mayaName?: string;
-        mayaNumber?: string;
-        bankName?: string;
-        bankAccountNumber?: string;
-      };
-      const detailsArr: string[] = [];
-      if (accounts.gcashNumber) {
-        detailsArr.push(
-          `GCash: ${accounts.gcashNumber} (${accounts.gcashName || "Organizer"})`,
-        );
-      }
-      if (accounts.mayaNumber) {
-        detailsArr.push(
-          `Maya: ${accounts.mayaNumber} (${accounts.mayaName || "Organizer"})`,
-        );
-      }
-      if (accounts.bankAccountNumber) {
-        detailsArr.push(
-          `${accounts.bankName || "Bank"}: ${accounts.bankAccountNumber} (${accounts.gcashName || accounts.mayaName || "Organizer"})`,
-        );
-      }
-      if (detailsArr.length > 0) {
-        setValue("paymentDetails", detailsArr.join("\n"));
-      }
-    }
+    if (!user || hasInitializedPaymentMethodsRef.current) return;
+
+    hasInitializedPaymentMethodsRef.current = true;
+    const organizerAccounts = user.paymentAccounts as
+      | PaymentAccountDetailsDTO
+      | undefined;
+    const defaultMethods = getDefaultAllowedPaymentMethods(organizerAccounts);
+
+    setValue("allowedPaymentMethods", defaultMethods);
+    setValue(
+      "paymentDetails",
+      buildOrganizerPaymentDetails(defaultMethods, organizerAccounts),
+    );
   }, [user, setValue]);
 
   const onSubmit = async (data: CreateGroupInput) => {
@@ -130,7 +113,16 @@ export function useCreateGroupController() {
   };
 
   const handleFormSubmit = async (e?: React.BaseSyntheticEvent) => {
-    await handleSubmit(onSubmit as SubmitHandler<CreateGroupInput>)(e);
+    await handleSubmit(
+      onSubmit as SubmitHandler<CreateGroupInput>,
+      (formErrors) => {
+        const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
+        const errorMsg =
+          formErrors[firstKey]?.message ||
+          "Please fill in all required fields before creating the group.";
+        toast.error(errorMsg);
+      }
+    )(e);
   };
 
   return {
@@ -138,6 +130,7 @@ export function useCreateGroupController() {
     errors,
     watch,
     control,
+    trigger,
     watchAllFields,
     setValue,
     isPending,

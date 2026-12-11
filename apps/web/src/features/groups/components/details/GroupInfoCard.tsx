@@ -38,10 +38,10 @@ export default function GroupInfoCard({
   const isOnlyOrganizerLeft = membershipsCount === 1;
 
   return (
-    <div className="p-5 border border-neutral-border rounded-2xl bg-card shadow-sm space-y-4">
-      <h3 className="text-sm sm:text-base font-bold text-foreground border-b border-neutral-border pb-3 flex items-center gap-2">
-        <Info className="w-4 h-4 text-brand-accent" /> Group Details & Rules
-      </h3>
+    <section className="space-y-4 rounded-sm border border-neutral-border bg-card p-5 sm:p-6">
+      <h2 className="siklo-display flex items-center gap-2 border-b border-neutral-border/80 pb-3.5 text-base text-foreground">
+        <Info className="h-4 w-4 text-neutral-subtext" /> Group Details & Rules
+      </h2>
 
       <div className="space-y-3 text-xs sm:text-sm">
         <GroupInfoRulesSection
@@ -74,6 +74,6 @@ export default function GroupInfoCard({
           onDeleteGroup={onDeleteGroup}
         />
       </div>
-    </div>
+    </section>
   );
 }

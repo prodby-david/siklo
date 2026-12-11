@@ -1,7 +1,8 @@
 "use client";
 
-import { AlertCircle, Loader2, Save, Settings } from "lucide-react";
-import Loader from "@/shared/components/loader/Loader";
+import { AlertCircle, Save, Settings } from "lucide-react";
+import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
+import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +24,7 @@ export default function EditGroupModal({
 }: EditGroupModalProps) {
   const {
     values,
+    organizerAccounts,
     setValue,
     togglePaymentMethod,
     handleSubmit,
@@ -33,10 +35,9 @@ export default function EditGroupModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        {isSubmitting && <Loader />}
         <form onSubmit={handleSubmit} className="space-y-5 p-1">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-extrabold text-foreground">
+            <DialogTitle className="siklo-display flex items-center gap-2 text-lg text-foreground">
               <Settings className="h-5 w-5 text-brand-accent" />
               <span>Edit Group Settings</span>
             </DialogTitle>
@@ -56,6 +57,7 @@ export default function EditGroupModal({
             />
             <EditGroupPaymentFields
               allowedMethods={values.allowedPaymentMethods}
+              organizerAccounts={organizerAccounts}
               paymentDetails={values.paymentDetails}
               isSubmitting={isSubmitting}
               onToggleMethod={togglePaymentMethod}
@@ -77,37 +79,34 @@ export default function EditGroupModal({
           </div>
 
           {errorMessage && (
-            <p className="flex items-center gap-1.5 rounded-xl border border-danger-border bg-danger-bg p-3 text-xs font-semibold text-danger">
+            <p className="flex items-center gap-1.5 rounded-sm border border-danger-border bg-danger-bg p-3 text-xs font-semibold text-danger">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{errorMessage}</span>
             </p>
           )}
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 border-t border-neutral-border/60 pt-3">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border/80 pt-3 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="w-full sm:w-auto cursor-pointer rounded-2xl border border-neutral-border px-4 py-2.5 text-xs font-bold text-foreground transition-all hover:bg-neutral-table-stripe active:scale-95"
+              className="h-11 w-full cursor-pointer rounded-sm border border-neutral-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-surface-sunken active:scale-98 sm:w-auto"
             >
               Cancel
             </button>
-            <button
+            <Button
               type="submit"
+              variant="brand"
+              size="lg"
               disabled={isSubmitting}
-              className="w-full sm:w-auto inline-flex justify-center cursor-pointer items-center gap-2 rounded-2xl bg-brand-accent px-5 py-2.5 text-xs font-extrabold text-brand-accent-foreground transition-all hover:bg-brand-accent-hover active:scale-95 disabled:opacity-50"
+              className="w-full text-xs sm:w-auto"
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Saving Changes...</span>
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4" />
-                  <span>Save Changes</span>
-                </>
-              )}
-            </button>
+              <ActionStateLabel
+                state={isSubmitting ? "loading" : "idle"}
+                idleLabel="Save Changes"
+                loadingLabel="Saving Changes..."
+                idleIcon={<Save className="h-4 w-4" />}
+              />
+            </Button>
           </div>
         </form>
       </DialogContent>

@@ -10,7 +10,7 @@ import type { EditGroupBasicsFieldsProps } from "../../types/edit-group.types";
 import getBoundedInteger from "../../utils/getBoundedInteger";
 
 const INPUT_CLASS_NAME =
-  "w-full rounded-xl border border-neutral-border bg-background p-3 text-xs text-foreground focus:border-brand-accent focus:outline-none";
+  "w-full rounded-sm border border-neutral-border bg-background p-3 text-xs text-foreground focus:border-brand-accent focus:outline-none";
 
 export default function EditGroupBasicsFields({
   values,

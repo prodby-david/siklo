@@ -27,17 +27,17 @@ export default function NotificationSettings() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="text-base font-bold text-foreground">
+    <div className="space-y-6 max-w-2xl">
+      <div className="border-b border-neutral-border pb-4">
+        <h3 className="text-base sm:text-lg siklo-display text-foreground">
           Notification Preferences
         </h3>
-        <p className="text-xs text-neutral-subtext">
+        <p className="text-xs sm:text-sm text-neutral-subtext mt-1">
           Manage how you receive alerts about your Paluwagan cycles and payouts.
         </p>
       </div>
 
-      <div className="max-w-xl space-y-4">
+      <div className="rounded-sm border border-neutral-border divide-y divide-neutral-border overflow-hidden bg-card">
         {NOTIFICATION_PREFERENCE_OPTIONS.map((option) => (
           <NotificationPreferenceRow
             key={option.key}

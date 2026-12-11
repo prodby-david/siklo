@@ -13,7 +13,10 @@ export function useGroupAnnouncement(groupId: string) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) return;
+    if (!message.trim()) {
+      toast.error("Please enter an announcement message.");
+      return;
+    }
 
     try {
       await sendAnnouncement(message.trim());

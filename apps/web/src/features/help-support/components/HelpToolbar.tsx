@@ -6,15 +6,15 @@ export default function HelpToolbar({
   onSearchChange,
 }: HelpToolbarProps) {
   return (
-    <div className="w-full max-w-xl mx-auto mb-10">
+    <div className="mx-auto mb-10 w-full max-w-2xl">
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-subtext" />
+        <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-neutral-subtext" />
         <input
           type="text"
           placeholder="Search for answers (e.g. payout, turn, ledger...)"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full pl-12 pr-4 py-3 sm:py-3.5 text-xs sm:text-sm border border-neutral-border/60 rounded-2xl bg-background text-foreground shadow-sm focus:outline-none focus:border-brand-accent transition-colors"
+          className="w-full rounded-sm border border-neutral-border bg-card py-3.5 pr-4 pl-12 text-sm text-foreground transition-colors placeholder:text-neutral-subtext focus:border-brand-accent focus:outline-none sm:text-base"
         />
       </div>
     </div>

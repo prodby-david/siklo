@@ -4,6 +4,7 @@ import type {
   UseFormRegister,
   UseFormSetValue,
   UseFormWatch,
+  UseFormTrigger,
 } from "react-hook-form";
 import type { PaymentAccountDetailsDTO } from "@siklo/shared-schemas";
 import type {
@@ -20,6 +21,7 @@ export interface CreateGroupFormFieldsProps {
   setValue?: UseFormSetValue<CreateGroupInput | CreateGroupData>;
   watch?: UseFormWatch<CreateGroupInput | CreateGroupData>;
   control?: Control<CreateGroupInput | CreateGroupData>;
+  trigger?: UseFormTrigger<CreateGroupInput | CreateGroupData>;
   isPending?: boolean;
   onSubmit?: (e?: React.BaseSyntheticEvent) => Promise<void> | void;
 }

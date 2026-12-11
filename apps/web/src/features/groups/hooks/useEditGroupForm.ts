@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
-import type { BillingCycle, PayoutSequence } from "@siklo/shared-schemas";
+import { toast } from "sonner";
+import type {
+  BillingCycle,
+  PaymentAccountDetailsDTO,
+  PayoutSequence,
+} from "@siklo/shared-schemas";
+import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
+import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
 import { updateGroup } from "../api/updateGroup";
 import { ACTIVITY_QUERY_KEY } from "../constants/activity.constants";
 import type {
@@ -15,11 +22,7 @@ import type {
   PaymentMethodKey,
 } from "../types/group.types";
 
-const DEFAULT_PAYMENT_METHODS: PaymentMethodKey[] = [
-  "E_WALLET",
-  "BANK_TRANSFER",
-  "CASH",
-];
+const DEFAULT_PAYMENT_METHODS: PaymentMethodKey[] = ["CASH"];
 
 type UseEditGroupFormOptions = Pick<
   EditGroupModalProps,
@@ -32,6 +35,10 @@ export default function useEditGroupForm({
   onClose,
 }: UseEditGroupFormOptions) {
   const queryClient = useQueryClient();
+  const { data: user } = useGetCurrentName();
+  const organizerAccounts = user?.paymentAccounts as
+    | PaymentAccountDetailsDTO
+    | undefined;
   const [values, setValues] = useState<EditGroupFormValues>({
     name: initialData.name || "",
     description: initialData.description || "",
@@ -60,6 +67,9 @@ export default function useEditGroupForm({
   const togglePaymentMethod = (method: PaymentMethodKey) => {
     const isSelected = values.allowedPaymentMethods.includes(method);
     if (isSelected && values.allowedPaymentMethods.length === 1) return;
+    if (!isSelected && !hasPaymentAccountForMethod(organizerAccounts, method)) {
+      return;
+    }
 
     setValue(
       "allowedPaymentMethods",
@@ -94,6 +104,7 @@ export default function useEditGroupForm({
     const validationMessage = validateValues();
     if (validationMessage) {
       setErrorMessage(validationMessage);
+      toast.error(validationMessage);
       return;
     }
 
@@ -138,6 +149,7 @@ export default function useEditGroupForm({
 
   return {
     values,
+    organizerAccounts,
     setValue,
     togglePaymentMethod,
     handleSubmit,

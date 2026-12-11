@@ -7,7 +7,7 @@ export default function getPaymentMethodDetails(
 ) {
   if (paymentMethod === "E_WALLET") {
     return accounts?.gcashNumber || accounts?.mayaNumber
-      ? `GCash: ${accounts?.gcashNumber || "—"} | Maya: ${accounts?.mayaNumber || "—"}`
+      ? `GCash: ${accounts?.gcashNumber || "N/A"} | Maya: ${accounts?.mayaNumber || "N/A"}`
       : "Default saved mobile wallet";
   }
 

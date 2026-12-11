@@ -97,31 +97,31 @@ export const TRADITIONAL_DRAWBACKS: ComparisonItem[] = [
 export const SIKLO_ADVANTAGES: ComparisonItem[] = [
   {
     text: "100% automated turn schedule & lump sum payout math",
-    icon: <Zap className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />,
+    icon: <Zap className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />,
   },
   {
     text: "Live shared ledger accessible to all members 24/7",
-    icon: <Eye className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />,
+    icon: <Eye className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />,
   },
   {
     text: "Encrypted cloud backups with unalterable audit trails",
-    icon: <ShieldCheck className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />,
+    icon: <ShieldCheck className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />,
   },
   {
     text: "Instant payment status tags & clear rotation visibility",
-    icon: <Tag className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />,
+    icon: <Tag className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />,
   },
   {
     text: "Pre-calculated turn rotation & transparent payout calendar",
-    icon: <CalendarCheck className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />,
+    icon: <CalendarCheck className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />,
   },
   {
     text: "Mobile wallet friendly & digital proof logs",
-    icon: <Wallet className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />,
+    icon: <Wallet className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />,
   },
   {
     text: "Built-in activity logs & instant activity notifications",
-    icon: <MessageSquare className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />,
+    icon: <MessageSquare className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />,
   },
 ];
 

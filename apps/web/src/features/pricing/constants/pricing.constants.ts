@@ -91,3 +91,51 @@ export const PRICING_FAQS = [
       "Siklo AI Assistant is an exclusive feature on the Premium plan, offering intelligent automated group guidance, context-aware savings insights, and automated group management tools.",
   },
 ];
+
+export interface ComparisonFeature {
+  name: string;
+  starter: string | boolean;
+  pro: string | boolean;
+  premium: string | boolean;
+}
+
+export interface ComparisonCategory {
+  category: string;
+  features: ComparisonFeature[];
+}
+
+export const PRICING_COMPARISON_DATA: ComparisonCategory[] = [
+  {
+    category: "Capacity & Scale",
+    features: [
+      { name: "Active Paluwagan Groups", starter: "1 Group", pro: "Up to 5 Groups", premium: "Unlimited" },
+      { name: "Max Members per Circle", starter: "Up to 8 Members", pro: "Up to 15 Members", premium: "Up to 30 Members" },
+      { name: "Rotation Cycles per Group", starter: "Up to 3 Cycles", pro: "Up to 10 Cycles", premium: "Unlimited" },
+    ],
+  },
+  {
+    category: "Turn & Payment Management",
+    features: [
+      { name: "Automated Turn Schedule Math", starter: true, pro: true, premium: true },
+      { name: "Turn Schemes (Lucky Draw, Free Pick, First-Come)", starter: true, pro: true, premium: true },
+      { name: "E-Wallets, Bank & Cash Methods", starter: true, pro: true, premium: true },
+      { name: "Proof Receipt Upload & Verification", starter: true, pro: true, premium: true },
+      { name: "Custom Group Invite Branding", starter: false, pro: true, premium: true },
+    ],
+  },
+  {
+    category: "Reporting & Exporting",
+    features: [
+      { name: "Downloadable PDF Statements & Ledgers", starter: false, pro: true, premium: true },
+      { name: "Multi-Group & Multi-Cycle Overview", starter: false, pro: false, premium: true },
+    ],
+  },
+  {
+    category: "Intelligence & Support",
+    features: [
+      { name: "Siklo AI Assistant Copilot", starter: false, pro: false, premium: true },
+      { name: "Priority Support Assistance", starter: "Standard", pro: "Priority Email", premium: "24/7 Dedicated" },
+      { name: "Early Access to New Features", starter: false, pro: false, premium: true },
+    ],
+  },
+];

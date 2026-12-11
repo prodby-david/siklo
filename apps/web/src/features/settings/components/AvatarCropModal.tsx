@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
-import { X, ZoomIn, ZoomOut, Loader2 } from "lucide-react";
+import { X, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
+import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
+import { Button } from "@/shared/components/ui/button";
 import { cropImage } from "../utils/cropImage";
 
 interface AvatarCropModalProps {
@@ -49,12 +51,12 @@ export default function AvatarCropModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-3xl bg-card border border-neutral-border/80 shadow-2xl p-5 space-y-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+      <div className="w-full max-w-sm rounded-sm bg-surface-elevated shadow-elevated dark:border dark:border-neutral-border-strong/70 p-5 space-y-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-foreground">Adjust photo</h3>
-            <p className="text-[11px] text-neutral-subtext">
+            <h3 className="text-sm font-extrabold text-foreground">Adjust photo</h3>
+            <p className="text-xs text-neutral-subtext">
               Drag and zoom to frame your picture
             </p>
           </div>
@@ -62,20 +64,20 @@ export default function AvatarCropModal({
             type="button"
             onClick={onClose}
             disabled={isCropping}
-            className="w-7 h-7 rounded-xl flex items-center justify-center text-neutral-subtext hover:text-foreground hover:bg-neutral-subtext/10 transition-colors cursor-pointer disabled:opacity-50"
+            className="w-8 h-8 rounded-sm flex items-center justify-center text-neutral-subtext hover:text-foreground bg-surface-sunken border border-neutral-border transition-colors cursor-pointer disabled:opacity-50"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-neutral-950 border border-neutral-border/40 shadow-inner">
+        <div className="relative w-full aspect-square rounded-sm overflow-hidden bg-surface-inverse border border-neutral-border">
           <Cropper
             image={imageSrc}
             crop={crop}
             zoom={zoom}
             aspect={1}
-            cropShape="round"
+            cropShape="rect"
             showGrid={false}
             onCropChange={setCrop}
             onCropComplete={handleCropComplete}
@@ -92,30 +94,35 @@ export default function AvatarCropModal({
             step={0.05}
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
-            className="w-full h-1.5 bg-neutral-table-stripe rounded-lg appearance-none cursor-pointer accent-brand-accent"
+            className="w-full h-1.5 bg-surface-sunken rounded-sm appearance-none cursor-pointer accent-brand-accent"
             aria-label="Zoom photo"
           />
           <ZoomIn className="w-4 h-4 text-neutral-subtext shrink-0" />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-1 border-t border-neutral-border/60">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-border">
           <button
             type="button"
             onClick={onClose}
             disabled={isCropping}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-subtext hover:text-foreground hover:bg-neutral-subtext/10 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-sm text-xs font-bold text-neutral-subtext hover:text-foreground hover:bg-surface-sunken transition-colors cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
-          <button
+          <Button
             type="button"
+            variant="brand"
+            size="sm"
             onClick={handleApply}
             disabled={isCropping}
-            className="px-5 py-2 rounded-xl text-xs font-bold bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent-hover transition-colors shadow-xs cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="px-5 text-xs font-bold shadow-none"
           >
-            {isCropping && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>Apply</span>
-          </button>
+            <ActionStateLabel
+              state={isCropping ? "loading" : "idle"}
+              idleLabel="Apply"
+              loadingLabel="Applying..."
+            />
+          </Button>
         </div>
       </div>
     </div>

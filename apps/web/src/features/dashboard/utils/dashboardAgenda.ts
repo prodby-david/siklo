@@ -1,5 +1,9 @@
 import { calculateGroupTurnState } from "@/features/groups/utils/groupTurnCalculator";
 import { getPayoutDate } from "@/features/groups/utils/groupCalculations";
+import {
+  calculateEffectiveDeadline,
+  calculateDaysOverdue,
+} from "@/features/payments/utils/payment.helper";
 import { Group } from "@/features/groups/types/group.types";
 import {
   ActionAlertItem,
@@ -49,9 +53,12 @@ export function deriveDashboardInsights(
       [],
       group.cycleDuration || 1,
       hasStarted,
+      group.organizerId,
+      group.organizerFeeAmount || 0,
     );
+    const isCycleDone = Boolean(group.isCycleDone) || state.isCycleDone;
 
-    if (state.isCycleDone) {
+    if (isCycleDone) {
       completedCyclesCount += 1;
     } else if (hasStarted) {
       activeCyclesCount += 1;
@@ -132,12 +139,17 @@ export function deriveDashboardInsights(
       });
     }
 
-    if (hasStarted && !state.isCycleDone && userMembership && userPosition) {
+    if (hasStarted && !isCycleDone && userMembership && userPosition) {
       const activeTurn = state.currentTurn;
       const activeCycle = state.currentCycle;
       const turnKey = `${activeCycle}-${activeTurn}`;
 
-      const isUserPayoutTurn = userPosition === activeTurn;
+      const activeRound = rounds.find(
+        (r) => r.cycleNumber === activeCycle && r.roundNumber === activeTurn,
+      );
+      const isUserPayoutTurn = activeRound?.recipientId
+        ? activeRound.recipientId === currentUserId
+        : userPosition === activeTurn;
       const isPaidForCurrentTurn = Boolean(
         state.paidUserIdsByTurn[turnKey]?.has(currentUserId),
       );
@@ -145,12 +157,14 @@ export function deriveDashboardInsights(
         state.pendingUserIdsByTurn[turnKey]?.has(currentUserId),
       );
 
-      const targetDate = getPayoutDate(
-        group.startDate,
-        activeTurn,
-        group.billingCycle,
-        [],
-      );
+      const targetDate = activeRound?.targetDate
+        ? new Date(activeRound.targetDate)
+        : getPayoutDate(
+            group.startDate,
+            activeTurn,
+            group.billingCycle,
+            state.completedDisbursementDates,
+          );
 
       if (isUserPayoutTurn) {
         const poolAmount = group.contributionAmount * group.maxMembers;
@@ -168,9 +182,6 @@ export function deriveDashboardInsights(
           isCurrentUserTurn: true,
         });
 
-        const activeRound = rounds.find(
-          (r) => r.cycleNumber === activeCycle && r.roundNumber === activeTurn,
-        );
         if (activeRound?.status === "DISBURSED") {
           alerts.push({
             id: `payout-disbursed-${group.id}`,
@@ -202,26 +213,34 @@ export function deriveDashboardInsights(
           billingCycle: group.billingCycle,
           isCurrentUserTurn: false,
         });
+      }
 
-        const graceDays = group.gracePeriodDays ?? 0;
-        const dueTime = targetDate ? targetDate.getTime() : 0;
-        const deadline = dueTime + graceDays * 24 * 60 * 60 * 1000;
-        const isPastDeadline = dueTime > 0 && Date.now() > deadline;
+      const isRoundOpenForPayment =
+        !activeRound || activeRound.status === "PENDING";
+      const effectiveDeadline = calculateEffectiveDeadline(
+        targetDate,
+        group.gracePeriodDays ?? 0,
+      );
+      const isPastDeadline = calculateDaysOverdue(effectiveDeadline) > 0;
 
-        if (!isPaidForCurrentTurn && !isPendingForCurrentTurn && isPastDeadline) {
-          alerts.push({
-            id: `payment-due-${group.id}`,
-            type: "PAYMENT_DUE",
-            title: `Contribution Overdue for ${group.name}`,
-            subtitle: `Turn #${activeTurn} contribution of ₱${group.contributionAmount.toLocaleString()} is past due. Please settle immediately.`,
-            amount: group.contributionAmount,
-            dueDate: targetDate,
-            groupId: group.id,
-            groupName: group.name,
-            actionUrl: `/group/${group.id}`,
-            actionLabel: "Pay Overdue",
-          });
-        }
+      if (
+        isRoundOpenForPayment &&
+        !isPaidForCurrentTurn &&
+        !isPendingForCurrentTurn &&
+        isPastDeadline
+      ) {
+        alerts.push({
+          id: `payment-due-${group.id}`,
+          type: "PAYMENT_DUE",
+          title: `Contribution Overdue for ${group.name}`,
+          subtitle: `Turn #${activeTurn} contribution of ₱${group.contributionAmount.toLocaleString()} is past due. Please settle immediately.`,
+          amount: group.contributionAmount,
+          dueDate: targetDate,
+          groupId: group.id,
+          groupName: group.name,
+          actionUrl: `/group/${group.id}`,
+          actionLabel: "Pay Overdue",
+        });
       }
     }
   }
@@ -269,16 +288,13 @@ export function deriveContributionDueStatus(
   if (hasPendingPayment) {
     return { paymentStatus: "PENDING", daysOverdue: 0 };
   }
-  const dueTime = nearestDueDate ? new Date(nearestDueDate).getTime() : 0;
-  const graceDays = dueGroup.gracePeriodDays ?? 0;
-  const deadlineTime = dueTime + graceDays * 24 * 60 * 60 * 1000;
-  const now = Date.now();
-  if (dueTime > 0 && now > deadlineTime) {
-    const days = Math.max(
-      1,
-      Math.ceil((now - deadlineTime) / (1000 * 60 * 60 * 24)),
-    );
-    return { paymentStatus: "DELAYED", daysOverdue: days };
+  const effectiveDeadline = calculateEffectiveDeadline(
+    nearestDueDate,
+    dueGroup.gracePeriodDays ?? 0,
+  );
+  const daysOverdue = calculateDaysOverdue(effectiveDeadline);
+  if (daysOverdue > 0) {
+    return { paymentStatus: "DELAYED", daysOverdue };
   }
   return { paymentStatus: "UPCOMING", daysOverdue: 0 };
 }

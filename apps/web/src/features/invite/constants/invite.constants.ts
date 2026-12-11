@@ -17,21 +17,21 @@ export const INVITE_STATUS_CONFIG: Record<
   PENDING: {
     label: "Pending",
     icon: Clock,
-    badgeClass: "border-warning/30 bg-warning-bg text-warning",
+    badgeClass: "bg-warning-bg/75 text-warning",
   },
   ACCEPTED: {
     label: "Accepted",
     icon: CheckCircle2,
-    badgeClass: "border-success/30 bg-success-bg text-success",
+    badgeClass: "bg-success-bg/75 text-success",
   },
   DECLINED: {
     label: "Declined",
     icon: XCircle,
-    badgeClass: "border-danger-border bg-danger-bg text-danger",
+    badgeClass: "bg-danger-bg/80 text-danger",
   },
   EXPIRED: {
     label: "Expired",
     icon: AlertCircle,
-    badgeClass: "border-neutral-border bg-neutral-table-stripe text-neutral-subtext",
+    badgeClass: "bg-surface-sunken text-neutral-subtext",
   },
 };

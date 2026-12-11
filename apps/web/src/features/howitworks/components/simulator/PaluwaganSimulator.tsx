@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { RotateCw } from "lucide-react";
+import { MotionPanelSwap, SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
 import { usePaluwaganSimulator } from "../../hooks/usePaluwaganSimulator";
 import SimulatorSetup from "./SimulatorSetup";
 import SimulatorDashboard from "./SimulatorDashboard";
@@ -19,41 +19,38 @@ export default function PaluwaganSimulator() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.55, ease: "easeOut" }}
-      className="w-full bg-card/80 backdrop-blur-xl relative z-10 rounded-3xl border border-brand-accent/30 p-6 sm:p-10 flex flex-col gap-8"
+      viewport={SIKLO_VIEWPORT}
+      transition={{ duration: 0.42, ease: SIKLO_EASE }}
+      className="relative z-10 flex w-full flex-col gap-8 rounded-sm border border-neutral-border bg-card p-6 sm:p-10"
     >
-      <div className="flex flex-col gap-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/15 border border-brand-accent/30 text-brand-accent text-xs font-bold self-start">
-          <RotateCw className="w-3.5 h-3.5 animate-spin-slow" />
-          <span>Interactive Simulator</span>
-        </div>
-
-        <h3 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
+      <div className="space-y-2 border-b border-neutral-border pb-6">
+        <h2 className="siklo-display text-3xl text-foreground sm:text-4xl">
           Paluwagan Cycle Simulator
-        </h3>
-
-        <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal max-w-xl">
-          Configure a savings circle and simulate the round-by-round payment flows in real-time.
+        </h2>
+        <p className="max-w-xl text-sm font-normal leading-relaxed text-neutral-subtext sm:text-base">
+          Configure a savings circle and simulate the round-by-round payment
+          flows in real-time.
         </p>
       </div>
 
-      {!state.isActive ? (
-        <SimulatorSetup
-          config={config}
-          onChange={updateConfig}
-          onStart={startSimulation}
-        />
-      ) : (
-        <SimulatorDashboard
-          state={state}
-          onNext={nextRound}
-          onReset={resetSimulation}
-          onBack={goBackToSetup}
-        />
-      )}
+      <MotionPanelSwap panelKey={state.isActive ? "dashboard" : "setup"}>
+        {!state.isActive ? (
+          <SimulatorSetup
+            config={config}
+            onChange={updateConfig}
+            onStart={startSimulation}
+          />
+        ) : (
+          <SimulatorDashboard
+            state={state}
+            onNext={nextRound}
+            onReset={resetSimulation}
+            onBack={goBackToSetup}
+          />
+        )}
+      </MotionPanelSwap>
     </motion.div>
   );
 }

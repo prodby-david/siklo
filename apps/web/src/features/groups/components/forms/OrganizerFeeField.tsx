@@ -18,9 +18,12 @@ export default function OrganizerFeeField({
       type="text"
       inputMode="numeric"
       disabled={isPending}
-      {...register("organizerFeeAmount", { valueAsNumber: true })}
+      {...register("organizerFeeAmount", {
+        setValueAs: (value) => getBoundedInteger(String(value ?? ""), 0, 1000),
+      })}
       onChange={(event) => {
         const value = getBoundedInteger(event.target.value, 0, 1000);
+        event.target.value = value === undefined ? "" : String(value);
         setValue(
           "organizerFeeAmount",
           value as CreateGroupData["organizerFeeAmount"],

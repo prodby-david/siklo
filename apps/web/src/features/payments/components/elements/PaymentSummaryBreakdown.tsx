@@ -8,18 +8,18 @@ export default function PaymentSummaryBreakdown({
   totalAmount,
 }: PaymentSummaryBreakdownProps) {
   return (
-    <div className="space-y-1.5 rounded-2xl border border-neutral-border/60 bg-neutral-table-stripe/60 p-3">
-      <div className="flex justify-between items-center text-xs text-neutral-subtext">
-        <span>Base Contribution:</span>
-        <span className="font-semibold text-foreground">
+    <div className="siklo-surface-accent space-y-2 p-4">
+      <div className="flex items-center justify-between text-xs text-foreground/80">
+        <span>Base Contribution</span>
+        <span className="font-bold text-foreground siklo-tabular">
           ₱{baseAmount.toLocaleString()}
         </span>
       </div>
 
       {organizerFee > 0 && (
-        <div className="flex justify-between items-center text-xs text-neutral-subtext">
-          <span>One-Time Organizer Fee:</span>
-          <span className="font-semibold text-foreground">
+        <div className="flex items-center justify-between text-xs text-foreground/80">
+          <span>One-Time Organizer Fee</span>
+          <span className="font-bold text-foreground siklo-tabular">
             ₱{organizerFee.toLocaleString()}
           </span>
         </div>
@@ -27,10 +27,13 @@ export default function PaymentSummaryBreakdown({
 
       <PaymentLatePenaltyRow lateFee={lateFee} />
 
-      <div className="border-t border-neutral-border/60 pt-1.5 flex justify-between items-center text-sm font-bold text-foreground">
-        <span>Total Due:</span>
-        <span className="text-brand-accent font-extrabold text-base">
-          ₱{totalAmount.toLocaleString()}
+      <div className="flex items-baseline justify-between border-t border-brand-accent/25 pt-2.5">
+        <span className="siklo-label text-foreground">
+          Total Due
+        </span>
+        <span className="siklo-metric text-2xl text-brand-accent">
+          <span className="siklo-currency opacity-85">₱</span>
+          {totalAmount.toLocaleString()}
         </span>
       </div>
     </div>

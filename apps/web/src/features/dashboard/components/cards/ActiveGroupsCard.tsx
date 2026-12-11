@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Clock, CheckCircle2, AlertTriangle, ArrowRight } from "lucide-react";
+import { OdometerNumber } from "@/shared/components/overdrive";
 import { ActiveGroupsCardProps } from "../../types/dashboard.types";
 
 export default function ActiveGroupsCard({
@@ -25,87 +26,83 @@ export default function ActiveGroupsCard({
   const isPending = paymentStatus === "PENDING";
   const isPaid = paymentStatus === "PAID" || !hasContribution;
 
+  const containerTone = isDelayed
+    ? "border-warning/45 bg-warning-bg/70 dark:bg-warning-bg/85"
+    : hasContribution && !isPaid
+      ? "border-neutral-border-strong/70 bg-card"
+      : "border-neutral-border bg-card";
+
   return (
-    <div className="h-full p-5 sm:p-6 border border-neutral-border rounded-3xl w-full bg-card shadow-xs hover:border-brand-accent/40 transition-all duration-300 flex flex-col justify-between gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-col gap-1 items-start min-w-0 flex-1">
-          <span className="text-xs font-semibold text-neutral-subtext uppercase tracking-wider">
-            Next Contribution Due
-          </span>
-          <p
-            className={`text-3xl font-black tracking-tight mt-1 tabular-nums ${
-              isDelayed
-                ? "text-warning"
-                : isPaid
-                  ? "text-success"
-                  : "text-foreground"
-            }`}
-          >
-            {hasContribution
-              ? `₱${nextContributionAmount.toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                })}`
-              : "All Settled"}
-          </p>
-
-          {isDelayed ? (
-            <div className="mt-2 flex items-center gap-1.5 rounded-2xl border border-warning/30 bg-warning-bg px-2.5 py-1 text-[11px] font-semibold text-warning max-w-full">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate max-w-[130px] xs:max-w-[180px] sm:max-w-none">
-                {groupName ? `${groupName} • ` : ""}Delayed ({daysOverdue}d overdue)
-              </span>
-            </div>
-          ) : isPending ? (
-            <div className="mt-2 flex items-center gap-1.5 rounded-2xl border border-warning/25 bg-warning-bg px-2.5 py-1 text-[11px] font-semibold text-warning max-w-full">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate max-w-[130px] xs:max-w-[180px] sm:max-w-none">
-                {groupName ? `${groupName} • ` : ""}Verification Pending
-              </span>
-            </div>
-          ) : isPaid ? (
-            <div className="mt-2 flex items-center gap-1.5 rounded-2xl border border-success/25 bg-success-bg px-2.5 py-1 text-[11px] font-semibold text-success max-w-full">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">
-                {count > 0 ? "Contribution Paid & Clear" : "No Active Circles"}
-              </span>
-            </div>
-          ) : (
-            <div className="mt-2 flex items-center gap-1.5 rounded-2xl border border-brand-accent/20 bg-brand-accent/10 px-2.5 py-1 text-[11px] font-semibold text-brand-accent max-w-full">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate max-w-[130px] xs:max-w-[180px] sm:max-w-none">
-                {groupName ? `${groupName}` : "Due Soon"}
-                {formattedDueDate ? ` • Due ${formattedDueDate}` : ""}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div
-          className={`flex items-center justify-center w-12 h-12 rounded-2xl border shrink-0 ${
+    <div
+      className={`h-full p-5 sm:p-6 border rounded-sm w-full transition-colors duration-150 flex flex-col justify-between gap-4 ${containerTone}`}
+    >
+      <div className="flex flex-col gap-1 items-start min-w-0">
+        <span className="siklo-label text-neutral-subtext">
+          Next Contribution Due
+        </span>
+        <p
+          className={`text-2xl sm:text-3xl mt-1 siklo-metric max-w-full overflow-hidden ${
             isDelayed
-              ? "bg-warning-bg text-warning border-warning/30"
-              : isPending
-                ? "bg-warning-bg text-warning border-warning/25"
-                : isPaid
-                  ? "bg-success-bg text-success border-success/30"
-                  : "bg-brand-accent/10 text-brand-accent border-brand-accent/20"
+              ? "text-warning"
+              : isPaid
+                ? "text-success"
+                : "text-foreground"
           }`}
         >
-          {isDelayed ? (
-            <AlertTriangle className="h-6 w-6" />
-          ) : isPaid ? (
-            <CheckCircle2 className="h-6 w-6" />
+          {hasContribution ? (
+            <OdometerNumber
+              value={nextContributionAmount}
+              prefix="₱"
+              prefixClassName="opacity-80"
+              minimumFractionDigits={2}
+              maximumFractionDigits={2}
+            />
           ) : (
-            <Clock className="h-6 w-6" />
+            "All Settled"
           )}
-        </div>
+        </p>
+
+        {isDelayed ? (
+          <div className="mt-2.5 flex items-center gap-1.5 rounded-sm border border-warning/35 bg-card/85 px-2.5 py-1 text-xs font-semibold text-warning max-w-full siklo-tabular">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {groupName ? `${groupName} / ` : ""}Delayed ({daysOverdue}d overdue)
+            </span>
+          </div>
+        ) : isPending ? (
+          <div className="mt-2.5 flex items-center gap-1.5 rounded-sm bg-warning-bg/75 px-2.5 py-1 text-xs font-medium text-warning max-w-full">
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {groupName ? `${groupName} / ` : ""}Verification pending
+            </span>
+          </div>
+        ) : isPaid ? (
+          <div className="mt-2.5 flex items-center gap-1.5 rounded-sm bg-success-bg/75 px-2.5 py-1 text-xs font-medium text-success max-w-full">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {count > 0 ? "Paid & clear" : "No active circles"}
+            </span>
+          </div>
+        ) : (
+          <div className="mt-2.5 flex items-center gap-1.5 rounded-sm bg-surface-sunken px-2.5 py-1 text-xs font-medium text-foreground max-w-full siklo-tabular">
+            <Clock className="w-3.5 h-3.5 shrink-0 text-brand-accent" />
+            <span className="truncate">
+              {groupName ? `${groupName}` : "Due soon"}
+              {formattedDueDate ? ` / Due ${formattedDueDate}` : ""}
+            </span>
+          </div>
+        )}
       </div>
 
-      <div className="pt-3 border-t border-neutral-border/50 min-h-[48px] flex items-center justify-between">
+      <div className="pt-3.5 border-t border-neutral-border/75 min-h-[44px] flex items-center justify-between">
         {hasContribution && !isPaid ? (
           <Link
             href={targetHref}
-            className="h-9 inline-flex items-center justify-center gap-2 w-full px-4 rounded-xl text-xs font-extrabold bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent-hover shadow-xs active:scale-98 transition-all group cursor-pointer"
+            className={`min-h-[40px] inline-flex items-center justify-center gap-2 w-full px-4 rounded-sm text-xs font-semibold transition-colors group cursor-pointer ${
+              isDelayed
+                ? "bg-brand-primary text-primary-foreground hover:opacity-90 dark:bg-warning dark:text-primary-foreground"
+                : "bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent-hover shadow-accent"
+            }`}
           >
             <span>{isDelayed ? "Pay Overdue Contribution" : "Pay Contribution Now"}</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -113,7 +110,7 @@ export default function ActiveGroupsCard({
         ) : (
           <Link
             href={targetHref}
-            className="h-9 inline-flex items-center gap-1 text-[11px] font-extrabold text-brand-accent hover:text-brand-accent-hover transition-colors cursor-pointer group"
+            className="min-h-[38px] inline-flex items-center gap-1.5 text-xs font-semibold text-brand-accent hover:text-brand-accent-hover transition-colors cursor-pointer group"
           >
             <span>{count > 0 ? "View Turn Details" : "Browse Circles"}</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

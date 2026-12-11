@@ -8,7 +8,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/shared/components/ui/dialog";
-import { Receipt, CreditCard } from "lucide-react";
+import { Receipt } from "lucide-react";
+import { EmptyCycleMotif } from "@/shared/components/delight";
 import type { MemberPaymentHistoryModalProps } from "@/features/groups/types/showcase.types";
 import MemberPaymentHistoryItem from "./elements/MemberPaymentHistoryItem";
 import ReceiptImagePreviewModal from "@/features/payments/components/modals/ReceiptImagePreviewModal";
@@ -44,43 +45,43 @@ export default function MemberPaymentHistoryModal({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="sm:max-w-lg max-h-[90dvh] flex flex-col p-0 gap-0 overflow-hidden rounded-3xl border border-neutral-border">
-        <div className="p-4 sm:p-6 border-b border-neutral-border/80 bg-card">
+        <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-sm border border-neutral-border p-0 sm:max-w-lg">
+        <div className="border-b border-neutral-border/80 bg-card p-5 sm:p-6">
           <DialogHeader className="space-y-1 text-left">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-brand-accent/15 text-brand-accent border border-brand-accent/25">
-                <Receipt className="w-4 h-4" />
-              </div>
-              <DialogTitle className="text-base sm:text-lg font-extrabold text-foreground">
-                Payment History
-              </DialogTitle>
-            </div>
+            <DialogTitle className="siklo-display flex items-center gap-2 text-lg text-foreground">
+              <Receipt className="h-4.5 w-4.5 text-brand-accent" />
+              <span>Payment History</span>
+            </DialogTitle>
             <DialogDescription className="text-xs text-neutral-subtext">
-              Ledger transactions for <strong className="text-foreground">{memberName}</strong>
+              Transactions for <strong className="text-foreground">{memberName}</strong>
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 mt-4 pt-3 border-t border-neutral-border/60">
-            <div className="p-2.5 rounded-2xl bg-neutral-table-stripe/40 border border-neutral-border/70">
-              <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider block">
+          <div className="mt-4 grid grid-cols-2 divide-x divide-neutral-border/80 rounded-sm border border-neutral-border/80 bg-surface-sunken/50">
+            <div className="p-3.5">
+              <span className="block text-[11px] font-medium text-neutral-subtext">
                 Total Payments
               </span>
-              <span className="text-xs sm:text-sm font-extrabold text-foreground">
-                {payments.length} {payments.length === 1 ? "Record" : "Records"}
+              <span className="siklo-metric mt-1 block text-lg text-foreground">
+                {payments.length}{" "}
+                <span className="text-xs font-medium tracking-normal text-neutral-subtext">
+                  {payments.length === 1 ? "Record" : "Records"}
+                </span>
               </span>
             </div>
-            <div className="p-2.5 rounded-2xl bg-neutral-table-stripe/40 border border-neutral-border/70">
-              <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider block">
+            <div className="p-3.5">
+              <span className="block text-[11px] font-medium text-neutral-subtext">
                 Completed Total
               </span>
-              <span className="text-xs sm:text-sm font-extrabold text-brand-accent">
-                ₱{totalCompletedAmount.toLocaleString()}
+              <span className="siklo-metric mt-1 block text-lg text-brand-accent">
+                <span className="siklo-currency opacity-85">₱</span>
+                {totalCompletedAmount.toLocaleString()}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="p-4 sm:p-6 overflow-y-auto max-h-[55dvh] flex-1 space-y-3">
+        <div className="max-h-[55dvh] flex-1 divide-y divide-neutral-border overflow-y-auto px-5 py-2 sm:px-6">
           {payments.length > 0 ? (
             payments.map((p) => (
               <MemberPaymentHistoryItem
@@ -91,23 +92,23 @@ export default function MemberPaymentHistoryModal({
               />
             ))
           ) : (
-            <div className="py-12 px-4 rounded-2xl border border-dashed border-neutral-border text-center flex flex-col items-center justify-center gap-2">
-              <div className="w-10 h-10 rounded-2xl bg-neutral-subtext/10 flex items-center justify-center text-neutral-subtext">
-                <CreditCard className="w-5 h-5" />
+            <div className="my-4 flex flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-neutral-border bg-surface-sunken/40 px-4 py-10 text-center">
+              <EmptyCycleMotif variant="ledger" size="sm" />
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-foreground">No payments recorded yet</p>
+                <p className="text-[11px] text-neutral-subtext">
+                  Verified contributions and receipts for this member will appear here.
+                </p>
               </div>
-              <p className="text-xs font-bold text-foreground">No Payment History</p>
-              <p className="text-[11px] text-neutral-subtext max-w-xs leading-relaxed">
-                No payment contributions have been recorded for {memberName} yet.
-              </p>
             </div>
           )}
         </div>
 
-        <div className="p-3.5 sm:p-4 border-t border-neutral-border/70 bg-card flex justify-end">
+        <div className="flex justify-end border-t border-neutral-border bg-card p-4">
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-2xl border border-neutral-border bg-card hover:bg-neutral-table-stripe text-xs font-bold text-foreground transition-all cursor-pointer active:scale-95 shadow-2xs"
+            className="h-10 w-full cursor-pointer rounded-sm border border-neutral-border bg-card px-5 text-xs font-bold text-foreground transition-[background-color,transform] duration-150 hover:bg-surface-sunken active:scale-[0.98] sm:w-auto"
           >
             Close
           </button>

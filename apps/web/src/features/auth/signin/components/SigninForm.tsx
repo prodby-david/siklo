@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Mail, Lock, Loader2, LogIn } from "lucide-react";
+import { Mail, Lock } from "lucide-react";
 import { useSignin } from "../hooks/useSignin";
 import { Input, PasswordInput } from "@/shared/components/inputs";
-import Loader from "@/shared/components/loader/Loader";
+import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
+import { Button } from "@/shared/components/ui/button";
 
 export default function SigninForm() {
   const {
@@ -18,61 +19,57 @@ export default function SigninForm() {
   } = useSignin();
 
   return (
-    <>
-      {(isSubmitting || isRedirecting) && <Loader />}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <Input
-        label="email"
-        labelText="Email Address"
-        placeholder="juan@example.com"
-        register={register}
-        errors={errors}
-        icon={<Mail className="h-4 w-4" />}
-        type="email"
-      />
-
-      <div className="flex flex-col gap-1">
-        <div className="flex justify-between items-center mb-1">
-          <label
-            htmlFor="password"
-            className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider"
-          >
-            Password
-          </label>
-          <Link
-            href="/forgot-password"
-            className="text-xs font-semibold text-brand-accent hover:text-brand-accent-hover transition-colors"
-          >
-            Forgot password?
-          </Link>
-        </div>
-        <PasswordInput
-          label="password"
-          labelText=""
-          placeholder="••••••••"
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Input
+          label="email"
+          labelText="Email Address"
+          placeholder="juan@example.com"
           register={register}
           errors={errors}
-          icon={<Lock className="h-4 w-4" />}
-          showPassword={showPassword}
-          setShowPassword={setShowPassword}
+          icon={<Mail className="h-4 w-4" />}
+          type="email"
         />
-      </div>
 
-      <button
-        type="submit"
-        disabled={isSubmitting || isRedirecting}
-        className="w-full flex h-11 items-center justify-center gap-2 rounded-2xl bg-brand-accent text-xs sm:text-sm font-bold text-brand-accent-foreground hover:bg-brand-accent-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-2 transition-all duration-200"
-      >
-        {isSubmitting || isRedirecting ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <>
-            <LogIn className="h-4 w-4" />
-            <span>Sign In</span>
-          </>
-        )}
-      </button>
-    </form>
-    </>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex justify-between items-center">
+            <label
+              htmlFor="password"
+              className="text-[13px] font-semibold tracking-[-0.005em] text-foreground/90"
+            >
+              Password
+            </label>
+            <Link
+              href="/forgot-password"
+              className="text-[13px] font-semibold text-brand-accent hover:text-brand-accent-hover transition-colors hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <PasswordInput
+            label="password"
+            labelText=""
+            placeholder="Enter your password"
+            register={register}
+            errors={errors}
+            icon={<Lock className="h-4 w-4" />}
+            showPassword={showPassword}
+            setShowPassword={setShowPassword}
+          />
+        </div>
+
+        <Button
+          type="submit"
+          variant="brand"
+          size="lg"
+          disabled={isSubmitting || isRedirecting}
+          className="mt-1 w-full"
+        >
+          <ActionStateLabel
+            state={isSubmitting || isRedirecting ? "loading" : "idle"}
+            idleLabel="Sign In"
+            loadingLabel={isRedirecting ? "Redirecting..." : "Signing in..."}
+          />
+        </Button>
+      </form>
   );
 }

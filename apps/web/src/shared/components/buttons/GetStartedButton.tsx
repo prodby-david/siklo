@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Coins } from "lucide-react";
 import { motion } from "framer-motion";
+import { SIKLO_TAP_SUBTLE } from "@/shared/motion";
 
 interface GetStartedButtonProps {
   text?: string;
@@ -23,9 +24,9 @@ export default function GetStartedButton({
   onClick,
 }: GetStartedButtonProps) {
   const sizeStyles = {
-    sm: "h-8 px-3.5 text-xs font-bold gap-1.5",
-    md: "h-11 px-6 text-xs sm:text-sm font-extrabold gap-2",
-    lg: "h-12 px-8 text-sm sm:text-base font-extrabold gap-2.5",
+    sm: "h-9 px-4 text-xs font-semibold gap-1.5 shadow-xs",
+    md: "h-11 px-6 text-sm font-bold gap-2 shadow-accent",
+    lg: "h-12 px-7 text-sm sm:text-base font-bold gap-2.5 shadow-accent",
   };
 
   const iconSizes = {
@@ -34,22 +35,22 @@ export default function GetStartedButton({
     lg: "w-5 h-5",
   };
 
-  const defaultIcon = <Coins className={iconSizes[size]} />;
+  const resolvedIcon =
+    icon === undefined ? <Coins className={iconSizes[size]} /> : icon;
 
   const content = (
     <>
-      {icon ? icon : defaultIcon}
+      {resolvedIcon}
       <span>{text}</span>
     </>
   );
 
-  const baseStyles = `flex items-center justify-center rounded-2xl bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent-hover cursor-pointer transition-all duration-150 shadow-md hover:shadow-brand-accent/20 ${sizeStyles[size]} ${className}`;
+  const baseStyles = `flex items-center justify-center rounded-sm bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent-hover cursor-pointer tracking-[-0.01em] transition-colors duration-150 ${sizeStyles[size]} ${className}`;
 
   if (href) {
     return (
       <motion.div
-        whileHover={{ scale: 1.03 }}
-        whileTap={{ scale: 0.97 }}
+        whileTap={SIKLO_TAP_SUBTLE}
         className="inline-block"
       >
         <Link href={href} onClick={onClick} className={baseStyles}>
@@ -62,8 +63,7 @@ export default function GetStartedButton({
   return (
     <motion.button
       type="button"
-      whileHover={{ scale: 1.03 }}
-      whileTap={{ scale: 0.97 }}
+      whileTap={SIKLO_TAP_SUBTLE}
       onClick={onClick}
       className={baseStyles}
     >

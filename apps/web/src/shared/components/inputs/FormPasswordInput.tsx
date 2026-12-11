@@ -1,5 +1,9 @@
+"use client";
+
 import { useState, type ReactNode, type InputHTMLAttributes } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { useErrorShake } from "@/shared/hooks/useErrorShake";
+import FormFieldError from "@/shared/components/feedback/FormFieldError";
 
 type PasswordInputProps = {
   label?: string;
@@ -21,29 +25,44 @@ export default function FormPasswordInput({
   icon,
   showPassword: externalShowPassword,
   setShowPassword: externalSetShowPassword,
+  className,
   ...props
 }: PasswordInputProps) {
   const [internalShowPassword, setInternalShowPassword] = useState(false);
 
-  const showPassword = externalShowPassword !== undefined ? externalShowPassword : internalShowPassword;
+  const showPassword =
+    externalShowPassword !== undefined
+      ? externalShowPassword
+      : internalShowPassword;
   const setShowPassword = externalSetShowPassword || setInternalShowPassword;
 
   const registerProps = register && label ? register(label as never) : {};
-  const hasError = label && errors && errors[label];
+  const errorKey = label || props.name || props.id || "";
+  const errorMessage = errorKey ? errors?.[errorKey]?.message : undefined;
+  const hasError = Boolean(errorKey && errors && errors[errorKey]);
+  const isShaking = useErrorShake(hasError, errorMessage);
 
   return (
     <div className="flex flex-col gap-1.5 flex-1">
       {labelText !== "" && (
         <label
           htmlFor={label || props.id}
-          className="text-[11px] font-bold text-neutral-subtext uppercase tracking-wider"
+          className="text-[13px] font-semibold tracking-[-0.005em] text-foreground/90"
         >
           {labelText || label}
         </label>
       )}
-      <div className="relative flex items-center">
+      <div
+        className={`group relative flex items-center ${isShaking ? "siklo-error-shake" : ""}`}
+      >
         {icon && (
-          <span className="absolute left-3.5 text-neutral-subtext pointer-events-none transition-colors duration-150">
+          <span
+            className={`absolute left-3.5 pointer-events-none transition-colors duration-150 ${
+              hasError
+                ? "text-danger"
+                : "text-neutral-subtext/80 group-focus-within:text-brand-accent"
+            }`}
+          >
             {icon}
           </span>
         )}
@@ -52,13 +71,14 @@ export default function FormPasswordInput({
           name={label || props.name}
           placeholder={placeholder}
           type={showPassword ? "text" : "password"}
-          className={`w-full py-2.5 text-xs font-medium border rounded-2xl transition-all duration-200 focus:outline-none ${
+          aria-invalid={hasError}
+          className={`h-11 w-full text-sm font-normal border rounded-sm transition-colors duration-150 focus:outline-none focus-visible:outline-none ${
             icon ? "pl-10" : "px-3.5"
           } pr-10 ${
             hasError
-              ? "border-danger focus:ring-2 focus:ring-danger/20 focus:border-danger bg-danger-bg/10 text-foreground"
-              : "border-neutral-border focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent bg-background/60 hover:border-brand-accent/30 focus:bg-background text-foreground placeholder:text-neutral-subtext/60"
-          } ${props.className || ""}`}
+              ? "border-danger bg-danger-bg/20 text-foreground placeholder:text-neutral-subtext/70 focus:ring-2 focus:ring-danger/20 focus:border-danger"
+              : "border-input bg-card dark:bg-surface-sunken text-foreground placeholder:text-neutral-subtext/70 hover:border-neutral-border-strong focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/25"
+          } ${className || ""}`}
           {...registerProps}
           {...props}
         />
@@ -66,7 +86,9 @@ export default function FormPasswordInput({
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 text-neutral-subtext hover:text-foreground focus:outline-none cursor-pointer transition-colors p-1 rounded-lg hover:bg-neutral-border/40"
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          aria-pressed={showPassword}
+          className="absolute right-2.5 text-neutral-subtext hover:text-foreground cursor-pointer transition-[color,background-color,transform] duration-150 active:scale-[0.93] p-1.5 rounded-sm hover:bg-surface-sunken/80"
         >
           {showPassword ? (
             <EyeOff className="h-4 w-4" />
@@ -75,9 +97,7 @@ export default function FormPasswordInput({
           )}
         </button>
       </div>
-      {hasError && (
-        <p className="text-danger text-[11px] font-medium mt-0.5">{errors[label]?.message}</p>
-      )}
+      <FormFieldError message={hasError ? errorMessage : undefined} />
     </div>
   );
 }

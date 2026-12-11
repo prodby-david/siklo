@@ -1,4 +1,8 @@
-import type { BillingCycle, PayoutSequence } from "@siklo/shared-schemas";
+import type {
+  BillingCycle,
+  PaymentAccountDetailsDTO,
+  PayoutSequence,
+} from "@siklo/shared-schemas";
 import type { PaymentMethodKey } from "./group.types";
 
 export interface EditGroupFormValues {
@@ -35,6 +39,7 @@ export interface EditGroupBasicsFieldsProps {
 
 export interface EditGroupPaymentFieldsProps {
   allowedMethods: PaymentMethodKey[];
+  organizerAccounts?: PaymentAccountDetailsDTO;
   paymentDetails: string;
   isSubmitting: boolean;
   onToggleMethod: (method: PaymentMethodKey) => void;

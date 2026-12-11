@@ -11,7 +11,6 @@ import GroupRoundsSummaryCards from "./elements/GroupRoundsSummaryCards";
 import GroupRoundsProgressBars from "./elements/GroupRoundsProgressBars";
 
 export default function GroupRoundsStatusCard({
-  groupName,
   hasStarted,
   isCycleDone,
   currentCycle,
@@ -51,34 +50,25 @@ export default function GroupRoundsStatusCard({
   });
 
   return (
-    <div className="p-5 sm:p-6 border border-neutral-border rounded-3xl bg-card shadow-xs space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-border/60 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center w-9 h-9 rounded-2xl bg-brand-accent/10 text-brand-accent border border-brand-accent/25 shrink-0">
-            <Layers className="w-4.5 h-4.5" />
-          </div>
-          <div>
-            <h3 className="text-sm sm:text-base font-extrabold text-foreground leading-tight">
-              Group Rounds & Status Overview
-            </h3>
-            <p className="text-[11px] text-neutral-subtext">
-              Real-time rotation tracking and round progression for {groupName}
-            </p>
-          </div>
-        </div>
+    <section className="space-y-5 rounded-sm border border-neutral-border bg-card p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-3 border-b border-neutral-border/80 pb-4 sm:flex-row sm:items-center">
+        <h2 className="siklo-display flex items-center gap-2 text-base text-foreground sm:text-lg">
+          <Layers className="h-4 w-4 text-neutral-subtext" />
+          <span>Rounds & Status</span>
+        </h2>
 
         <div className="flex items-center gap-2">
           {isCycleDone ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success-bg px-3 py-1 text-[10px] font-black uppercase tracking-wider text-success">
-              <CheckCircle2 className="w-3.5 h-3.5" /> All Cycles Completed
+            <span className="inline-flex items-center gap-1.5 rounded-sm bg-success-bg/80 px-3 py-1 text-xs font-semibold text-success">
+              <CheckCircle2 className="h-3.5 w-3.5" /> All Cycles Completed
             </span>
           ) : hasStarted ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-brand-accent/15 text-brand-accent border border-brand-accent/25">
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-neutral-border bg-surface-sunken px-3 py-1 text-xs font-semibold text-foreground siklo-tabular">
               Active Cycle {currentCycle} of {cycleDuration}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning-bg px-3 py-1 text-[10px] font-black uppercase tracking-wider text-warning">
-              <Clock className="w-3.5 h-3.5" /> Unstarted • Pending
+            <span className="inline-flex items-center gap-1.5 rounded-sm bg-warning-bg/80 px-3 py-1 text-xs font-semibold text-warning">
+              <Clock className="h-3.5 w-3.5" /> Unstarted / Pending
             </span>
           )}
         </div>
@@ -110,6 +100,6 @@ export default function GroupRoundsStatusCard({
           feeProgressPercent={feeProgressPercent}
         />
       )}
-    </div>
+    </section>
   );
 }

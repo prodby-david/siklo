@@ -39,24 +39,24 @@ export default function EmptyGroupState({
   const displayDescription = description || content.description;
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center border border-neutral-border border-dashed rounded-3xl bg-card/60 mt-3 shadow-xs">
+    <div className="flex flex-col items-center justify-center p-8 sm:p-10 text-center border border-neutral-border border-dashed rounded-sm bg-card mt-3">
       <div className="mb-4">
         <Image
           src="/images/siklo-looking.png"
           alt="Siklo Mascot"
-          width={180}
-          height={180}
+          width={168}
+          height={168}
           className="mx-auto"
           priority
         />
       </div>
-      <h3 className="text-sm sm:text-base font-bold text-foreground">
+      <h3 className="text-base sm:text-lg siklo-display text-foreground">
         {displayTitle}
       </h3>
-      <p className="text-xs text-neutral-subtext mt-1 max-w-xs leading-relaxed">
+      <p className="text-[13px] sm:text-sm text-neutral-subtext mt-1.5 max-w-[44ch] leading-relaxed text-pretty">
         {displayDescription}
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+      <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
         <CreateGroupButton />
         <JoinGroupModal />
       </div>

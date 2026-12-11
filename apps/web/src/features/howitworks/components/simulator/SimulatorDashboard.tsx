@@ -1,7 +1,16 @@
+"use client";
+
 import { useMemo } from "react";
+import { motion } from "framer-motion";
+import { MotionPanelSwap, SIKLO_EASE } from "@/shared/motion";
 import type { SimulatorDashboardProps } from "../../types/simulator.types";
 import SimulatorMemberRow from "./SimulatorMemberRow";
 import { Play, RotateCcw, ArrowLeft, Landmark } from "lucide-react";
+import {
+  CycleMilestoneSeal,
+  PayoutCelebrationAccent,
+} from "@/shared/components/delight";
+import { OdometerNumber, OpticalSurface } from "@/shared/components/overdrive";
 
 export default function SimulatorDashboard({
   state,
@@ -22,90 +31,137 @@ export default function SimulatorDashboard({
     [config.contributionAmount, config.membersCount],
   );
 
+  const completedRounds = Math.min(currentRound - 1, config.membersCount);
+  const progressPercent = Math.round(
+    (completedRounds / Math.max(config.membersCount, 1)) * 100,
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between border-b border-brand-accent/15 pb-4">
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold text-brand-accent uppercase tracking-wider">
-            Simulation Mode
-          </span>
-          <h4 className="text-sm font-bold text-foreground">
-            {simulationFinished
-              ? "Simulation Complete"
-              : `Round ${currentRound} of ${config.membersCount}`}
-          </h4>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+          {simulationFinished ? (
+            "Simulation Complete"
+          ) : (
+            <span className="inline-flex items-center gap-1.5 siklo-tabular">
+              <span>Round</span>
+              <OdometerNumber value={currentRound} />
+              <span>of {config.membersCount}</span>
+            </span>
+          )}
+        </h3>
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-1 text-[10px] sm:text-xs font-bold text-neutral-subtext hover:text-foreground cursor-pointer transition-colors"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-neutral-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground transition-[border-color,color,transform] duration-150 hover:border-brand-accent hover:text-brand-accent active:scale-[0.98]"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" />
           Adjust Settings
         </button>
       </div>
 
-      <div className="p-4 rounded-2xl bg-card/80 border border-brand-accent/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 backdrop-blur-xl shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-brand-accent/10 border border-brand-accent/20 flex items-center justify-center text-brand-accent shrink-0">
-            <Landmark className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-              Total Payout Pot
+      <OpticalSurface
+        tone="anchor"
+        spotlightSize={500}
+        className="siklo-surface-anchor flex flex-col gap-5 rounded-sm p-6 shadow-elevated sm:p-8"
+      >
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3.5">
+            {simulationFinished ? (
+              <CycleMilestoneSeal size={28} tone="teal" variant="complete" />
+            ) : (
+              <Landmark className="h-6 w-6 shrink-0 text-teal-400" />
+            )}
+            <div>
+              <div className="text-xs font-medium tracking-[0.02em] text-surface-inverse-muted">
+                Total Payout Pot
+              </div>
+              <div className="siklo-metric mt-0.5 text-3xl text-surface-inverse-foreground sm:text-4xl">
+                <OdometerNumber
+                  value={potSize}
+                  prefix="₱"
+                  prefixClassName="text-teal-400"
+                />
+              </div>
             </div>
-            <div className="text-xl font-extrabold text-foreground">
-              ₱{potSize.toLocaleString()}
-            </div>
+          </div>
+
+          <div className="siklo-tabular text-xs font-semibold text-surface-inverse-muted">
+            ₱{config.contributionAmount.toLocaleString()} ×{" "}
+            {config.membersCount} Members
           </div>
         </div>
-        <div className="text-[10px] text-neutral-subtext font-semibold bg-card/90 border border-brand-accent/25 px-2.5 py-1 rounded-2xl">
-          ₱{config.contributionAmount.toLocaleString()} × {config.membersCount} Members
-        </div>
-      </div>
 
-      <div className="p-3.5 rounded-2xl border bg-card/80 flex flex-col gap-1 border-brand-accent/25 backdrop-blur-xl shadow-xs">
-        <div className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-          Cycle Status Message
-        </div>
-        <p className="text-xs text-foreground font-medium leading-relaxed">
-          {simulationFinished ? (
-            <span className="text-success font-bold">
-              Success! The rotating cycle is finished. Notice how all member balances returned to exactly zero. Everyone successfully saved their goal amount!
-            </span>
-          ) : currentRecipient ? (
-            <span>
-              <strong>{currentRecipient.name}</strong> receives the payout of{" "}
-              <strong>₱{potSize.toLocaleString()}</strong> this round. All other members contribute{" "}
-              <strong>₱{config.contributionAmount.toLocaleString()}</strong>.
-            </span>
-          ) : null}
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-2.5">
-        <div className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider mb-1">
-          Member Balance Sheets
-        </div>
-        {members.map((member) => (
-          <SimulatorMemberRow
-            key={member.id}
-            member={member}
-            amount={config.contributionAmount}
-            isCurrentRecipient={member.payoutRound === currentRound}
-            simulationFinished={simulationFinished}
-            membersCount={config.membersCount}
+        <div className="h-1.5 w-full overflow-hidden rounded-sm bg-white/10">
+          <motion.div
+            className="h-full w-full origin-left rounded-sm bg-teal-400/85"
+            initial={false}
+            animate={{
+              scaleX: (simulationFinished ? 100 : progressPercent) / 100,
+            }}
+            transition={{ duration: 0.36, ease: SIKLO_EASE }}
           />
-        ))}
+        </div>
+
+        <div className="border-t border-surface-inverse-border pt-4">
+          <MotionPanelSwap panelKey={simulationFinished ? "done" : currentRound}>
+            {simulationFinished ? (
+              <PayoutCelebrationAccent
+                surface="anchor"
+                compact
+                title="Full circle settled: every balance returned to ₱0"
+                badge="Cycle Complete"
+                description={`Every member contributed equally and received their full ₱${potSize.toLocaleString()} payout pot.`}
+              />
+            ) : currentRecipient ? (
+              <p className="text-sm font-medium leading-relaxed text-surface-inverse-muted">
+                <span>
+                  <strong className="text-surface-inverse-foreground">
+                    {currentRecipient.name}
+                  </strong>{" "}
+                  receives the payout of{" "}
+                  <strong className="siklo-tabular text-teal-400">
+                    ₱{potSize.toLocaleString()}
+                  </strong>{" "}
+                  this round. All other members contribute{" "}
+                  <strong className="siklo-tabular text-surface-inverse-foreground">
+                    ₱{config.contributionAmount.toLocaleString()}
+                  </strong>
+                  .
+                </span>
+              </p>
+            ) : null}
+          </MotionPanelSwap>
+        </div>
+      </OpticalSurface>
+
+      <div className="overflow-hidden rounded-sm border border-neutral-border bg-background">
+        <div className="siklo-label hidden grid-cols-12 items-center border-b border-neutral-border bg-surface-sunken/50 px-6 py-2.5 text-neutral-subtext sm:grid">
+          <span className="col-span-5">Member</span>
+          <span className="col-span-4 text-right">This Round</span>
+          <span className="col-span-3 text-right">Net Balance</span>
+        </div>
+        <div className="divide-y divide-neutral-border">
+          {members.map((member) => (
+            <SimulatorMemberRow
+              key={member.id}
+              member={member}
+              amount={config.contributionAmount}
+              isCurrentRecipient={member.payoutRound === currentRound}
+              simulationFinished={simulationFinished}
+              membersCount={config.membersCount}
+            />
+          ))}
+        </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 mt-4 border-t border-brand-accent/15 pt-4">
+      <div className="mt-2 flex flex-col items-stretch gap-3 border-t border-neutral-border pt-6 sm:flex-row sm:items-center">
         <button
           type="button"
           onClick={onReset}
-          className="flex-1 flex items-center justify-center gap-2 border border-brand-accent/25 bg-card/80 hover:bg-neutral-table-stripe text-foreground py-2.5 rounded-2xl text-xs font-semibold cursor-pointer active:scale-95 transition-all shadow-xs"
+          className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-sm border border-neutral-border bg-background py-3 text-sm font-semibold text-foreground transition-[background-color,transform] duration-150 hover:bg-surface-sunken/60 active:scale-[0.98]"
         >
-          <RotateCcw className="w-3.5 h-3.5 text-neutral-subtext" />
+          <RotateCcw className="h-4 w-4 text-neutral-subtext" />
           Restart Simulation
         </button>
 
@@ -113,9 +169,9 @@ export default function SimulatorDashboard({
           <button
             type="button"
             onClick={onNext}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-accent py-2.5 text-xs font-semibold text-brand-accent-foreground shadow-xs transition-all hover:bg-brand-accent-hover active:scale-95"
+            className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-sm bg-brand-accent py-3 text-sm font-bold text-brand-accent-foreground transition-colors hover:bg-brand-accent-hover active:scale-[0.98]"
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
+            <Play className="h-4 w-4 fill-current" />
             Next Round
           </button>
         )}

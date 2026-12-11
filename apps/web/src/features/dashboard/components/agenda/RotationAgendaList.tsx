@@ -2,53 +2,49 @@
 
 import Link from "next/link";
 import {
-  CalendarDays,
-  Coins,
   ArrowRight,
   Clock,
   CheckCircle2,
   Award,
 } from "lucide-react";
 import formatDate from "@/shared/utils/formatDate";
+import { EmptyCycleMotif } from "@/shared/components/delight";
 import { RotationAgendaListProps } from "../../types/dashboard.types";
 
 export default function RotationAgendaList({
   agenda,
 }: RotationAgendaListProps) {
   return (
-    <div className="p-5 sm:p-6 border border-neutral-border rounded-3xl bg-card shadow-xs space-y-4">
-      <div className="flex flex-col xs:flex-row xs:items-center justify-between border-b border-neutral-border/60 pb-3 gap-2.5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-brand-accent/15 text-brand-accent border border-brand-accent/25 shrink-0">
-            <CalendarDays className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm sm:text-base font-extrabold text-foreground leading-tight">
-              My Rotation Agenda
-            </h3>
-            <span className="text-[11px] text-neutral-subtext">
-              Active turn schedule and upcoming group milestones
-            </span>
-          </div>
+    <div className="border border-neutral-border rounded-sm bg-card overflow-hidden">
+      <div className="flex items-start justify-between border-b border-neutral-border px-5 sm:px-6 py-4 gap-3">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-sm sm:text-base font-bold tracking-tight text-foreground">
+            My Rotation Agenda
+          </h3>
+          <p className="text-xs text-neutral-subtext text-pretty">
+            Your next due contributions and scheduled payout turns across active circles.
+          </p>
         </div>
 
-        <span className="text-[10px] font-bold text-neutral-subtext bg-neutral-table-stripe px-2.5 py-1 rounded-full border border-neutral-border/60 self-start xs:self-auto">
+        <span className="text-xs font-semibold text-neutral-subtext bg-surface-sunken px-2.5 py-0.5 rounded-sm siklo-tabular shrink-0">
           {agenda.length} Active {agenda.length === 1 ? "Turn" : "Turns"}
         </span>
       </div>
 
       {agenda.length === 0 ? (
-        <div className="py-8 px-4 rounded-2xl border border-dashed border-neutral-border text-center flex flex-col items-center justify-center gap-1.5">
-          <Clock className="w-5 h-5 text-neutral-subtext" />
-          <p className="text-xs font-bold text-foreground">
-            No Active Rotations Scheduled
-          </p>
-          <p className="text-[11px] text-neutral-subtext max-w-xs">
-            Join or start a paluwagan cycle group to see your upcoming contribution dues and payout turns here.
-          </p>
+        <div className="p-8 text-center flex flex-col items-center justify-center gap-2.5">
+          <EmptyCycleMotif variant="circle" size="sm" />
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-foreground">
+              No Active Rotations Scheduled
+            </p>
+            <p className="text-xs text-neutral-subtext max-w-xs leading-relaxed text-pretty">
+              Join or start a paluwagan circle to see upcoming dues and payout turns.
+            </p>
+          </div>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="divide-y divide-neutral-border">
           {agenda.map((item) => {
             const isPayout = item.type === "PAYOUT_SCHEDULED";
             const formattedDate = item.targetDate
@@ -56,77 +52,58 @@ export default function RotationAgendaList({
               : "Upcoming";
 
             return (
-              <div
+              <Link
                 key={item.id}
-                className="p-3.5 sm:p-4 rounded-2xl border border-neutral-border/80 hover:border-neutral-border bg-card hover:bg-neutral-table-stripe/30 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+                href={`/group/${item.groupId}`}
+                className={`group px-5 sm:px-6 py-4 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  isPayout
+                    ? "bg-brand-accent-soft/45 hover:bg-brand-accent-soft/70 dark:bg-brand-accent/10 dark:hover:bg-brand-accent/15"
+                    : "hover:bg-neutral-table-stripe/50"
+                }`}
               >
-                <div className="flex items-start sm:items-center gap-3 min-w-0">
-                  <div
-                    className={`flex items-center justify-center w-9 h-9 rounded-xl border shrink-0 mt-0.5 sm:mt-0 ${
-                      isPayout
-                        ? "border-success/30 bg-success-bg text-success"
-                        : "bg-brand-accent/15 border-brand-accent/30 text-brand-accent"
-                    }`}
-                  >
-                    {isPayout ? (
-                      <Award className="w-4.5 h-4.5" />
-                    ) : (
-                      <Coins className="w-4.5 h-4.5" />
-                    )}
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-sm font-bold text-foreground group-hover:text-brand-accent transition-colors truncate">
+                      {item.groupName}
+                    </span>
+                    <span className="h-3 w-px bg-neutral-border" aria-hidden="true" />
+                    <span className="text-xs font-medium text-neutral-subtext siklo-tabular">
+                      Turn #{item.turnNumber} of {item.maxMembers}
+                    </span>
                   </div>
 
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-extrabold text-foreground truncate">
-                        {item.groupName}
-                      </span>
-                      <span className="text-[10px] font-bold text-neutral-subtext bg-neutral-table-stripe px-2 py-0.5 rounded-md border border-neutral-border/50">
-                        Turn #{item.turnNumber} of {item.maxMembers}
-                      </span>
-                    </div>
-
-                    <p className="text-[11px] text-neutral-subtext flex items-center gap-1.5 flex-wrap">
-                      <span className="font-semibold text-foreground">
-                        {isPayout ? "Expected Payout:" : "Your Contribution:"}
-                      </span>
-                      <span
-                        className={`font-black ${
-                          isPayout
-                            ? "text-success"
-                            : "text-foreground"
-                        }`}
-                      >
-                        ₱{item.amount.toLocaleString()}
-                      </span>
-                      <span>• Target: {formattedDate}</span>
-                    </p>
-                  </div>
+                  <p className="text-xs text-neutral-subtext flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className={`text-sm font-bold tracking-[-0.015em] siklo-metric ${
+                        isPayout
+                          ? "text-winner-payout"
+                          : "text-foreground"
+                      }`}
+                    >
+                      ₱{item.amount.toLocaleString()}
+                    </span>
+                    <span className="siklo-tabular">/ {isPayout ? "Payout" : "Due"} {formattedDate}</span>
+                  </p>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t border-neutral-border/40 sm:border-0">
+                <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
                   {item.status === "PAID" ? (
-                    <span className="inline-flex items-center gap-1 rounded-xl border border-success/30 bg-success-bg px-2.5 py-1 text-[10px] font-bold text-success">
-                      <CheckCircle2 className="w-3 h-3" /> Paid
+                    <span className="inline-flex items-center gap-1 rounded-sm bg-success-bg/75 px-2.5 py-1 text-xs font-semibold text-success">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Paid
                     </span>
                   ) : isPayout ? (
-                    <span className="inline-flex items-center gap-1 rounded-xl border border-success/30 bg-success-bg px-2.5 py-1 text-[10px] font-bold text-success">
-                      <Award className="w-3 h-3" /> Recipient Turn
+                    <span className="inline-flex items-center gap-1 rounded-sm bg-brand-accent-soft px-2.5 py-1 text-xs font-semibold text-brand-accent">
+                      <Award className="w-3.5 h-3.5" /> Recipient Turn
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-xl border border-warning/30 bg-warning-bg px-2.5 py-1 text-[10px] font-bold text-warning">
-                      <Clock className="w-3 h-3" /> Open for Payment
+                    <span className="inline-flex items-center gap-1 rounded-sm bg-warning-bg/75 px-2.5 py-1 text-xs font-semibold text-warning">
+                      <Clock className="w-3.5 h-3.5" /> Open for Payment
                     </span>
                   )}
 
-                  <Link
-                    href={`/group/${item.groupId}`}
-                    className="p-1.5 rounded-xl border border-neutral-border bg-card hover:bg-neutral-subtext/10 text-neutral-subtext hover:text-foreground transition-all cursor-pointer"
-                    title="Open Group"
-                  >
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
+                  <ArrowRight className="w-4 h-4 text-neutral-subtext group-hover:text-brand-accent group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

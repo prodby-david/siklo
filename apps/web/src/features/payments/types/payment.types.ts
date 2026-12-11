@@ -63,6 +63,8 @@ export interface PaymentMethodSelectorProps {
   allowedMethods: PaymentMethod[];
   selectedMethod: PaymentMethod;
   onSelectMethod: (method: PaymentMethod) => void;
+  label?: string;
+  layoutId?: string;
 }
 
 export interface PaymentReceiptUploaderProps {
@@ -123,6 +125,7 @@ export interface DisbursePayoutModalProps {
   recipientPaymentAccounts?: PaymentAccountDetailsDTO | null;
   recipientPaymentMethod?: string | null;
   recipientAccountDetails?: string | null;
+  allowedMethods?: PaymentMethod[];
   turnNumber: number;
   poolTotal: number;
   onDisburse: (data: DisbursePayoutDTO) => Promise<void>;

@@ -1,6 +1,7 @@
 import { PhilippinePeso, Users, Clock, Coins } from "lucide-react";
 import { BILLING_CYCLE_LABELS } from "../../constants/billing-cycle.constants";
 import { GroupStatsGridProps } from "../../types/group.types";
+import { OdometerNumber, OpticalSurface } from "@/shared/components/overdrive";
 
 export default function GroupStatsGrid({
   contributionAmount,
@@ -23,89 +24,91 @@ export default function GroupStatsGrid({
   const baseContrib = Number(contributionAmount || 0);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 sm:p-5 border border-neutral-border rounded-2xl bg-card flex items-center justify-between shadow-sm">
-          <div className="flex flex-col gap-1">
-            <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-              Payout Per Round
-            </span>
-            <p className="text-xl sm:text-2xl font-bold text-brand-accent flex items-center gap-0.5">
-              <PhilippinePeso className="w-5 h-5 shrink-0" />
-              {totalPayout.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-              })}
-            </p>
-            <span className="text-[10px] text-neutral-subtext">
-              ₱{baseContrib.toLocaleString()} × {maxMembers} members
-            </span>
-          </div>
-          <div className="flex items-center justify-center w-10 h-10 bg-brand-accent/10 rounded-2xl shrink-0">
-            <Coins className="w-5 h-5 text-brand-accent" />
-          </div>
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <OpticalSurface
+        tone="anchor"
+        spotlightSize={400}
+        className="siklo-surface-anchor flex min-w-0 flex-col justify-between gap-3 rounded-sm border border-surface-inverse-border p-5 sm:p-6 xl:col-span-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold tracking-[0.02em] text-surface-inverse-muted">
+            Payout Per Round
+          </span>
+          <Coins className="h-5 w-5 shrink-0 text-teal-400" />
         </div>
+        <p className="siklo-metric overflow-hidden text-2xl text-surface-inverse-foreground sm:text-3xl">
+          <OdometerNumber
+            value={totalPayout}
+            prefix="₱"
+            prefixClassName="text-teal-400"
+            minimumFractionDigits={2}
+            maximumFractionDigits={2}
+          />
+        </p>
+        <span className="text-xs font-medium tracking-[0.005em] text-surface-inverse-muted siklo-tabular">
+          ₱{baseContrib.toLocaleString()} × {maxMembers} members
+        </span>
+      </OpticalSurface>
 
-        <div className="p-4 sm:p-5 border border-neutral-border rounded-2xl bg-card flex items-center justify-between shadow-sm">
-          <div className="flex flex-col gap-1">
-            <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
+      <div className="grid grid-cols-1 divide-y divide-neutral-border rounded-sm border border-neutral-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0 xl:col-span-8">
+        <div className="flex min-w-0 flex-col justify-between gap-2.5 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-neutral-subtext">
               Contribution Per Turn
             </span>
-            <p className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-0.5">
-              <PhilippinePeso className="w-5 h-5 shrink-0" />
-              {baseContrib.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-              })}
-            </p>
-            <span className="text-[10px] text-neutral-subtext">
-              Due {billingLabel.toLowerCase()}
-            </span>
+            <PhilippinePeso className="h-4 w-4 shrink-0 text-neutral-subtext" />
           </div>
-          <div className="flex items-center justify-center w-10 h-10 bg-brand-accent/10 rounded-2xl shrink-0">
-            <PhilippinePeso className="w-5 h-5 text-brand-accent" />
-          </div>
+          <p className="siklo-metric overflow-hidden text-2xl text-foreground">
+            <OdometerNumber
+              value={baseContrib}
+              prefix="₱"
+              prefixClassName="text-neutral-subtext"
+              minimumFractionDigits={2}
+              maximumFractionDigits={2}
+            />
+          </p>
+          <span className="text-xs text-neutral-subtext">
+            Due {billingLabel.toLowerCase()}
+          </span>
         </div>
 
-        <div className="p-4 sm:p-5 border border-neutral-border rounded-2xl bg-card flex items-center justify-between shadow-sm">
-          <div className="flex flex-col gap-1 w-full mr-2">
-            <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
+        <div className="flex min-w-0 flex-col justify-between gap-2.5 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-neutral-subtext">
               Members Joined
             </span>
-            <p className="text-xl sm:text-2xl font-bold text-foreground">
-              {membershipsCount}{" "}
-              <span className="text-xs font-normal text-neutral-subtext">
-                / {maxMembers}
-              </span>
-            </p>
-            <progress
-              className="siklo-progress h-1.5 mt-1.5 block"
-              value={filledPercentage}
-              max={100}
-              aria-label={`${membershipsCount} of ${maxMembers} members joined`}
-            />
+            <Users className="h-4 w-4 shrink-0 text-neutral-subtext" />
           </div>
-          <div className="flex items-center justify-center w-10 h-10 bg-success-bg rounded-2xl shrink-0">
-            <Users className="w-5 h-5 text-success" />
-          </div>
+          <p className="siklo-metric flex items-baseline gap-1 text-2xl text-foreground">
+            <OdometerNumber value={membershipsCount} />
+            <span className="text-sm font-medium tracking-normal text-neutral-subtext">
+              / {maxMembers}
+            </span>
+          </p>
+          <progress
+            className="siklo-progress mt-1 block h-1.5"
+            value={filledPercentage}
+            max={100}
+            aria-label={`${membershipsCount} of ${maxMembers} members joined`}
+          />
         </div>
 
-        <div className="p-4 sm:p-5 border border-neutral-border rounded-2xl bg-card flex items-center justify-between shadow-sm">
-          <div className="flex flex-col gap-1">
-            <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
+        <div className="flex min-w-0 flex-col justify-between gap-2.5 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-neutral-subtext">
               Total Rounds
             </span>
-            <p className="text-xl sm:text-2xl font-bold text-foreground">
-              {cycleDuration}{" "}
-              <span className="text-xs font-normal text-neutral-subtext">
-                {cycleDuration === 1 ? "Cycle" : "Cycles"}
-              </span>
-            </p>
-            <span className="text-[10px] text-neutral-subtext">
-              {totalRounds} total payout rounds
+            <Clock className="h-4 w-4 shrink-0 text-neutral-subtext" />
+          </div>
+          <p className="siklo-metric flex items-baseline gap-1.5 text-2xl text-foreground">
+            <OdometerNumber value={cycleDuration} />
+            <span className="text-sm font-medium tracking-normal text-neutral-subtext">
+              {cycleDuration === 1 ? "Cycle" : "Cycles"}
             </span>
-          </div>
-          <div className="flex items-center justify-center w-10 h-10 bg-winner-payout-bg rounded-2xl shrink-0">
-            <Clock className="w-5 h-5 text-winner-payout" />
-          </div>
+          </p>
+          <span className="text-xs text-neutral-subtext siklo-tabular">
+            {totalRounds} total payout rounds
+          </span>
         </div>
       </div>
     </div>

@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Navbar from "@/shared/components/nav/Navbar";
 import Footer from "@/shared/components/footer/Footer";
 import PolicySection from "@/features/policy/ui/PolicySection";
-import DotsBackground from "@/shared/components/ui/DotsBackground";
 
 export const metadata: Metadata = {
   title: "Privacy Policy & Terms | Siklo",
@@ -12,9 +11,8 @@ export const metadata: Metadata = {
 
 export default function PolicyPage() {
   return (
-    <div className="flex flex-col min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <Navbar />
-      <DotsBackground />
       <Suspense fallback={null}>
         <PolicySection />
       </Suspense>

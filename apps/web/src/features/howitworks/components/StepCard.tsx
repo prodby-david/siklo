@@ -6,8 +6,7 @@ interface StepCardProps {
 }
 
 const getStepIcon = (stepNumber: number) => {
-  const className =
-    "h-5 w-5 text-brand-accent transition-colors duration-300 group-hover:text-brand-accent-foreground";
+  const className = "h-5 w-5 text-brand-accent";
   switch (stepNumber) {
     case 1:
       return <UserPlus className={className} />;
@@ -24,25 +23,25 @@ export const StepCard = ({ step }: StepCardProps) => {
   const IconComponent = step.icon;
 
   return (
-    <div className="group backdrop-blur-xl relative z-10 rounded-3xl border border-brand-accent/25 bg-card/80 p-6 sm:p-7 flex flex-col justify-start gap-4 hover:border-brand-accent/50 transition-all duration-300 h-full min-h-[220px] flex-1 shadow-xs">
-      <div className="flex items-center justify-between">
-        <span className="rounded-full border border-brand-accent/20 bg-brand-accent/10 px-3 py-1 text-xs font-extrabold text-brand-accent transition-all duration-300 group-hover:bg-brand-accent group-hover:text-brand-accent-foreground">
-          Step 0{step.stepNumber}
+    <div className="group relative z-10 flex h-full flex-1 flex-col justify-between gap-6 rounded-sm border border-neutral-border bg-card p-7 transition-colors duration-150 hover:border-neutral-border-strong sm:p-8">
+      <div className="flex items-center justify-between gap-4">
+        <span className="siklo-display siklo-tabular text-4xl leading-none tracking-[-0.035em] text-brand-accent sm:text-5xl">
+          0{step.stepNumber}
         </span>
-        <div className="h-10 w-10 rounded-2xl bg-brand-accent/10 border border-brand-accent/20 flex items-center justify-center group-hover:bg-brand-accent transition-all duration-300">
+        <div className="text-neutral-subtext transition-colors duration-150 group-hover:text-brand-accent">
           {IconComponent ? (
-            <IconComponent className="h-5 w-5 text-brand-accent transition-colors duration-300 group-hover:text-brand-accent-foreground" />
+            <IconComponent className="h-5 w-5" />
           ) : (
             getStepIcon(step.stepNumber)
           )}
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5 flex-1">
-        <h4 className="text-base font-extrabold text-foreground min-h-[2.5rem] flex items-center leading-snug">
+      <div className="flex flex-1 flex-col gap-2.5">
+        <h3 className="font-heading text-lg font-bold leading-snug tracking-[-0.02em] text-foreground sm:text-xl">
           {step.title}
-        </h4>
-        <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal min-h-[4.5rem]">
+        </h3>
+        <p className="text-pretty text-sm font-normal leading-[1.65] text-neutral-subtext">
           {step.description}
         </p>
       </div>

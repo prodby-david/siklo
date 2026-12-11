@@ -3,10 +3,14 @@
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Mail, Phone, X, Save } from "lucide-react";
+import {
+  sikloBackdropVariants,
+  sikloSheetRightVariants,
+} from "@/shared/motion";
 import { Input, ContactNumberInput } from "@/shared/components/inputs";
 import { Button } from "@/shared/components/ui/button";
+import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
 import { ProfileEditSheetProps } from "../types/settings.types";
-import Loader from "@/shared/components/loader/Loader";
 import AvatarUploader from "./AvatarUploader";
 
 export default function ProfileEditSheet({
@@ -35,44 +39,38 @@ export default function ProfileEditSheet({
       {isOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            variants={sikloBackdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             onClick={onClose}
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50"
           />
 
           <motion.aside
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 280 }}
-            className="relative z-10 w-full sm:w-[460px] h-full bg-card border-l border-neutral-border shadow-2xl flex flex-col overflow-hidden"
+            variants={sikloSheetRightVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="relative z-10 w-full sm:w-[460px] h-full bg-card border-l border-neutral-border shadow-elevated flex flex-col overflow-hidden"
           >
-            {isSubmitting && <Loader />}
-            <div className="flex items-center justify-between p-5 sm:p-6 border-b border-neutral-border/60 bg-card/95 sticky top-0 z-20 backdrop-blur-md">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-brand-accent/15 text-brand-accent flex items-center justify-center border border-brand-accent/20">
-                  <User className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-extrabold text-foreground">
-                    Edit Profile Details
-                  </h2>
-                  <p className="text-xs text-neutral-subtext">
-                    Update your account photo, name, and contact number
-                  </p>
-                </div>
+            <div className="flex items-center justify-between p-5 sm:p-6 border-b border-neutral-border bg-card sticky top-0 z-20">
+              <div>
+                <h2 className="text-base siklo-display text-foreground">
+                  Edit Profile
+                </h2>
+                <p className="text-xs text-neutral-subtext mt-0.5">
+                  Update your photo, name, and contact details.
+                </p>
               </div>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-neutral-subtext hover:text-foreground hover:bg-neutral-subtext/10 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-sm flex items-center justify-center text-neutral-subtext hover:text-foreground bg-surface-sunken transition-colors cursor-pointer"
                 aria-label="Close edit sheet"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4.5 h-4.5" />
               </button>
             </div>
 
@@ -120,23 +118,28 @@ export default function ProfileEditSheet({
                 />
               </div>
 
-              <div className="pt-6 border-t border-neutral-border/60 flex items-center justify-end gap-3 mt-6">
+              <div className="pt-5 border-t border-neutral-border flex items-center justify-end gap-2.5 mt-6">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={onClose}
                   disabled={isSubmitting}
-                  className="rounded-2xl text-xs font-bold cursor-pointer"
+                  className="rounded-sm text-xs font-bold cursor-pointer"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
+                  variant="brand"
                   disabled={isSubmitting}
-                  className="cursor-pointer gap-2 rounded-2xl bg-brand-accent text-xs font-bold text-brand-accent-foreground hover:bg-brand-accent-hover"
+                  className="cursor-pointer gap-2 rounded-sm text-xs font-bold"
                 >
-                  <Save className="w-4 h-4" />
-                  {isSubmitting ? "Saving..." : "Save Changes"}
+                  <ActionStateLabel
+                    state={isSubmitting ? "loading" : "idle"}
+                    idleLabel="Save Changes"
+                    loadingLabel="Saving..."
+                    idleIcon={<Save className="w-4 h-4" />}
+                  />
                 </Button>
               </div>
             </form>

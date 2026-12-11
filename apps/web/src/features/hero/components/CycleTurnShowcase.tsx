@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { RotateCw } from "lucide-react";
+import { SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
 import { defaultMembers } from "@/features/hero/constants/hero.mocks";
 import ShowcaseTurnCard from "./ShowcaseTurnCard";
 import ShowcaseMemberDetail from "./ShowcaseMemberDetail";
@@ -20,45 +21,41 @@ export default function CycleTurnShowcase() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full rounded-3xl border border-brand-accent/30 bg-card/80 backdrop-blur-xl relative z-10 p-4 sm:p-8 overflow-hidden"
+      viewport={SIKLO_VIEWPORT}
+      transition={{ duration: 0.4, ease: SIKLO_EASE }}
+      className="relative z-10 w-full overflow-hidden rounded-sm border border-neutral-border bg-card"
     >
-
-      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-neutral-border/60 pb-5 sm:pb-6 mb-6 sm:mb-8 gap-3 sm:gap-4">
-        <div>
-          <div className="flex items-center gap-2 sm:gap-2.5 mb-1">
-            <div className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-brand-accent/10 text-brand-accent border border-brand-accent/30">
-              <RotateCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin-slow" />
-            </div>
-            <h3 className="text-base sm:text-xl font-extrabold text-foreground">
-              Seamless Turn Rotations
-            </h3>
-          </div>
-          <p className="text-xs sm:text-sm text-neutral-subtext">
-            See who gets paid next and track individual turn payouts effortlessly.
-          </p>
+      <div className="flex flex-col justify-between gap-3 border-b border-neutral-border px-6 py-4 sm:px-8 sm:py-5 md:flex-row md:items-center">
+        <div className="flex items-center gap-2.5">
+          <RotateCw className="h-4 w-4 shrink-0 text-brand-accent" />
+          <h3 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
+            Seamless Turn Rotations
+          </h3>
         </div>
 
-        <div className="flex items-center gap-2 bg-neutral-table-stripe p-1.5 rounded-2xl border border-neutral-border/60 self-start md:self-auto">
-          <span className="text-[11px] sm:text-xs font-bold text-brand-accent px-2.5 sm:px-3 py-1 bg-card rounded-xl border border-neutral-border/40">
-            Round 3 of 6
+        <div className="siklo-tabular flex items-center gap-3 text-xs font-semibold">
+          <span className="text-brand-accent">Round 3 of 6</span>
+          <span className="text-neutral-border-strong" aria-hidden="true">
+            |
           </span>
-          <span className="text-[11px] sm:text-xs font-semibold text-neutral-subtext px-1.5 sm:px-2">
-            ₱30,000 Payout Pool
-          </span>
+          <span className="text-foreground">₱30,000 Payout Pool</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        <div className="lg:col-span-7 flex flex-col gap-3">
-          <span className="text-[11px] sm:text-xs font-extrabold text-neutral-subtext uppercase tracking-wider">
-            Group Member Turn Queue
-          </span>
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="flex flex-col border-b border-neutral-border lg:col-span-7 lg:border-b-0 lg:border-r">
+          <div className="flex items-center justify-between border-b border-neutral-border bg-surface-sunken/45 px-6 py-2.5 sm:px-8">
+            <span className="text-xs font-semibold text-neutral-subtext">
+              Member Turn Queue
+            </span>
+            <span className="text-xs text-neutral-subtext">
+              Select a turn
+            </span>
+          </div>
 
-          <div className="flex flex-col gap-2.5">
+          <div className="divide-y divide-neutral-border">
             {defaultMembers.map((member) => (
               <ShowcaseTurnCard
                 key={member.id}

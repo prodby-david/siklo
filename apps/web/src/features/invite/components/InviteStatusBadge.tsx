@@ -10,7 +10,7 @@ export default function InviteStatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border shadow-2xs ${config.badgeClass} ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-semibold uppercase tracking-wider ${config.badgeClass} ${className}`}
     >
       <IconComponent className="w-3 h-3" />
       <span>{config.label}</span>

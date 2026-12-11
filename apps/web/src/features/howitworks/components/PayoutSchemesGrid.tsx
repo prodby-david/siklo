@@ -7,32 +7,27 @@ export default function PayoutSchemesGrid({
 }: PayoutSchemesGridProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, x: -25 }}
+      initial={{ opacity: 0, x: -12 }}
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="lg:col-span-6 flex flex-col gap-5"
+      transition={{ duration: 0.4, ease: [0.25, 1, 0.5, 1] }}
+      className="flex flex-col overflow-hidden rounded-sm border border-neutral-border bg-card lg:col-span-6"
     >
-      <h4 className="text-base font-extrabold text-foreground pb-2 border-b border-neutral-border/60">
-        Understanding Payout Schemes
-      </h4>
+      <div className="border-b border-neutral-border px-6 py-5 sm:px-8">
+        <h3 className="text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
+          Understanding Payout Schemes
+        </h3>
+      </div>
 
-      <div className="flex flex-col gap-3">
-        {schemes.map((scheme, index) => (
-          <motion.div
+      <div className="flex flex-1 flex-col divide-y divide-neutral-border">
+        {schemes.map((scheme) => (
+          <PayoutSchemeItem
             key={scheme.id}
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, delay: index * 0.08 }}
-          >
-            <PayoutSchemeItem
-              title={scheme.title}
-              badge={scheme.badge}
-              desc={scheme.desc}
-              icon={scheme.icon}
-            />
-          </motion.div>
+            title={scheme.title}
+            badge={scheme.badge}
+            desc={scheme.desc}
+            icon={scheme.icon}
+          />
         ))}
       </div>
     </motion.div>

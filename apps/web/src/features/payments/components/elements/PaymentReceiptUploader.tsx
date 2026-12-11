@@ -1,5 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
-import { Upload, X, FileText } from "lucide-react";
+import { Upload, X, FileText, ZoomIn } from "lucide-react";
 import { PaymentReceiptUploaderProps } from "../../types/payment.types";
 
 export default function PaymentReceiptUploader({
@@ -9,6 +12,8 @@ export default function PaymentReceiptUploader({
   label = "Payment Receipt / Proof Image",
   isRejection = false,
 }: PaymentReceiptUploaderProps) {
+  const [isZoomed, setIsZoomed] = useState(false);
+
   const accentBorder = isRejection
     ? "border-danger-border"
     : "border-brand-accent/40";
@@ -36,22 +41,62 @@ export default function PaymentReceiptUploader({
       </label>
 
       {previewImage ? (
-        <div className={`relative w-full h-36 sm:h-40 rounded-2xl overflow-hidden border ${accentBorder} bg-neutral-subtext/5 flex items-center justify-center`}>
-          <Image
-            src={previewImage}
-            alt="Receipt Preview"
-            fill
-            className="object-contain"
-          />
-        </div>
+        <>
+          <div
+            onClick={() => setIsZoomed(true)}
+            className={`group relative flex h-36 w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-sm border ${accentBorder} bg-surface-sunken sm:h-40`}
+            title="Click to zoom receipt"
+          >
+            <Image
+              src={previewImage}
+              alt="Receipt Preview"
+              fill
+              className="object-contain"
+            />
+            <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-surface-inverse/60 text-xs font-bold text-surface-inverse-foreground opacity-0 transition-opacity group-hover:opacity-100">
+              <ZoomIn className="h-4 w-4" />
+              <span>Click to enlarge</span>
+            </div>
+          </div>
+
+          {isZoomed && (
+            <div
+              onClick={() => setIsZoomed(false)}
+              className="fixed inset-0 z-[99999] flex cursor-zoom-out items-center justify-center bg-surface-inverse/85 p-4 backdrop-blur-sm"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="siklo-surface-elevated relative flex h-[500px] max-h-[85vh] w-full max-w-2xl items-center justify-center overflow-hidden p-2"
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsZoomed(false)}
+                  className="absolute right-3 top-3 z-10 cursor-pointer rounded-sm bg-surface-inverse/80 p-2 text-surface-inverse-foreground transition-colors hover:bg-surface-inverse"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <div className="relative h-full w-full">
+                  <Image
+                    src={previewImage}
+                    alt="Receipt Full Preview"
+                    fill
+                    className="object-contain"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       ) : (
-        <label className={`flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-neutral-border rounded-2xl bg-neutral-table-stripe/50 hover:bg-neutral-subtext/5 ${hoverBorder} transition-all cursor-pointer`}>
-          <div className="flex flex-col items-center justify-center pt-3 pb-3 text-center px-4">
-            <Upload className={`w-5 h-5 ${iconColor} mb-1`} />
+        <label
+          className={`flex h-24 w-full cursor-pointer flex-col items-center justify-center rounded-sm border-2 border-dashed border-neutral-border-strong bg-surface-sunken/70 transition-colors hover:bg-surface-sunken ${hoverBorder}`}
+        >
+          <div className="flex flex-col items-center justify-center px-4 py-3 text-center">
+            <Upload className={`mb-1 h-5 w-5 ${iconColor}`} />
             <p className="text-xs font-bold text-foreground">
               Upload receipt or screenshot
             </p>
-            <p className="text-[10px] text-neutral-subtext">
+            <p className="text-[11px] text-neutral-subtext">
               PNG, JPG, or WEBP (Max 5MB)
             </p>
           </div>

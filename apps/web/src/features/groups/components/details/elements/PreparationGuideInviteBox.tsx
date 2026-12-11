@@ -1,4 +1,4 @@
-import { Users, Check, Copy } from "lucide-react";
+import { CopyMicroButton } from "@/shared/components/delight";
 import type { PreparationGuideInviteBoxProps } from "../../../types/group.types";
 
 export default function PreparationGuideInviteBox({
@@ -7,35 +7,23 @@ export default function PreparationGuideInviteBox({
   onCopyInviteCode,
 }: PreparationGuideInviteBoxProps) {
   return (
-    <div className="p-4 rounded-2xl bg-brand-accent/10 border border-brand-accent/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mt-1">
-      <div className="flex items-center gap-2.5">
-        <Users className="w-4 h-4 text-brand-accent shrink-0" />
-        <div>
-          <span className="text-xs font-bold text-foreground block">
-            Share Group Code
-          </span>
-          <span className="text-[11px] text-neutral-subtext">
-            Share this code with friends so they can join your group
-          </span>
-        </div>
-      </div>
+    <div className="flex flex-col items-start justify-between gap-3 rounded-sm border border-neutral-border bg-surface-sunken/70 px-4 py-3 sm:flex-row sm:items-center">
+      <span className="text-xs font-bold text-foreground">
+        Invite Code
+      </span>
 
-      <div className="flex items-center gap-2 w-full sm:w-auto">
-        <code className="font-mono text-xs font-bold bg-background px-3 py-1.5 rounded-xl border border-brand-accent/30 text-foreground select-all">
+      <div className="flex w-full items-center gap-2 sm:w-auto">
+        <code className="select-all rounded-sm border border-neutral-border bg-card px-3 py-1.5 font-mono text-xs font-bold tracking-wider text-foreground siklo-tabular">
           {inviteCode}
         </code>
-        <button
-          type="button"
-          onClick={onCopyInviteCode}
-          className="p-2 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-foreground transition-all active:scale-95 cursor-pointer shrink-0"
+        <CopyMicroButton
+          copied={copied}
+          onCopy={onCopyInviteCode}
+          variant="accent"
+          size="sm"
           title="Copy Code"
-        >
-          {copied ? (
-            <Check className="w-3.5 h-3.5 text-brand-accent-foreground" />
-          ) : (
-            <Copy className="w-3.5 h-3.5" />
-          )}
-        </button>
+          liveAnnouncement="Invite code copied to clipboard"
+        />
       </div>
     </div>
   );

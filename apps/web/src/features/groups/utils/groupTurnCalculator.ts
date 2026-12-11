@@ -6,6 +6,7 @@ export interface GroupTurnStateResult {
   pendingUserIdsByTurn: Record<string, Set<string>>;
   rejectedUserIdsByTurn: Record<string, Set<string>>;
   paidOrganizerFeeUserIds: Set<string>;
+  readyForPayoutTurns: Set<string>;
   disbursedTurns: Set<string>;
   confirmedTurns: Set<string>;
   completedDisbursementDates: Record<number, Date>;
@@ -53,6 +54,7 @@ export function calculateGroupTurnState(
 
       if (rnd.payments) {
         rnd.payments.forEach((p) => {
+          if (!p.userId) return;
           if (p.status === "VERIFIED") {
             paidMap[key].add(p.userId);
             if ((p.organizerFeeAmount || 0) > 0) {
@@ -66,13 +68,14 @@ export function calculateGroupTurnState(
         });
       }
 
-      if (
-        rnd.status === "DISBURSED" ||
-        rnd.status === "RECEIVED" ||
-        rnd.status === "PAID"
-      ) {
+      if (rnd.status === "RECEIVED" || rnd.status === "PAID") {
         disbursedSet.add(key);
         confirmedSet.add(key);
+        if (rnd.targetDate) {
+          disbursementDates[rnd.roundNumber] = new Date(rnd.targetDate);
+        }
+      } else if (rnd.status === "DISBURSED") {
+        disbursedSet.add(key);
         if (rnd.targetDate) {
           disbursementDates[rnd.roundNumber] = new Date(rnd.targetDate);
         }
@@ -82,7 +85,9 @@ export function calculateGroupTurnState(
 
   if (payments && payments.length > 0) {
     payments.forEach((p) => {
+      if (!p.userId) return;
       const matchedRound = rounds?.find((r) => r.id === p.roundId);
+      if (rounds && rounds.length > 0 && !matchedRound) return;
       const cycleNum = matchedRound ? matchedRound.cycleNumber : 1;
       const turnNum = matchedRound ? matchedRound.roundNumber : 1;
       const key = `${cycleNum}-${turnNum}`;
@@ -130,12 +135,14 @@ export function calculateGroupTurnState(
         }
       }
 
-      if (
-        act.activity === "PAYOUT_DISBURSED" ||
-        act.activity === "PAYOUT_RECEIVED"
-      ) {
+      if (act.activity === "PAYOUT_RECEIVED") {
         disbursedSet.add(key);
         confirmedSet.add(key);
+        if (act.createdAt) {
+          disbursementDates[turnNum] = new Date(act.createdAt);
+        }
+      } else if (act.activity === "PAYOUT_DISBURSED") {
+        disbursedSet.add(key);
         if (act.createdAt) {
           disbursementDates[turnNum] = new Date(act.createdAt);
         }
@@ -143,25 +150,59 @@ export function calculateGroupTurnState(
     });
   }
 
+  const readyForPayoutSet = new Set<string>();
   let activeCycle = 1;
   let activeTurn = 1;
   let allFinished = false;
 
   if (totalMembers > 0) {
-    let foundIncomplete = false;
     for (let c = 1; c <= cycleDuration; c++) {
       for (let t = 1; t <= totalMembers; t++) {
         const key = `${c}-${t}`;
-        const isConfirmed = confirmedSet.has(key);
-        if (!isConfirmed && !foundIncomplete) {
-          activeCycle = c;
-          activeTurn = t;
-          foundIncomplete = true;
+        if (
+          (paidMap[key]?.size ?? 0) >= totalMembers &&
+          !disbursedSet.has(key) &&
+          !confirmedSet.has(key)
+        ) {
+          readyForPayoutSet.add(key);
         }
       }
     }
 
-    if (!foundIncomplete) {
+    let foundCycle: number | null = null;
+    for (let c = 1; c <= cycleDuration && foundCycle === null; c++) {
+      for (let t = 1; t <= totalMembers; t++) {
+        const key = `${c}-${t}`;
+        if (
+          (paidMap[key]?.size ?? 0) < totalMembers ||
+          !confirmedSet.has(key)
+        ) {
+          foundCycle = c;
+          break;
+        }
+      }
+    }
+
+    if (foundCycle !== null) {
+      activeCycle = foundCycle;
+      let foundCollectionTurn: number | null = null;
+      let foundUnconfirmedTurn: number | null = null;
+
+      for (let t = 1; t <= totalMembers; t++) {
+        const key = `${activeCycle}-${t}`;
+        if (
+          foundCollectionTurn === null &&
+          (paidMap[key]?.size ?? 0) < totalMembers
+        ) {
+          foundCollectionTurn = t;
+        }
+        if (foundUnconfirmedTurn === null && !confirmedSet.has(key)) {
+          foundUnconfirmedTurn = t;
+        }
+      }
+
+      activeTurn = foundCollectionTurn ?? foundUnconfirmedTurn ?? 1;
+    } else {
       activeCycle = cycleDuration;
       activeTurn = totalMembers;
 
@@ -186,6 +227,7 @@ export function calculateGroupTurnState(
     pendingUserIdsByTurn: pendingMap,
     rejectedUserIdsByTurn: rejectedMap,
     paidOrganizerFeeUserIds,
+    readyForPayoutTurns: readyForPayoutSet,
     disbursedTurns: disbursedSet,
     confirmedTurns: confirmedSet,
     completedDisbursementDates: disbursementDates,

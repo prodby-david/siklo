@@ -74,7 +74,12 @@ export default function useInviteCode() {
 
   return {
     register,
-    handleSubmit: handleSubmit(onSubmit),
+    handleSubmit: handleSubmit(onSubmit, (formErrors) => {
+      const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
+      const errorMsg =
+        formErrors[firstKey]?.message || "Please enter a valid invite code.";
+      toast.error(errorMsg);
+    }),
     errors,
     isSubmitting: isSubmitting || joinGroup.isPending,
     showModal,

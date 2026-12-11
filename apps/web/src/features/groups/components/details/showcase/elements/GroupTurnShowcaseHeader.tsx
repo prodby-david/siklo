@@ -10,37 +10,24 @@ export default function GroupTurnShowcaseHeader({
   isCycleDone,
   currentCycle,
   cycleDuration,
-  totalPayoutNum,
 }: GroupTurnShowcaseHeaderProps) {
-  const sequenceBadge =
-    payoutSequence === "RANDOM" ? (
-      <span className="text-[10px] font-bold text-brand-accent bg-brand-accent/10 border border-brand-accent/20 px-2 py-0.5 rounded-full">
-        Random Sequence
-      </span>
-    ) : payoutSequence === "FREECHOOSING" ? (
-      <span className="text-[10px] font-bold text-winner-payout bg-winner-payout-bg border border-winner-payout/20 px-2 py-0.5 rounded-full">
-        Free Choice Slots
-      </span>
-    ) : (
-      <span className="rounded-full border border-winner-payout/20 bg-winner-payout-bg px-2 py-0.5 text-[10px] font-bold text-winner-payout">
-        First Come First Served
-      </span>
-    );
+  const sequenceLabel =
+    payoutSequence === "RANDOM"
+      ? "Random Sequence"
+      : payoutSequence === "FREECHOOSING"
+      ? "Free Choice Slots"
+      : "First Come First Served";
 
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-neutral-border/60 pb-4 gap-3">
-      <div>
-        <div className="flex items-center gap-2.5 mb-1 flex-wrap">
-          <div className="flex items-center justify-center w-8 h-8 rounded-2xl bg-brand-accent/10 text-brand-accent border border-brand-accent/25 shrink-0">
-            <RotateCw className="w-4 h-4" />
-          </div>
-          <h3 className="text-base sm:text-lg font-extrabold text-foreground flex items-center gap-2 flex-wrap">
-            Cycle Turn Queue & Rotations {sequenceBadge}
-          </h3>
-        </div>
-        <p className="text-xs text-neutral-subtext">
-          Select any member slot in the rotation to view details, contribute, or release payouts.
-        </p>
+    <div className="flex flex-col justify-between gap-3 border-b border-neutral-border/80 pb-4 lg:flex-row lg:items-center">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <RotateCw className="h-4 w-4 shrink-0 text-brand-accent" />
+        <h2 className="siklo-display text-balance text-lg text-foreground sm:text-xl">
+          Cycle Turn Queue
+        </h2>
+        <span className="rounded-sm bg-surface-sunken px-2.5 py-0.5 text-[11px] font-medium text-neutral-subtext">
+          {sequenceLabel}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -48,20 +35,15 @@ export default function GroupTurnShowcaseHeader({
           <GroupAnnouncementDialog groupId={groupId} />
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-neutral-table-stripe p-1 rounded-2xl border border-neutral-border/60">
+        <div className="flex items-center gap-1.5 rounded-sm bg-surface-sunken/80 px-3 py-1.5 text-xs">
           {isCycleDone ? (
-            <span className="flex items-center gap-1 rounded-xl border border-success/30 bg-success-bg px-3 py-1 text-[11px] font-bold text-success">
-              <CheckCircle2 className="w-3 h-3" /> Cycle Finished
+            <span className="flex items-center gap-1.5 font-semibold text-success">
+              <CheckCircle2 className="h-3.5 w-3.5" /> Cycle Finished
             </span>
           ) : (
-            <>
-              <span className="text-[11px] font-bold text-brand-accent px-2.5 py-1 bg-transparent rounded-xl border border-neutral-border/40">
-                Cycle {currentCycle} of {cycleDuration}
-              </span>
-              <span className="text-[11px] font-semibold text-neutral-subtext px-2">
-                ₱{totalPayoutNum.toLocaleString()} Pool
-              </span>
-            </>
+            <span className="font-semibold text-foreground siklo-tabular">
+              Cycle {currentCycle} of {cycleDuration}
+            </span>
           )}
         </div>
       </div>

@@ -8,7 +8,7 @@ export default function SidebarUnreadBadge({
 
   return (
     <span
-      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+      className={`min-w-[20px] text-center px-1.5 py-0.5 rounded-sm text-[10px] font-extrabold tabular-nums ${
         isNotificationOpen
           ? "bg-brand-accent-foreground text-brand-accent"
           : "bg-brand-accent text-brand-accent-foreground"

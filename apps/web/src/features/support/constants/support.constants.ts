@@ -69,7 +69,7 @@ export const CONCERN_ITEMS: ConcernItem[] = [
 
 export const SUPPORT_CONTACT_INFO = {
   email: "support@siklo.ph",
-  serviceHours: "Monday to Saturday, 8:00 AM – 8:00 PM (PST)",
+  serviceHours: "Monday to Saturday, 8:00 AM to 8:00 PM (PST)",
   averageResponseTime: "Typically within 2 to 4 hours during service hours",
   emergencyNote: "For urgent concerns with an active payout cycle, please reach out to your group organizer first.",
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Dialog,
@@ -12,19 +12,50 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import {
   CheckCircle2,
-  Receipt,
   PhilippinePeso,
   Send,
 } from "lucide-react";
 import {
   disbursePayoutSchema,
   DisbursePayoutDTO,
+  PaymentAccountDetailsDTO,
 } from "@siklo/shared-schemas";
+import PaymentMethodSelector from "../elements/PaymentMethodSelector";
 import PaymentReceiptUploader from "../elements/PaymentReceiptUploader";
 import PayoutRecipientAccounts from "../elements/PayoutRecipientAccounts";
 import Loader from "@/shared/components/loader/Loader";
+import { toast } from "sonner";
+import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
 import useReceiptImageUpload from "../../hooks/useReceiptImageUpload";
-import type { DisbursePayoutModalProps } from "../../types/payment.types";
+import type {
+  DisbursePayoutModalProps,
+  PaymentMethod,
+} from "../../types/payment.types";
+
+function getDefaultDisbursementMethod(
+  availableMethods: PaymentMethod[],
+  recipientAccounts?: PaymentAccountDetailsDTO | null,
+  preferredMethod?: string | null,
+): PaymentMethod {
+  const matchedPreferred = availableMethods.find(
+    (method) =>
+      method === preferredMethod &&
+      (method === "CASH" ||
+        hasPaymentAccountForMethod(recipientAccounts, method)),
+  );
+  if (matchedPreferred) return matchedPreferred;
+
+  const matchedDigital = availableMethods.find(
+    (method) =>
+      method !== "CASH" &&
+      hasPaymentAccountForMethod(recipientAccounts, method),
+  );
+  if (matchedDigital) return matchedDigital;
+
+  if (availableMethods.includes("CASH")) return "CASH";
+
+  return availableMethods[0] ?? "CASH";
+}
 
 export default function DisbursePayoutModal({
   isOpen,
@@ -34,24 +65,40 @@ export default function DisbursePayoutModal({
   recipientPaymentAccounts,
   recipientPaymentMethod,
   recipientAccountDetails,
+  allowedMethods,
   turnNumber,
   poolTotal,
   onDisburse,
   isDisbursing = false,
 }: DisbursePayoutModalProps) {
+  const availableMethods: PaymentMethod[] =
+    allowedMethods && allowedMethods.length > 0 ? allowedMethods : ["CASH"];
+  const defaultPaymentMethod = getDefaultDisbursementMethod(
+    availableMethods,
+    recipientPaymentAccounts,
+    recipientPaymentMethod,
+  );
+
   const {
     register,
     handleSubmit,
     setValue,
+    clearErrors,
+    control,
     formState: { errors },
   } = useForm<DisbursePayoutDTO>({
     resolver: zodResolver(disbursePayoutSchema),
     defaultValues: {
       roundId,
+      paymentMethod: defaultPaymentMethod,
       referenceNumber: "",
       proofUrl: "",
     },
   });
+
+  const selectedMethod =
+    useWatch({ control, name: "paymentMethod" }) ?? defaultPaymentMethod;
+  const isCashMethod = selectedMethod === "CASH";
 
   const {
     previewImage,
@@ -62,6 +109,13 @@ export default function DisbursePayoutModal({
     onImageClear: () => setValue("proofUrl", "", { shouldValidate: true }),
   });
 
+  const handleSelectMethod = (method: PaymentMethod) => {
+    setValue("paymentMethod", method, { shouldValidate: true });
+    if (method === "CASH") {
+      clearErrors(["referenceNumber", "proofUrl"]);
+    }
+  };
+
   const handleFormSubmit = async (data: DisbursePayoutDTO) => {
     await onDisburse(data);
     handleClearImage();
@@ -70,42 +124,43 @@ export default function DisbursePayoutModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        {isDisbursing && <Loader />}
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        {isDisbursing && <Loader text="Disbursing payout..." />}
         <div className="space-y-4">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
-              <CheckCircle2 className="w-5 h-5 text-brand-accent" />
+            <DialogTitle className="siklo-display flex items-center gap-2 text-lg text-foreground">
+              <CheckCircle2 className="h-5 w-5 text-brand-accent" />
               <span>Disburse Payout & Advance Round</span>
             </DialogTitle>
             <DialogDescription>
-              <span className="text-xs text-neutral-subtext block">
-                Disburse ₱{poolTotal.toLocaleString()} pooled funds to{" "}
-                {recipientName} for Turn #{turnNumber}. This will complete Turn
-                #{turnNumber} and advance the group.
+              <span className="block text-xs text-neutral-subtext">
+                {isCashMethod
+                  ? `Record an in-person cash handover to complete Turn #${turnNumber} and advance the group.`
+                  : `Upload transfer proof to complete Turn #${turnNumber} and advance the group.`}
               </span>
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-success/25 bg-success-bg p-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-success-bg font-bold text-success">
-                <PhilippinePeso className="w-5 h-5" />
+          <div className="siklo-surface-anchor flex flex-col justify-between gap-3 rounded-sm p-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-surface-inverse-border bg-white/[0.08] text-teal-400">
+                <PhilippinePeso className="h-5 w-5" />
               </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-neutral-subtext block">
+              <div className="min-w-0">
+                <span className="block text-[11px] font-semibold tracking-[0.02em] text-surface-inverse-muted">
                   Total Disbursed Pool
                 </span>
-                <span className="text-base font-black text-success">
-                  ₱{poolTotal.toLocaleString()}
+                <span className="siklo-metric block truncate text-2xl text-surface-inverse-foreground">
+                  <span className="siklo-currency text-teal-400">₱</span>
+                  {poolTotal.toLocaleString()}
                 </span>
               </div>
             </div>
-            <div className="text-left sm:text-right">
-              <span className="text-[10px] uppercase font-bold text-neutral-subtext block">
+            <div className="min-w-0 text-left sm:text-right">
+              <span className="block text-[11px] font-bold text-surface-inverse-muted">
                 Beneficiary
               </span>
-              <span className="text-xs font-bold text-foreground">
+              <span className="block truncate text-xs font-extrabold text-surface-inverse-foreground">
                 {recipientName} (Turn #{turnNumber})
               </span>
             </div>
@@ -115,19 +170,43 @@ export default function DisbursePayoutModal({
             paymentAccounts={recipientPaymentAccounts}
             preferredPaymentMethod={recipientPaymentMethod}
             legacyAccountDetails={recipientAccountDetails}
+            allowedMethods={allowedMethods}
           />
 
-          <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+          <form
+            onSubmit={handleSubmit(handleFormSubmit, (formErrors) => {
+              const firstError = Object.values(formErrors)[0]?.message;
+              toast.error(
+                firstError ? String(firstError) : "Please complete all required disbursement fields."
+              );
+            })}
+            className="space-y-4"
+          >
+            {availableMethods.length > 1 && (
+              <PaymentMethodSelector
+                allowedMethods={availableMethods}
+                selectedMethod={selectedMethod}
+                onSelectMethod={handleSelectMethod}
+                label="Disbursement Channel"
+                layoutId="disburse-payout-method-selected"
+              />
+            )}
+
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Receipt className="w-3.5 h-3.5 text-brand-accent" />
-                <span>Disbursement Reference Number</span>
+              <label className="block text-xs font-bold text-foreground">
+                {isCashMethod
+                  ? "Handover Note / Receipt # (Optional)"
+                  : "Disbursement Reference Number"}
               </label>
               <input
                 type="text"
                 {...register("referenceNumber")}
-                placeholder="e.g. GCash Ref #987654321 or Bank Transfer Ref"
-                className={`w-full text-xs p-2.5 rounded-xl border bg-background text-foreground focus:outline-none ${
+                placeholder={
+                  isCashMethod
+                    ? "e.g. Handed cash in person at office"
+                    : "e.g. GCash Ref #987654321 or Bank Transfer Ref"
+                }
+                className={`w-full rounded-sm border bg-background p-2.5 font-mono text-xs tracking-wider text-foreground focus:outline-none ${
                   errors.referenceNumber
                     ? "border-danger-border focus:border-danger"
                     : "border-neutral-border focus:border-brand-accent"
@@ -145,7 +224,11 @@ export default function DisbursePayoutModal({
                 previewImage={previewImage}
                 onImageChange={handleImageUpload}
                 onClearImage={handleClearImage}
-                label="Transfer Proof Screenshot / Receipt"
+                label={
+                  isCashMethod
+                    ? "Handover Photo / Signed Receipt (Optional)"
+                    : "Transfer Proof Screenshot / Receipt"
+                }
               />
               {errors.proofUrl && (
                 <p className="text-[11px] font-semibold text-danger">
@@ -154,13 +237,13 @@ export default function DisbursePayoutModal({
               )}
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+            <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border pt-3 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
                 onClick={onClose}
                 disabled={isDisbursing}
-                className="w-full sm:w-auto rounded-2xl py-2.5 border-neutral-border text-foreground hover:bg-neutral-subtext/5 text-xs font-semibold cursor-pointer"
+                className="h-11 w-full cursor-pointer rounded-sm border-neutral-border text-xs font-bold text-foreground hover:bg-surface-sunken sm:w-auto"
               >
                 Cancel
               </Button>
@@ -168,9 +251,9 @@ export default function DisbursePayoutModal({
               <Button
                 type="submit"
                 disabled={isDisbursing}
-                className="w-full sm:w-auto cursor-pointer rounded-2xl bg-brand-accent py-2.5 text-xs font-bold text-brand-accent-foreground shadow-sm hover:bg-brand-accent-hover"
+                className="h-11 w-full cursor-pointer rounded-sm bg-brand-accent px-5 text-xs font-extrabold text-brand-accent-foreground shadow-accent hover:bg-brand-accent-hover sm:w-auto"
               >
-                <Send className="w-4 h-4 mr-1.5" />
+                <Send className="mr-1.5 h-4 w-4" />
                 {isDisbursing ? "Disbursing..." : "Disburse & Advance Round"}
               </Button>
             </div>

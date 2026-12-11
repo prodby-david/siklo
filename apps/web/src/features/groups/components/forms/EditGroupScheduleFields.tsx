@@ -19,7 +19,7 @@ export default function EditGroupScheduleFields({
       />
 
       <div className="space-y-2">
-        <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-subtext">
+        <label className="text-xs font-bold text-foreground">
           Billing Cycle
         </label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -29,10 +29,10 @@ export default function EditGroupScheduleFields({
               type="button"
               disabled={isSubmitting}
               onClick={() => onBillingCycleChange(key as BillingCycle)}
-              className={`cursor-pointer rounded-2xl border p-2.5 text-center text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`cursor-pointer rounded-sm border p-2.5 text-center text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 billingCycle === key
-                  ? "border-brand-accent bg-brand-accent text-brand-accent-foreground shadow-xs"
-                  : "border-neutral-border bg-background text-neutral-subtext hover:border-brand-accent/40"
+                  ? "border-brand-accent bg-brand-accent text-brand-accent-foreground"
+                  : "border-neutral-border bg-card text-neutral-subtext hover:border-brand-accent/50 hover:text-foreground"
               }`}
             >
               {label}

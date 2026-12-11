@@ -1,10 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import AboutCard from "../components/AboutCard";
 import AboutStatusCard from "../components/AboutStatusCard";
 import { AboutProps } from "../types/about.types";
-import { ShieldCheck } from "lucide-react";
 
 export default function AboutSection({
   title,
@@ -12,45 +10,26 @@ export default function AboutSection({
   items,
 }: AboutProps) {
   return (
-    <section className="w-full bg-transparent relative z-10 py-16 sm:py-24 flex items-center justify-center">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 w-full flex items-center justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center justify-center w-full">
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
-            className="lg:col-span-5 flex flex-col gap-6"
-          >
-            <div className="flex flex-col gap-3 text-center sm:text-left items-center sm:items-start">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-brand-accent text-xs font-bold self-center sm:self-start">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>About Siklo</span>
-              </div>
-
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-foreground tracking-tight leading-tight">
+    <section className="relative z-10 flex w-full items-center justify-center bg-transparent py-16 sm:py-24 lg:py-28">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4 sm:px-6 lg:px-8">
+        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="flex flex-col gap-7 lg:col-span-6">
+            <div className="flex flex-col items-start gap-4 text-left">
+              <h1 className="siklo-display text-4xl leading-[1.04] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[3.5rem]">
                 {title}
               </h1>
 
-              <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal">
+              <p className="max-w-[52ch] text-pretty text-base font-medium leading-[1.65] text-neutral-subtext sm:text-lg">
                 {description}
               </p>
             </div>
 
             <AboutStatusCard />
-          </motion.div>
+          </div>
 
-          <div className="lg:col-span-7 flex flex-col gap-4">
-            {items.map((item, index) => (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.45, delay: index * 0.1, ease: "easeOut" }}
-              >
-                <AboutCard item={item} />
-              </motion.div>
+          <div className="divide-y divide-neutral-border overflow-hidden rounded-sm border border-neutral-border bg-card lg:col-span-6">
+            {items.map((item) => (
+              <AboutCard key={item.id} item={item} />
             ))}
           </div>
         </div>

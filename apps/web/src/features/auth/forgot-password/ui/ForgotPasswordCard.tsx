@@ -8,40 +8,38 @@ import type { FeatureHighlight } from "@/features/auth/shared/types/auth-info.ty
 const forgotPasswordHighlights: FeatureHighlight[] = [
   {
     icon: <KeyRound className="h-4 w-4" />,
-    title: "Secure Password Reset",
-    description: "Encrypted one-time verification link sent directly to you.",
+    title: "Secure Reset Link",
+    description: "One-time encrypted link sent directly to your inbox.",
   },
   {
     icon: <MailCheck className="h-4 w-4" />,
-    title: "Instant Link Delivery",
-    description: "Receive instructions within seconds to restore access.",
+    title: "Instant Delivery",
+    description: "Restore account access in just a few moments.",
   },
   {
     icon: <ShieldCheck className="h-4 w-4" />,
-    title: "Data Protection",
-    description: "Your cycle funds and credentials remain 100% protected.",
+    title: "Protected Ledger",
+    description: "Your savings records and credentials stay untouched.",
   },
 ];
 
 export default function ForgotPasswordCard() {
   return (
-    <div className="w-full max-w-4xl bg-card/90 backdrop-blur-xl border border-brand-accent/20 rounded-3xl flex flex-col md:flex-row overflow-hidden transition-all duration-300">
+    <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-sm siklo-surface-elevated md:grid-cols-12">
       <AuthInfoPanel
         title="Account Recovery"
-        subtitle="Don't worry, it happens. Enter your registered email address and we will help you regain access to your Siklo account safely."
+        subtitle="Enter your registered email to restore access to your account."
         highlights={forgotPasswordHighlights}
       />
 
-      <div className="w-full md:w-7/12 p-6 sm:p-10 flex flex-col gap-6 justify-center">
-        <div className="flex flex-col items-center text-center gap-2">
-          <div className="flex flex-col gap-1.5 items-center">
-            <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-              Forgot Password?
-            </h2>
-            <p className="text-xs text-neutral-subtext max-w-sm">
-              Enter your email address below to receive password reset instructions.
-            </p>
-          </div>
+      <div className="flex w-full min-w-0 flex-col justify-center gap-7 bg-card p-6 sm:p-10 md:col-span-7 lg:p-12">
+        <div className="flex flex-col gap-2 text-left">
+          <h1 className="text-3xl sm:text-[2rem] siklo-display text-foreground">
+            Forgot Password?
+          </h1>
+          <p className="text-sm sm:text-[15px] text-neutral-subtext leading-relaxed max-w-[42ch] text-pretty">
+            We&apos;ll send reset instructions to your registered email.
+          </p>
         </div>
 
         <ForgotPasswordForm />

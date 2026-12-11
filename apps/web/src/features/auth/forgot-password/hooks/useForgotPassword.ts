@@ -66,7 +66,11 @@ export function useForgotPassword() {
     isSubmitted,
     submittedEmail,
     handleResetForm,
-    handleSubmit: handleSubmit(onSubmit),
+    handleSubmit: handleSubmit(onSubmit, (formErrors) => {
+      const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
+      const errorMsg = formErrors[firstKey]?.message || "Please enter a valid email address.";
+      toast.error(errorMsg);
+    }),
   };
 }
 

@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import useNavbarState from "@/shared/hooks/useNavbarState";
+import { ScrollProgressBar } from "@/shared/motion";
 import DesktopNavigation from "./DesktopNavigation";
 import MobileNavigation from "./MobileNavigation";
 
@@ -24,27 +24,24 @@ export default function Navbar() {
     isScrolled || isMobileMenuOpen || Boolean(activeDesktopMenu);
 
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className={`sticky top-0 z-50 w-full border-b transition-all duration-500 ease-out ${
+    <header
+      className={`sticky top-0 z-50 w-full border-b transition-colors duration-200 ease-out ${
         hasSolidBackground
-          ? "border-neutral-border bg-background shadow-xs"
+          ? "border-neutral-border bg-card/95 backdrop-blur-sm shadow-surface dark:bg-card/90"
           : "border-transparent bg-transparent"
       }`}
     >
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex items-center gap-2 text-base font-bold text-foreground"
+          className="flex items-center gap-2 rounded-sm py-1 text-base font-bold tracking-tight text-foreground transition-opacity hover:opacity-90"
         >
           <Image
             src="/images/siklo-logo.svg"
-            width={100}
-            height={44}
+            width={108}
+            height={48}
             alt="Siklo Logo"
-            className="h-8 w-auto object-contain"
+            className="h-8.5 w-auto object-contain"
             priority
           />
         </Link>
@@ -63,6 +60,7 @@ export default function Navbar() {
           onToggleSubmenu={handleToggleMobileSubmenu}
         />
       </div>
-    </motion.header>
+      <ScrollProgressBar visible={isScrolled} />
+    </header>
   );
 }

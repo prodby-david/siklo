@@ -10,30 +10,35 @@ export default function TurnDetailHeader({
   currentCycle,
 }: TurnDetailHeaderProps) {
   return (
-    <div className="flex items-center justify-between border-b border-neutral-border/60 pb-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs font-black uppercase tracking-wider text-brand-accent bg-brand-accent/15 px-3 py-1 rounded-xl border border-brand-accent/25">
-          Turn Details #{selectedTurn}
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-border/80 pb-3.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          className={`rounded-sm px-2.5 py-1 text-xs font-bold siklo-tabular ${
+            hasStarted && isCurrentBeneficiary
+              ? "bg-brand-accent-soft text-brand-accent"
+              : "bg-surface-sunken text-foreground"
+          }`}
+        >
+          Turn #{selectedTurn}
         </span>
         {hasStarted && isSelectedTurnReceived && (
-          <span className="flex items-center gap-1 rounded-full border border-success/30 bg-success-bg px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-success">
-            <CheckCircle2 className="h-3 w-3 text-success" /> Received
+          <span className="flex items-center gap-1 rounded-sm bg-success-bg/80 px-2.5 py-0.5 text-[11px] font-semibold text-success">
+            <CheckCircle2 className="h-3.5 w-3.5 text-success" /> Received
           </span>
         )}
         {hasStarted && isSelectedTurnDisbursed && !isSelectedTurnReceived && (
-          <span className="flex items-center gap-1 rounded-full border border-winner-payout/30 bg-winner-payout-bg px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-winner-payout">
-            <HandCoins className="h-3 w-3 text-winner-payout" /> Disbursed
+          <span className="flex items-center gap-1 rounded-sm bg-winner-payout-bg/80 px-2.5 py-0.5 text-[11px] font-semibold text-winner-payout">
+            <HandCoins className="h-3.5 w-3.5 text-winner-payout" /> Disbursed
           </span>
         )}
         {hasStarted && isCurrentBeneficiary && (
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-accent bg-brand-accent/15 border border-brand-accent/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-            <Award className="w-3 h-3 text-brand-accent" /> Receiving Now
+          <span className="flex items-center gap-1 rounded-sm bg-brand-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-accent">
+            <Award className="h-3.5 w-3.5 text-brand-accent" /> Receiving Now
           </span>
         )}
       </div>
-      <span className="text-xs text-neutral-subtext font-bold flex items-center gap-1.5">
-        <Calendar className="w-3.5 h-3.5 text-neutral-subtext" /> Cycle{" "}
-        {currentCycle} Payout
+      <span className="flex items-center gap-1.5 text-xs font-medium text-neutral-subtext siklo-tabular">
+        <Calendar className="h-3.5 w-3.5 text-neutral-subtext" /> Cycle {currentCycle}
       </span>
     </div>
   );

@@ -1,4 +1,7 @@
-import { Bell, X } from "lucide-react";
+"use client";
+
+import { X } from "lucide-react";
+import { MotionTabIndicator } from "@/shared/motion";
 import { NotificationHeaderProps } from "../types/notification.types";
 import { NOTIFICATION_FILTERS } from "../constants/notification.constants";
 
@@ -10,44 +13,36 @@ export default function NotificationHeader({
   onClose,
 }: NotificationHeaderProps) {
   return (
-    <div className="flex flex-col gap-4 p-5 sm:p-6 border-b border-neutral-border/60 bg-background/95 sticky top-0 z-20 backdrop-blur-md">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-brand-accent/15 text-brand-accent flex items-center justify-center border border-brand-accent/20">
-            <Bell className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base sm:text-lg font-black text-foreground">
-                Notifications
-              </h3>
-              {unreadCount > 0 && (
-                <span className="rounded-full bg-brand-accent px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-brand-accent-foreground">
-                  {unreadCount} New
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-neutral-subtext">
-              Stay updated on your savings group activities
-            </p>
-          </div>
+    <div className="flex flex-col gap-3.5 p-5 sm:p-6 border-b border-neutral-border bg-card sticky top-0 z-20">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <h3 className="text-base sm:text-lg siklo-display text-foreground">
+            Notifications
+          </h3>
+          {unreadCount > 0 && (
+            <span className="rounded-sm bg-brand-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-accent-foreground siklo-tabular shrink-0">
+              {unreadCount} New
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           {unreadCount > 0 && onMarkAllAsRead && (
             <button
+              type="button"
               onClick={onMarkAllAsRead}
-              className="cursor-pointer rounded-xl border border-brand-accent/20 bg-brand-accent/10 px-2.5 py-1 text-[11px] font-extrabold text-brand-accent transition-all hover:bg-brand-accent hover:text-brand-accent-foreground"
+              className="cursor-pointer rounded-sm px-2.5 py-1.5 text-[11px] font-semibold text-brand-accent transition-colors hover:bg-brand-accent-soft"
             >
               Mark all read
             </button>
           )}
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl flex items-center justify-center text-neutral-subtext hover:text-foreground bg-neutral-subtext/10 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-sm flex items-center justify-center text-neutral-subtext hover:text-foreground bg-surface-sunken transition-colors cursor-pointer"
             aria-label="Close notifications drawer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4.5 h-4.5" />
           </button>
         </div>
       </div>
@@ -58,14 +53,21 @@ export default function NotificationHeader({
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-150 cursor-pointer ${
+              className={`relative px-3 py-1.5 rounded-sm text-xs font-semibold whitespace-nowrap transition-colors duration-150 cursor-pointer ${
                 isActive
-                  ? "bg-brand-accent text-brand-accent-foreground shadow-xs"
-                  : "bg-neutral-table-stripe hover:bg-neutral-subtext/10 text-neutral-subtext hover:text-foreground border border-neutral-border/40"
+                  ? "text-primary-foreground"
+                  : "bg-surface-sunken/75 text-neutral-subtext hover:text-foreground hover:bg-surface-sunken"
               }`}
             >
-              {tab.label}
+              {isActive && (
+                <MotionTabIndicator
+                  layoutId="notification-filter-pill"
+                  className="pointer-events-none absolute inset-0 rounded-sm bg-brand-primary"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
             </button>
           );
         })}

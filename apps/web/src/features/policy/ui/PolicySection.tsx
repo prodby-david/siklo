@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionPanelSwap } from "@/shared/motion";
 import PolicyTabSwitcher from "../components/PolicyTabSwitcher";
 import PolicyToolbar from "../components/PolicyToolbar";
 import PolicyTableOfContents from "../components/PolicyTableOfContents";
@@ -21,18 +22,18 @@ export default function PolicySection() {
   } = usePolicySection();
 
   return (
-    <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 relative z-10">
-      <div className="text-center max-w-3xl mx-auto mb-12">
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground mb-3">
-          Legal & Policy Center
+    <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+      <div className="mx-auto mb-12 max-w-3xl text-center">
+        <h1 className="siklo-display mb-4 text-4xl text-foreground sm:text-5xl">
+          Legal &amp; Policy Center
         </h1>
-        <p className="text-sm sm:text-base text-neutral-subtext">
-          Please read these documents carefully to understand how we protect
-          your information and the terms governing your use of Siklo.
+        <p className="text-sm leading-relaxed text-neutral-subtext sm:text-base">
+          How we protect your information and the terms governing your use of
+          Siklo.
         </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-b border-neutral-border/60 pb-6 mb-8">
+      <div className="mb-10 flex flex-col items-stretch justify-between gap-4 border-b border-neutral-border pb-6 sm:flex-row sm:items-center">
         <PolicyTabSwitcher activeTab={activeTab} onTabChange={handleTabChange} />
         <PolicyToolbar
           searchQuery={searchQuery}
@@ -42,19 +43,21 @@ export default function PolicySection() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <PolicyTableOfContents
-          sections={filteredSections}
-          activeSection={activeSection}
-          onSectionClick={handleSectionClick}
-        />
-        <PolicyContent
-          activeTab={activeTab}
-          sections={filteredSections}
-          searchQuery={searchQuery}
-          onClearSearch={handleClearSearch}
-        />
-      </div>
+      <MotionPanelSwap panelKey={activeTab}>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+          <PolicyTableOfContents
+            sections={filteredSections}
+            activeSection={activeSection}
+            onSectionClick={handleSectionClick}
+          />
+          <PolicyContent
+            activeTab={activeTab}
+            sections={filteredSections}
+            searchQuery={searchQuery}
+            onClearSearch={handleClearSearch}
+          />
+        </div>
+      </MotionPanelSwap>
     </main>
   );
 }

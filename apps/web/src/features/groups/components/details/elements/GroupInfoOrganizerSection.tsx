@@ -1,4 +1,4 @@
-import { Shield, Phone, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import DeleteGroupDialog from "../DeleteGroupDialog";
 import type { GroupInfoOrganizerSectionProps } from "../../../types/group.types";
 
@@ -18,39 +18,36 @@ export default function GroupInfoOrganizerSection({
 }: GroupInfoOrganizerSectionProps) {
   return (
     <>
-      <div className="flex justify-between items-center pt-2 border-t border-neutral-border/50">
-        <span className="text-neutral-subtext flex items-center gap-1.5">
-          <Shield className="w-3.5 h-3.5 text-brand-accent" /> Organizer
-        </span>
-        <span className="font-bold text-foreground">
+      <div className="flex items-center justify-between border-t border-neutral-border/60 pt-2.5">
+        <span className="text-neutral-subtext">Organizer</span>
+        <span className="font-semibold text-foreground">
           {organizerName || "Organizer"}
         </span>
       </div>
 
       {organizerContact && !isCycleDone && (
-        <div className="flex justify-between items-center">
-          <span className="text-neutral-subtext flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-brand-accent" /> Contact No.
-          </span>
-          <span className="font-mono text-xs font-semibold text-foreground">
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="text-neutral-subtext">Contact</span>
+          <span className="font-mono text-xs font-semibold tracking-wider text-foreground siklo-tabular">
             {organizerContact}
           </span>
         </div>
       )}
 
       {isOrganizer && !hasStarted && !isCycleDone && (
-        <div className="pt-3 border-t border-neutral-border/50 flex flex-col gap-2.5 w-full">
+        <div className="flex w-full flex-col gap-2.5 border-t border-neutral-border/80 pt-4">
           {isMembersFull && onStartCycle && (
             <button
+              type="button"
               disabled={isStarting || isDeleting}
               onClick={onStartCycle}
-              className="w-full h-11 text-xs flex items-center justify-center gap-2 bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-foreground px-4 rounded-2xl font-bold active:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-sm bg-brand-accent px-4 text-sm font-bold text-brand-accent-foreground transition-colors hover:bg-brand-accent-hover active:scale-98 disabled:opacity-50"
             >
               <RefreshCw
                 size={16}
                 className={isStarting ? "animate-spin" : ""}
               />
-              {isStarting ? "Starting..." : "Start Cycle"}
+              <span>{isStarting ? "Starting..." : "Start Cycle"}</span>
             </button>
           )}
           {onDeleteGroup && isOnlyOrganizerLeft && (

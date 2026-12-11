@@ -1,4 +1,4 @@
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   changePasswordSchema,
@@ -44,10 +44,17 @@ export default function useSecuritySettings() {
     }
   };
 
+  const onInvalid = (formErrors: FieldErrors<ChangePasswordDTO>) => {
+    const firstError = Object.values(formErrors)[0]?.message;
+    toast.error(
+      firstError ? String(firstError) : "Please fill in all password fields correctly."
+    );
+  };
+
   return {
     register,
     errors,
     isSubmitting,
-    handleSubmit: handleSubmit(onSubmit),
+    handleSubmit: handleSubmit(onSubmit, onInvalid),
   };
 }

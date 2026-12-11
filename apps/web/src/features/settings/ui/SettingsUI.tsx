@@ -2,27 +2,28 @@
 
 import { useState } from "react";
 import { Settings } from "lucide-react";
+import { MotionPanelSwap, MotionTabIndicator } from "@/shared/motion";
 import { SETTINGS_TABS } from "../constants/settings.constants";
 import { SettingsTabId } from "../types/settings.types";
 import { SETTINGS_COMPONENTS } from "../utils/renderComponent";
 
 export default function SettingsUI() {
   const [activeTab, setActiveTab] = useState<SettingsTabId>("profile");
+  const ActiveComponent = SETTINGS_COMPONENTS[activeTab];
 
   return (
-    <div className="max-w-5xl mx-auto flex flex-col gap-6 w-full">
-      <div className="text-center sm:text-left">
-        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <div className="text-left border-b border-neutral-border pb-5 space-y-1">
+        <h1 className="text-2xl sm:text-3xl siklo-display text-foreground">
           Account Settings
         </h1>
-        <p className="text-sm text-neutral-subtext">
-          Manage your personal details, secure your account, and set up payout
-          channels.
+        <p className="text-xs sm:text-sm text-neutral-subtext">
+          Manage your profile, payout channels, and account security.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-        <aside className="md:col-span-4 lg:col-span-3 bg-card border border-neutral-border rounded-2xl p-4 shadow-sm space-y-1">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <aside className="flex gap-1 overflow-x-auto rounded-sm border border-sidebar-border bg-sidebar p-2 no-scrollbar lg:sticky lg:top-6 lg:col-span-3 lg:flex-col lg:gap-0.5 lg:overflow-visible">
           {SETTINGS_TABS.map((tab) => {
             const IconComponent = tab.icon || Settings;
             const isActive = activeTab === tab.id;
@@ -30,28 +31,34 @@ export default function SettingsUI() {
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                className={`group relative flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-sm px-3.5 py-2.5 text-xs transition-colors duration-150 cursor-pointer sm:text-sm lg:w-full lg:gap-3 ${
                   isActive
-                    ? "bg-brand-accent text-brand-accent-foreground shadow-sm"
-                    : "text-neutral-subtext hover:bg-neutral-table-stripe hover:text-foreground"
+                    ? "text-brand-accent-foreground font-semibold"
+                    : "text-neutral-subtext hover:bg-sidebar-accent hover:text-sidebar-accent-foreground font-medium"
                 }`}
               >
+                {isActive && (
+                  <MotionTabIndicator
+                    layoutId="settings-tab-active"
+                    className="pointer-events-none absolute inset-0 rounded-sm bg-brand-accent"
+                  />
+                )}
                 <IconComponent
-                  className={`w-4 h-4 ${isActive ? "text-brand-accent-foreground" : "text-neutral-subtext"}`}
+                  className={`relative z-10 w-4 h-4 shrink-0 transition-colors ${isActive ? "text-brand-accent-foreground" : "text-neutral-subtext group-hover:text-brand-accent"}`}
                 />
-                <span>{tab.label}</span>
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}
         </aside>
 
-        <main className="md:col-span-8 lg:col-span-9 bg-card border border-neutral-border rounded-2xl p-4 sm:p-6 md:p-8 shadow-sm min-h-[450px] transition-all duration-200">
-          {(() => {
-            const ActiveComponent = SETTINGS_COMPONENTS[activeTab];
-            return ActiveComponent ? <ActiveComponent /> : null;
-          })()}
-        </main>
+        <section className="min-w-0 siklo-surface min-h-[450px] p-5 sm:p-7 lg:col-span-9 lg:p-8">
+          <MotionPanelSwap panelKey={activeTab}>
+            {ActiveComponent ? <ActiveComponent /> : null}
+          </MotionPanelSwap>
+        </section>
       </div>
     </div>
   );

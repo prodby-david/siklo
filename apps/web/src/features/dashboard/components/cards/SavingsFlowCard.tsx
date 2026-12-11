@@ -2,15 +2,13 @@
 
 import Link from "next/link";
 import {
-  Wallet,
-  ArrowDownLeft,
-  ArrowUpRight,
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
 import { SavingsFlowCardProps } from "../../types/dashboard.types";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
 import { hasUsablePaymentAccount } from "@/shared/utils/hasUsablePaymentAccount";
+import { OdometerNumber } from "@/shared/components/overdrive";
 
 export default function SavingsFlowCard({ stats }: SavingsFlowCardProps) {
   const { data: user } = useGetCurrentName();
@@ -20,84 +18,75 @@ export default function SavingsFlowCard({ stats }: SavingsFlowCardProps) {
   const isPositive = netBalance >= 0;
 
   return (
-    <div className="p-5 sm:p-6 border border-neutral-border rounded-3xl bg-card shadow-xs space-y-4">
-      <div className="flex flex-col xs:flex-row xs:items-center justify-between border-b border-neutral-border/60 pb-3 gap-2.5">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center justify-center w-8 h-8 rounded-xl border bg-brand-accent/15 text-brand-accent border-brand-accent/25 shrink-0">
-            <Wallet className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-extrabold text-foreground leading-tight">
-              Paluwagan Cashflow
-            </h3>
-            <span className="text-[10px] text-neutral-subtext">
-              Personal contribution & payout summary
-            </span>
-          </div>
+    <div className="border border-neutral-border rounded-sm bg-card overflow-hidden">
+      <div className="flex items-start justify-between border-b border-neutral-border px-5 py-4 gap-3">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-sm font-bold tracking-tight text-foreground">
+            Paluwagan Cashflow
+          </h3>
+          <p className="text-xs text-neutral-subtext text-pretty">
+            Summary of your payouts received versus total contributions.
+          </p>
         </div>
 
         {isAccountSetup ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-success/25 bg-success-bg px-2.5 py-1 text-[10px] font-bold text-success self-start xs:self-auto">
-            <CheckCircle2 className="w-3 h-3" /> Payout Ready
+          <span className="inline-flex items-center gap-1 rounded-sm bg-success-bg/75 px-2.5 py-0.5 text-xs font-semibold text-success shrink-0">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Payout ready
           </span>
         ) : (
           <Link
             href="/settings"
-            className="inline-flex items-center gap-1 rounded-full border border-warning/25 bg-warning-bg px-2.5 py-1 text-[10px] font-bold text-warning transition-colors hover:opacity-80 self-start xs:self-auto"
+            className="inline-flex items-center gap-1 rounded-sm bg-warning-bg/80 px-2.5 py-0.5 text-xs font-semibold text-warning transition-colors hover:opacity-85 shrink-0"
           >
-            <AlertCircle className="w-3 h-3" /> Setup Payout
+            <AlertCircle className="w-3.5 h-3.5" /> Setup payout
           </Link>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="p-3 rounded-2xl border border-neutral-border/70 bg-neutral-table-stripe/40 space-y-1">
-          <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider flex items-center gap-1">
-            <ArrowDownLeft className="h-3.5 w-3.5 text-success" /> Payouts
-            Received
-          </span>
-          <p className="text-base font-black text-success">
-            ₱{stats.totalSavingsCollected.toLocaleString()}
-          </p>
-        </div>
-
-        <div className="p-3 rounded-2xl border border-neutral-border/70 bg-neutral-table-stripe/40 space-y-1">
-          <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider flex items-center gap-1">
-            <ArrowUpRight className="w-3.5 h-3.5 text-brand-accent" /> Total
-            Contributed
-          </span>
-          <p className="text-base font-black text-foreground">
-            ₱{stats.totalContributionsPaid.toLocaleString()}
-          </p>
-        </div>
-      </div>
-
-      <div className="p-3 rounded-2xl border border-neutral-border/60 bg-neutral-table-stripe/20 flex items-center justify-between text-xs">
-        <div className="flex flex-col">
-          <span className="text-[10px] text-neutral-subtext font-semibold uppercase tracking-wider">
+      <div className="px-5 py-4 bg-surface-sunken/50 border-b border-neutral-border flex items-end justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <span className="siklo-label text-neutral-subtext block">
             Net Standing
           </span>
-          <span
-            className={`text-xs font-black ${
-              isPositive
-                ? "text-success"
-                : "text-neutral-subtext"
+          <p
+            className={`text-2xl siklo-metric overflow-hidden flex items-center ${
+              isPositive ? "text-success" : "text-foreground"
             }`}
           >
-            {isPositive
-              ? `+₱${netBalance.toLocaleString()}`
-              : `-₱${Math.abs(netBalance).toLocaleString()}`}
-          </span>
+            <span>{isPositive ? "+" : "-"}</span>
+            <OdometerNumber value={Math.abs(netBalance)} prefix="₱" />
+          </p>
         </div>
-        <div className="text-right flex flex-col">
-          <span className="text-[10px] text-neutral-subtext font-semibold uppercase tracking-wider">
+
+        <div className="text-right space-y-1 shrink-0">
+          <span className="siklo-label text-neutral-subtext block">
             Finished Cycles
           </span>
-          <span className="text-xs font-extrabold text-foreground">
+          <span className="text-sm font-bold text-foreground siklo-tabular">
             {stats.completedCyclesCount === 1
               ? "1 Cycle"
               : `${stats.completedCyclesCount} Cycles`}
           </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 divide-x divide-neutral-border">
+        <div className="p-4 sm:px-5 space-y-1 min-w-0">
+          <span className="siklo-label text-neutral-subtext block">
+            Payouts received
+          </span>
+          <p className="text-base text-success siklo-metric overflow-hidden">
+            <OdometerNumber value={stats.totalSavingsCollected} prefix="₱" />
+          </p>
+        </div>
+
+        <div className="p-4 sm:px-5 space-y-1 min-w-0">
+          <span className="siklo-label text-neutral-subtext block">
+            Total contributed
+          </span>
+          <p className="text-base text-foreground siklo-metric overflow-hidden">
+            <OdometerNumber value={stats.totalContributionsPaid} prefix="₱" />
+          </p>
         </div>
       </div>
     </div>

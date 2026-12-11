@@ -7,6 +7,7 @@ import { useRemoveMember } from "./useRemoveMember";
 import { useGroupTurnShowcaseState } from "./useGroupTurnShowcaseState";
 import { getPayoutDate } from "../utils/groupCalculations";
 import type { GroupRound, Membership, PaymentRecord } from "../types/group.types";
+import type { DisbursePayoutPayload } from "../types/showcase.types";
 
 interface UseGroupTurnShowcaseControllerParams {
   groupId: string;
@@ -33,7 +34,6 @@ export function useGroupTurnShowcaseController({
   billingCycle,
   cycleDuration,
   memberships,
-  hasStarted = false,
   currentUserId,
   payments = [],
   rounds = [],
@@ -55,6 +55,7 @@ export function useGroupTurnShowcaseController({
     pendingUserIdsByTurn,
     rejectedUserIdsByTurn,
     paidOrganizerFeeUserIds,
+    readyForPayoutTurns,
     disbursedTurns,
     confirmedTurns,
     completedDisbursementDates,
@@ -85,11 +86,12 @@ export function useGroupTurnShowcaseController({
   );
   const isSelectedTurnReceived =
     matchedRound?.status === "RECEIVED" ||
-    confirmedTurns.has(currentTurnKey) ||
-    (hasStarted && currentTurn !== undefined && selectedTurn < currentTurn);
+    matchedRound?.status === "PAID" ||
+    confirmedTurns.has(currentTurnKey);
   const isSelectedTurnDisbursed =
-    matchedRound?.status === "DISBURSED" ||
-    disbursedTurns.has(currentTurnKey);
+    !isSelectedTurnReceived &&
+    (matchedRound?.status === "DISBURSED" ||
+      disbursedTurns.has(currentTurnKey));
   const isRoundDisbursed =
     isSelectedTurnDisbursed ||
     isSelectedTurnReceived ||
@@ -104,20 +106,17 @@ export function useGroupTurnShowcaseController({
   const selectedMemberName = selectedMembership?.user?.name || "Available Slot";
   const selectedMemberUserId = selectedMembership?.userId;
   const currentActiveTurnKey = `${currentCycle}-${currentTurn}`;
+  const activePaidUserIds = paidUserIdsByTurn[currentActiveTurnKey];
+  const activePendingUserIds = pendingUserIdsByTurn[currentActiveTurnKey];
+  const activeRejectedUserIds = rejectedUserIdsByTurn[currentActiveTurnKey];
   const isSelectedPaid = selectedMemberUserId
-    ? Boolean(
-        paidUserIdsByTurn[currentActiveTurnKey]?.has(selectedMemberUserId),
-      )
+    ? Boolean(activePaidUserIds?.has(selectedMemberUserId))
     : false;
   const isSelectedPending = selectedMemberUserId
-    ? Boolean(
-        pendingUserIdsByTurn[currentActiveTurnKey]?.has(selectedMemberUserId),
-      )
+    ? Boolean(activePendingUserIds?.has(selectedMemberUserId))
     : false;
   const isSelectedRejected = selectedMemberUserId
-    ? Boolean(
-        rejectedUserIdsByTurn[currentActiveTurnKey]?.has(selectedMemberUserId),
-      )
+    ? Boolean(activeRejectedUserIds?.has(selectedMemberUserId))
     : false;
 
   const calculatedPayoutDate = getPayoutDate(
@@ -129,15 +128,13 @@ export function useGroupTurnShowcaseController({
 
   const totalPayoutNum = (Number(contributionAmount) || 0) * maxMembers;
 
-  const handleDisbursePayout = async (data: {
-    referenceNumber: string;
-    proofUrl: string;
-  }) => {
+  const handleDisbursePayout = async (data: DisbursePayoutPayload) => {
     if (!matchedRound) return;
     await disburse({
       roundId: matchedRound.id,
-      referenceNumber: data.referenceNumber,
-      proofUrl: data.proofUrl,
+      paymentMethod: data.paymentMethod,
+      referenceNumber: data.referenceNumber || "",
+      proofUrl: data.proofUrl || "",
     });
   };
 
@@ -183,8 +180,12 @@ export function useGroupTurnShowcaseController({
     hasSelectedMemberPaidOrganizerFee,
     hasCurrentMemberPaidOrganizerFee,
     completedDisbursementDates,
+    readyForPayoutTurns,
     confirmedTurns,
     disbursedTurns,
+    activePaidUserIds,
+    activePendingUserIds,
+    activeRejectedUserIds,
     currentCycle,
     currentTurn,
     isSelectingSlot,

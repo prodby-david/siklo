@@ -14,44 +14,41 @@ export default function GroupHeroHeader({
     <>
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${
+          className={`rounded-sm px-3 py-1 text-xs font-extrabold ${
             isCycleDone
-              ? "border border-success/30 bg-success-bg text-success"
+              ? "border border-success/35 bg-success-bg text-success"
               : hasStarted
-              ? "bg-brand-accent/15 text-brand-accent"
-              : "bg-warning/15 text-warning"
+              ? "bg-brand-accent text-brand-accent-foreground"
+              : "border border-warning/35 bg-warning-bg text-warning"
           }`}
         >
           {isCycleDone ? "Cycle Complete" : hasStarted ? "Active Cycle" : "Unstarted"}
         </span>
 
-        <span className="rounded-full bg-neutral-table-stripe px-3 py-1 text-[10px] font-bold text-neutral-subtext uppercase tracking-wider border border-neutral-border">
+        <span className="rounded-sm border border-surface-inverse-border bg-white/[0.08] px-3 py-1 text-xs font-semibold text-surface-inverse-foreground">
           {billingLabel}
         </span>
       </div>
 
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="siklo-display text-balance text-2xl text-surface-inverse-foreground sm:text-3xl md:text-4xl">
             {name}
           </h1>
           {isOrganizer && !hasStarted && (
             <button
+              type="button"
               onClick={onOpenEdit}
-              className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-neutral-border bg-background px-2.5 py-1 text-xs font-semibold text-neutral-subtext transition-all duration-150 hover:bg-neutral-table-stripe hover:text-foreground active:scale-95"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-surface-inverse-border bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-surface-inverse-foreground transition-colors duration-150 hover:bg-white/[0.16]"
             >
-              <Pencil className="w-3.5 h-3.5" />
+              <Pencil className="h-3.5 w-3.5" />
               <span>Edit</span>
             </button>
           )}
         </div>
-        {description ? (
-          <p className="text-xs sm:text-sm text-neutral-subtext line-clamp-2">
+        {description && (
+          <p className="max-w-[62ch] text-pretty text-sm font-normal leading-relaxed tracking-[0.005em] text-surface-inverse-muted line-clamp-2">
             {description}
-          </p>
-        ) : (
-          <p className="text-xs sm:text-sm text-neutral-subtext italic">
-            No description provided for this group.
           </p>
         )}
       </div>

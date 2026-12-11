@@ -1,4 +1,10 @@
-import { Membership, PaymentRecord, GroupRound } from "@/features/groups/types/group.types";
+import { Membership, PaymentRecord, GroupRound, PaymentMethodKey } from "@/features/groups/types/group.types";
+
+export interface DisbursePayoutPayload {
+  paymentMethod: PaymentMethodKey;
+  referenceNumber?: string;
+  proofUrl?: string;
+}
 
 export interface GroupTurnShowcaseProps {
   groupId: string;
@@ -25,14 +31,24 @@ export interface GroupTurnShowcaseProps {
   inviteCode?: string | null;
 }
 
+export type MemberContributionActivityStatus =
+  | "PAID"
+  | "PENDING"
+  | "REJECTED"
+  | "UNPAID";
+
 export interface ShowcaseTurnCardProps {
   position: number;
   membership?: Membership;
   isSelected: boolean;
   isReceived?: boolean;
   isDisbursed?: boolean;
+  isReadyForPayout?: boolean;
   isCurrent: boolean;
+  isCycleDone?: boolean;
   hasStarted?: boolean;
+  activeCollectionTurn?: number;
+  memberPaymentStatus?: MemberContributionActivityStatus;
   calculatedDate: Date | null;
   onSelect: (position: number) => void;
   organizerId?: string;
@@ -83,7 +99,7 @@ export interface TurnDetailPanelProps {
   isRoundAllContributionsPaid?: boolean;
   isRoundDisbursed?: boolean;
   isRoundConfirmed?: boolean;
-  onDisbursePayout?: (data: { referenceNumber: string; proofUrl: string }) => Promise<void>;
+  onDisbursePayout?: (data: DisbursePayoutPayload) => Promise<void>;
   isDisbursingPayout?: boolean;
   onConfirmPayoutReceipt?: (data: { notes?: string }) => Promise<void>;
   isConfirmingPayoutReceipt?: boolean;
@@ -123,11 +139,16 @@ export interface TurnQueueProps {
   currentCycle: number;
   currentTurn: number;
   hasStarted: boolean;
+  isCycleDone?: boolean;
   startDate?: string | null;
   billingCycle: string;
   completedDisbursementDates: Record<number, Date>;
+  readyForPayoutTurns?: Set<string>;
   confirmedTurns: Set<string>;
   disbursedTurns: Set<string>;
+  activePaidUserIds?: Set<string>;
+  activePendingUserIds?: Set<string>;
+  activeRejectedUserIds?: Set<string>;
   organizerId?: string;
   onSelectTurn: (turn: number) => void;
 }
@@ -137,6 +158,7 @@ export interface TurnActionPanelProps {
   selectedMemberName: string;
   selectedMembership?: Membership;
   currentRound?: GroupRound;
+  selectedRound?: GroupRound;
   group: TurnDetailGroup;
   currentCycle: number;
   currentUserId?: string;
@@ -160,10 +182,7 @@ export interface TurnActionPanelProps {
   isDisbursingPayout: boolean;
   isConfirmingPayoutReceipt: boolean;
   onSelectSlot?: (position: number) => Promise<void>;
-  onDisbursePayout?: (data: {
-    referenceNumber: string;
-    proofUrl: string;
-  }) => Promise<void>;
+  onDisbursePayout?: (data: DisbursePayoutPayload) => Promise<void>;
   onConfirmPayoutReceipt?: (data: {
     notes?: string;
   }) => Promise<void>;
@@ -249,10 +268,7 @@ export interface DisbursePayoutActionProps {
   selectedTurn: number;
   poolTotal: number;
   isDisbursingPayout: boolean;
-  onDisbursePayout?: (data: {
-    referenceNumber: string;
-    proofUrl: string;
-  }) => Promise<void>;
+  onDisbursePayout?: (data: DisbursePayoutPayload) => Promise<void>;
 }
 
 export interface SubmitContributionActionProps {

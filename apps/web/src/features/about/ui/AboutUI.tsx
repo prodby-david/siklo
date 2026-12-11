@@ -18,7 +18,7 @@ export default function AboutUI() {
 
       <section
         id="core-pillars"
-        className="w-full bg-transparent relative z-10 border-y border-brand-accent/20 py-16 sm:py-24 transition-colors duration-300 scroll-mt-24"
+        className="relative z-10 w-full scroll-mt-24 border-y border-neutral-border bg-surface-sunken/70 py-20 transition-colors duration-300 sm:py-28"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <AboutCoreValues />
@@ -27,7 +27,7 @@ export default function AboutUI() {
 
       <section
         id="terms-guide"
-        className="w-full bg-transparent relative z-10 py-16 sm:py-24 border-b border-brand-accent/20 transition-colors duration-300 scroll-mt-24"
+        className="relative z-10 w-full scroll-mt-24 border-b border-neutral-border bg-transparent py-20 transition-colors duration-300 sm:py-28"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <PaluwaganTermsGuide />
@@ -36,7 +36,7 @@ export default function AboutUI() {
 
       <section
         id="transparency"
-        className="w-full bg-transparent relative z-10 py-16 sm:py-24 border-b border-brand-accent/20 scroll-mt-24"
+        className="relative z-10 w-full scroll-mt-24 border-b border-neutral-border bg-surface-sunken/70 py-20 sm:py-28"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <TrustCards />
@@ -45,7 +45,7 @@ export default function AboutUI() {
 
       <section
         id="safety-standards"
-        className="w-full bg-transparent relative z-10 border-y border-brand-accent/20 py-16 sm:py-24 transition-colors duration-300 scroll-mt-24"
+        className="relative z-10 w-full scroll-mt-24 bg-transparent py-20 transition-colors duration-300 sm:py-28"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <PaluwaganSafetyStandards />

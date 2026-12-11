@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ShieldCheck, Eye, Users } from "lucide-react";
+import { SIKLO_TRANSITION } from "@/shared/motion";
 import useVerifyPayment from "../hooks/useVerifyPayment";
 import { usePendingPayments } from "../hooks/usePendingPayments";
 import type {
@@ -34,75 +36,79 @@ export default function IncomingPaymentsVerificationSection({
   }
 
   return (
-    <div className="flex w-full flex-col gap-4 rounded-3xl border border-warning/30 bg-warning-bg p-5 shadow-xs sm:p-6">
-      <div className="flex items-center justify-between">
+    <section className="flex w-full flex-col overflow-hidden rounded-sm border border-neutral-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-warning/25 bg-warning-bg/65 px-5 py-3.5 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-warning/25 bg-warning-bg text-warning">
-            <ShieldCheck className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <span>Incoming Payments Verification Queue</span>
-              <span className="rounded-full bg-warning px-2 py-0.5 text-[10px] font-black text-brand-accent-foreground">
-                {payments.length} Pending
-              </span>
-            </h3>
-            <p className="text-[10px] text-neutral-subtext">
-              Review submitted receipts and reference numbers to verify payments.
-            </p>
-          </div>
+          <ShieldCheck className="h-4.5 w-4.5 shrink-0 text-warning" />
+          <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold tracking-tight text-foreground sm:text-base">
+            <span>Incoming Payments Verification</span>
+            <span className="rounded-sm bg-warning px-2.5 py-0.5 text-[11px] font-bold text-brand-accent-foreground siklo-tabular">
+              {payments.length} Pending
+            </span>
+          </h2>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3">
-        {payments.map((p) => (
-          <div
-            key={p.id}
-            className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl border border-neutral-border/60 bg-background"
-          >
-            <div className="flex flex-col text-left gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-extrabold text-foreground">
+      <div className="divide-y divide-neutral-border/80">
+        <AnimatePresence initial={false}>
+          {payments.map((p) => (
+            <motion.div
+              key={p.id}
+              layout
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={SIKLO_TRANSITION.fast}
+              className="flex flex-col items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-surface-sunken/35 sm:flex-row sm:items-center sm:px-6"
+            >
+            <div className="flex min-w-0 flex-col gap-1 text-left">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-sm font-bold text-foreground">
                   {p.user?.name || "Member"}
                 </span>
+                <span className="rounded-sm bg-brand-accent-soft px-2 py-0.5 text-[11px] font-semibold text-brand-accent siklo-tabular">
+                  Turn #{p.round?.roundNumber || 1}
+                </span>
+                <span className="font-medium text-neutral-subtext">
+                  {p.paymentMethod.replace("_", " ")}
+                </span>
                 {p.group && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-neutral-subtext bg-neutral-table-stripe px-2 py-0.5 rounded-full border border-neutral-border/60">
-                    <Users className="w-3 h-3 text-brand-accent" />
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-subtext">
+                    <span className="h-3 w-px bg-neutral-border" aria-hidden="true" />
+                    <Users className="h-3 w-3 text-neutral-subtext" />
                     <span>{p.group.name}</span>
                   </span>
                 )}
-                <span className="text-[10px] font-bold text-brand-accent bg-brand-accent/10 px-2 py-0.5 rounded-full">
-                  Turn #{p.round?.roundNumber || 1}
-                </span>
-                <span className="text-[10px] font-bold text-neutral-subtext">
-                  {p.paymentMethod}
-                </span>
               </div>
 
-              <p className="text-xs text-neutral-subtext flex items-center gap-3">
-                <span>
-                  Total: <strong className="text-foreground">₱{p.totalAmount.toLocaleString()}</strong>
-                </span>
-                {p.referenceNumber && (
-                  <span>
-                    Ref: <strong className="text-foreground">{p.referenceNumber}</strong>
-                  </span>
-                )}
-              </p>
+              {p.referenceNumber && (
+                <p className="text-xs text-neutral-subtext">
+                  Ref:{" "}
+                  <strong className="font-mono font-semibold tracking-wider text-foreground siklo-tabular">
+                    {p.referenceNumber}
+                  </strong>
+                </p>
+              )}
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end border-t sm:border-t-0 border-neutral-border/60 pt-2 sm:pt-0">
+            <div className="flex w-full items-center justify-between gap-4 border-t border-neutral-border/80 pt-3 sm:w-auto sm:justify-end sm:border-t-0 sm:pt-0">
+              <strong className="siklo-metric text-lg text-foreground">
+                <span className="siklo-currency text-neutral-subtext">₱</span>
+                {p.totalAmount.toLocaleString()}
+              </strong>
+
               <button
                 type="button"
                 onClick={() => setSelectedPayment(p)}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-brand-accent/25 bg-brand-accent/10 px-3.5 py-2 text-xs font-bold text-brand-accent shadow-2xs transition-all duration-200 hover:bg-brand-accent hover:text-brand-accent-foreground active:scale-95"
+                className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-sm bg-brand-accent px-4 text-xs font-bold text-brand-accent-foreground transition-colors duration-150 hover:bg-brand-accent-hover active:scale-98"
               >
-                <Eye className="w-3.5 h-3.5" />
+                <Eye className="h-4 w-4" />
                 <span>Preview Receipt</span>
               </button>
             </div>
-          </div>
-        ))}
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
 
       <ReceiptImagePreviewModal
@@ -123,6 +129,6 @@ export default function IncomingPaymentsVerificationSection({
           memberName={rejectingPayment.name}
         />
       )}
-    </div>
+    </section>
   );
 }

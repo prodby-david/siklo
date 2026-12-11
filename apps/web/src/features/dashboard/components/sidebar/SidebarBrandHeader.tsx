@@ -15,18 +15,16 @@ export default function SidebarBrandHeader({
 }: SidebarBrandHeaderProps) {
   return (
     <div
-      className={`flex items-center ${
-        action ? "justify-between" : "justify-center"
-      } mb-6 px-1 h-14 ${className}`}
+      className={`flex items-center justify-between mb-5 pb-4 px-2 border-b border-sidebar-border ${className}`}
     >
       <Link
         href="/dashboard"
         onClick={onNavigate}
-        className="flex items-center justify-center cursor-pointer"
+        className="flex items-center gap-2.5 cursor-pointer"
       >
         <Image
           src="/images/siklo-logo.svg"
-          width={100}
+          width={108}
           height={44}
           alt="Siklo Logo"
           priority

@@ -14,30 +14,30 @@ export default function MemberPaymentHistoryItem({
     payment.verificationSource === "ORGANIZER_SELF_ATTESTED";
 
   return (
-    <div className="p-4 rounded-2xl border border-neutral-border bg-card flex flex-col gap-2.5 shadow-xs hover:border-brand-accent/30 transition-all">
+    <div className="flex flex-col gap-2.5 py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-xs font-extrabold siklo-tabular ${
               isVerified
-                ? "border border-success/30 bg-success-bg text-success"
+                ? "border border-success/35 bg-success-bg text-success"
                 : isPending
-                ? "border border-warning/30 bg-warning-bg text-warning"
+                ? "border border-warning/35 bg-warning-bg text-warning"
                 : "border border-danger-border bg-danger-bg text-danger"
             }`}
           >
             #{roundInfo.roundNumber}
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold text-foreground">
-                Cycle {roundInfo.cycleNumber} • Turn #{roundInfo.roundNumber}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-extrabold text-foreground siklo-tabular">
+                Cycle {roundInfo.cycleNumber} / Turn #{roundInfo.roundNumber}
               </span>
-              <span className="text-[10px] text-neutral-subtext font-semibold uppercase px-2 py-0.5 rounded-md bg-neutral-table-stripe/80 border border-neutral-border/50">
+              <span className="rounded-sm border border-neutral-border bg-surface-sunken px-2 py-0.5 text-[10px] font-bold uppercase text-neutral-subtext">
                 {payment.paymentMethod.replace("_", " ")}
               </span>
             </div>
-            <span className="text-[11px] text-neutral-subtext block mt-0.5">
+            <span className="mt-0.5 block text-[11px] text-neutral-subtext">
               {payment.createdAt
                 ? formatDateTime12h(payment.createdAt)
                 : formatDate(new Date())}
@@ -45,36 +45,37 @@ export default function MemberPaymentHistoryItem({
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-1">
-          <span className="text-sm font-black text-foreground">
-            ₱{Number(payment.totalAmount || 0).toLocaleString()}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className="siklo-metric text-base text-foreground">
+            <span className="siklo-currency text-neutral-subtext">₱</span>
+            {Number(payment.totalAmount || 0).toLocaleString()}
           </span>
           {Number(payment.penaltyAmount) > 0 && (
-            <span className="text-[10px] font-semibold text-warning">
+            <span className="text-[11px] font-bold text-warning siklo-tabular">
               Incl. ₱{Number(payment.penaltyAmount).toLocaleString()} penalty
             </span>
           )}
           {isVerified ? (
-            <span className="flex items-center gap-1 rounded-full border border-success/30 bg-success-bg px-2 py-0.5 text-[9px] font-bold text-success">
-              <ShieldCheck className="w-3 h-3" />
+            <span className="flex items-center gap-1 rounded-sm border border-success/35 bg-success-bg px-2.5 py-0.5 text-[10px] font-extrabold text-success">
+              <ShieldCheck className="h-3 w-3" />
               {isOrganizerSelfAttested
                 ? "Organizer Self-Declared"
                 : "Verified"}
             </span>
           ) : isPending ? (
-            <span className="flex items-center gap-1 rounded-full border border-warning/30 bg-warning-bg px-2 py-0.5 text-[9px] font-bold text-warning">
-              <Clock className="w-3 h-3" /> Pending Approval
+            <span className="flex items-center gap-1 rounded-sm border border-warning/35 bg-warning-bg px-2.5 py-0.5 text-[10px] font-extrabold text-warning">
+              <Clock className="h-3 w-3" /> Pending Approval
             </span>
           ) : (
-            <span className="flex items-center gap-1 rounded-full border border-danger-border bg-danger-bg px-2 py-0.5 text-[9px] font-bold text-danger">
-              <AlertCircle className="w-3 h-3" /> Rejected
+            <span className="flex items-center gap-1 rounded-sm border border-danger-border bg-danger-bg px-2.5 py-0.5 text-[10px] font-extrabold text-danger">
+              <AlertCircle className="h-3 w-3" /> Rejected
             </span>
           )}
         </div>
       </div>
 
       {payment.referenceNumber && (
-        <div className="text-[11px] font-mono text-neutral-subtext bg-neutral-table-stripe/60 px-2.5 py-1 rounded-lg border border-neutral-border/60">
+        <div className="rounded-sm border border-neutral-border bg-surface-sunken px-3 py-1.5 font-mono text-[11px] font-semibold tracking-wider text-foreground siklo-tabular">
           Ref: {payment.referenceNumber}
         </div>
       )}
@@ -83,19 +84,19 @@ export default function MemberPaymentHistoryItem({
         <button
           type="button"
           onClick={() => onViewReceipt(payment.proofUrl!)}
-          className="flex w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-neutral-border bg-card px-3 py-1.5 text-[11px] font-bold text-foreground transition-colors hover:border-brand-accent/40 hover:text-brand-accent"
+          className="flex w-fit cursor-pointer items-center gap-1.5 rounded-sm border border-neutral-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-brand-accent hover:text-brand-accent"
         >
-          <FileImage className="h-3.5 w-3.5" />
+          <FileImage className="h-3.5 w-3.5 text-neutral-subtext" />
           <span>View Receipt</span>
         </button>
       )}
 
       {isRejected && payment.rejectionReason && (
-        <div className="space-y-0.5 rounded-xl border border-danger-border bg-danger-bg p-2.5 text-xs text-danger">
-          <span className="text-[10px] font-bold uppercase tracking-wider block">
+        <div className="space-y-0.5 rounded-sm border border-danger-border bg-danger-bg p-3 text-xs">
+          <span className="block text-[10px] font-extrabold uppercase tracking-wider text-danger">
             Rejection Reason
           </span>
-          <p className="text-[11px] leading-relaxed">{payment.rejectionReason}</p>
+          <p className="text-xs leading-relaxed text-foreground/85">{payment.rejectionReason}</p>
         </div>
       )}
     </div>

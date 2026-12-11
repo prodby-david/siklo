@@ -23,8 +23,10 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     links: [
       { label: "Create Group", href: "/group/create" },
       { label: "Dashboard", href: "/dashboard" },
-      { label: "Rotation Simulator", href: "/how-it-works#cycle-calculator" },
-      { label: "Group Ledger", href: "/group" },
+      { label: "Rotation Simulator", href: "/how-it-works#simulator" },
+      { label: "Pricing & Plans", href: "/pricing" },
+      { label: "Siklo AI Assistant", href: "/chat" },
+      { label: "My Groups", href: "/group" },
     ],
   },
   {

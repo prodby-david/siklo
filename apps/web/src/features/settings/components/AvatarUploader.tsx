@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState, ChangeEvent } from "react";
-import Image from "next/image";
-import { Camera, Trash2, User } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import UserAvatar from "@/shared/components/avatar/UserAvatar";
 import AvatarCropModal from "./AvatarCropModal";
 
 interface AvatarUploaderProps {
@@ -22,8 +22,6 @@ export default function AvatarUploader({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [rawImageSrc, setRawImageSrc] = useState<string | null>(null);
   const [isCropModalOpen, setIsCropModalOpen] = useState(false);
-
-  const initial = name ? name.charAt(0).toUpperCase() : null;
 
   const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -56,34 +54,25 @@ export default function AvatarUploader({
 
   return (
     <>
-      <div className="flex flex-col items-center justify-center p-5 rounded-3xl bg-neutral-table-stripe/40 border border-neutral-border/60 space-y-3 text-center">
+      <div className="flex flex-col items-center justify-center p-5 siklo-surface-sunken space-y-3 text-center">
         <div
           onClick={() => !disabled && fileInputRef.current?.click()}
           className="relative group cursor-pointer"
         >
-          <div className="w-20 h-20 rounded-full overflow-hidden bg-brand-accent/15 border-2 border-brand-accent/25 ring-4 ring-brand-accent/10 flex items-center justify-center text-brand-accent font-black text-2xl transition-transform duration-200 group-hover:scale-105 shadow-xs">
-            {currentAvatarUrl ? (
-              <Image
-                src={currentAvatarUrl}
-                alt={name || "Profile avatar"}
-                width={80}
-                height={80}
-                className="w-full h-full object-cover"
-                unoptimized
-              />
-            ) : initial ? (
-              <span>{initial}</span>
-            ) : (
-              <User className="w-9 h-9 text-brand-accent" />
-            )}
-          </div>
+          <UserAvatar
+            src={currentAvatarUrl}
+            name={name}
+            seed={name}
+            alt={name || "Profile avatar"}
+            className="h-20 w-20 border-2 border-brand-accent/40 transition-transform duration-200 group-hover:scale-105"
+          />
 
-          <div className="absolute inset-0 rounded-full bg-black/45 backdrop-blur-2xs opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity duration-150">
+          <div className="absolute inset-0 rounded-sm bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity duration-150">
             <Camera className="w-4 h-4 mb-0.5" />
             <span className="text-[10px] font-bold">Edit</span>
           </div>
 
-          <div className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-card border border-neutral-border/80 shadow-xs flex items-center justify-center text-foreground group-hover:border-brand-accent/50 transition-colors">
+          <div className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-sm bg-card border border-neutral-border flex items-center justify-center text-foreground group-hover:border-brand-accent transition-colors">
             <Camera className="w-3.5 h-3.5 text-neutral-subtext group-hover:text-brand-accent transition-colors" />
           </div>
 
@@ -97,15 +86,15 @@ export default function AvatarUploader({
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <div className="flex items-center justify-center gap-2">
             <button
               type="button"
               disabled={disabled}
               onClick={() => fileInputRef.current?.click()}
-              className="px-3.5 py-1.5 rounded-full border border-neutral-border/80 bg-card hover:bg-neutral-subtext/10 text-xs font-semibold text-foreground transition-colors cursor-pointer shadow-2xs disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-sm border border-neutral-border bg-card hover:border-brand-accent text-xs font-bold text-foreground transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
             >
-              <Camera className="w-3.5 h-3.5 text-neutral-subtext" />
+              <Camera className="w-3.5 h-3.5 text-brand-accent" />
               <span>Change photo</span>
             </button>
 
@@ -114,15 +103,15 @@ export default function AvatarUploader({
                 type="button"
                 disabled={disabled}
                 onClick={handleRemove}
-                className="px-3 py-1.5 rounded-full hover:bg-danger-bg text-neutral-subtext hover:text-danger text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
+                className="px-3 py-1.5 rounded-sm hover:bg-danger-bg text-neutral-subtext hover:text-danger text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2 className="w-3.5 h-3.5" />
                 <span>Remove</span>
               </button>
             )}
           </div>
-          <p className="text-[11px] text-neutral-subtext/80">
-            JPG, PNG, or WebP · Max 5MB
+          <p className="text-[11px] text-neutral-subtext">
+            JPG, PNG, or WebP (Max 5MB)
           </p>
         </div>
       </div>

@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  SIKLO_TRANSITION,
+  sikloBackdropVariants,
+  sikloSheetRightVariants,
+} from "@/shared/motion";
 import { useNotifications } from "../hooks/useNotifications";
 import NotificationHeader from "./NotificationHeader";
 import NotificationItemCard from "./NotificationItemCard";
@@ -44,20 +49,20 @@ export default function NotificationSheet({
       {isOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            variants={sikloBackdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             onClick={onClose}
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50"
           />
 
           <motion.aside
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 280 }}
-            className="relative z-10 w-full sm:w-[440px] h-full bg-card border-l border-neutral-border shadow-2xl flex flex-col overflow-hidden"
+            variants={sikloSheetRightVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="relative z-10 flex h-full w-full max-w-full flex-col overflow-hidden border-l border-neutral-border bg-card shadow-elevated sm:w-[420px]"
           >
             <NotificationHeader
               unreadCount={unreadCount}
@@ -72,15 +77,25 @@ export default function NotificationSheet({
                 <NotificationEmptyState filter={filter} />
               ) : (
                 <>
-                  {visibleNotifications.map((item) => (
-                    <NotificationItemCard
-                      key={item.id}
-                      item={item}
-                      onMarkAsRead={markAsRead}
-                      onDelete={deleteNotification}
-                      onCloseDrawer={onClose}
-                    />
-                  ))}
+                  <AnimatePresence initial={false}>
+                    {visibleNotifications.map((item) => (
+                      <motion.div
+                        key={item.id}
+                        layout
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, x: 14 }}
+                        transition={SIKLO_TRANSITION.fast}
+                      >
+                        <NotificationItemCard
+                          item={item}
+                          onMarkAsRead={markAsRead}
+                          onDelete={deleteNotification}
+                          onCloseDrawer={onClose}
+                        />
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
 
                   <NotificationLoadMore
                     totalCount={notifications.length}

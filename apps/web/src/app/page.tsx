@@ -6,7 +6,6 @@ import PaluwaganComparisonSection from "@/features/hero/components/PaluwaganComp
 import PaluwaganFinalCtaSection from "@/features/hero/components/PaluwaganFinalCtaSection";
 import Navbar from "@/shared/components/nav/Navbar";
 import Footer from "@/shared/components/footer/Footer";
-import DotsBackground from "@/shared/components/ui/DotsBackground";
 
 export default function HomePage() {
   return (
@@ -14,7 +13,6 @@ export default function HomePage() {
       <Navbar />
       <main className="flex-1 flex flex-col w-full items-center overflow-x-clip">
         <HeroSection />
-        <DotsBackground />
         <RotationSystemSection />
         <PaluwaganComparisonSection />
         <PaluwaganFinalCtaSection />

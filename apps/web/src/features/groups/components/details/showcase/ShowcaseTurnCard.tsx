@@ -1,10 +1,18 @@
 "use client";
 
-import Image from "next/image";
 import formatDate from "@/shared/utils/formatDate";
-import { Clock, CheckCircle2, Crown, ChevronRight, Award, HandCoins } from "lucide-react";
+import {
+  AlertCircle,
+  Award,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Crown,
+  HandCoins,
+} from "lucide-react";
+import { MotionTabIndicator } from "@/shared/motion";
 import { ShowcaseTurnCardProps } from "@/features/groups/types/showcase.types";
-import { getInitials } from "@/features/groups/utils/groupHelpers";
+import UserAvatar from "@/shared/components/avatar/UserAvatar";
 
 export default function ShowcaseTurnCard({
   position,
@@ -12,111 +20,160 @@ export default function ShowcaseTurnCard({
   isSelected,
   isReceived = false,
   isDisbursed = false,
+  isReadyForPayout = false,
   isCurrent = false,
+  isCycleDone = false,
   hasStarted = false,
+  activeCollectionTurn,
+  memberPaymentStatus,
   calculatedDate,
   onSelect,
   organizerId,
 }: ShowcaseTurnCardProps) {
-  const isOrganizerSlot = membership && organizerId && membership.userId === organizerId;
-  const isCurrentActive = Boolean(hasStarted && isCurrent);
+  const isOrganizerSlot =
+    membership && organizerId && membership.userId === organizerId;
+  const isCurrentActive = Boolean(hasStarted && !isCycleDone && isCurrent);
   const memberName = membership?.user?.name;
   const avatarUrl = membership?.user?.avatarUrl;
-  const initials = memberName ? getInitials(memberName) : null;
+
+  const secondaryTurnNote =
+    hasStarted &&
+    !isCycleDone &&
+    isReceived &&
+    activeCollectionTurn &&
+    memberPaymentStatus &&
+    memberPaymentStatus !== "UNPAID"
+      ? memberPaymentStatus === "PAID"
+        ? `Turn #${activeCollectionTurn} Paid`
+        : memberPaymentStatus === "PENDING"
+          ? `Turn #${activeCollectionTurn} Pending`
+          : `Turn #${activeCollectionTurn} Rejected`
+      : null;
 
   return (
     <button
+      type="button"
       onClick={() => onSelect(position)}
-      className={`w-full p-2.5 sm:p-3 rounded-2xl border transition-all text-left flex items-center justify-between gap-2.5 cursor-pointer ${
+      className={`relative flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-sm border p-3 text-left transition-[colors,transform] duration-150 active:scale-[0.99] ${
         isSelected
-          ? "border-brand-accent bg-brand-accent/10 shadow-2xs"
-          : isReceived
-          ? "border-success/30 bg-success-bg hover:border-success/50"
-          : isDisbursed
-          ? "border-winner-payout/30 bg-winner-payout-bg hover:border-winner-payout/50"
-          : isOrganizerSlot && !hasStarted
-          ? "border-warning/30 bg-warning-bg hover:border-warning/50"
-          : "border-neutral-border hover:border-neutral-border/80 bg-card hover:bg-neutral-table-stripe/40"
+          ? "border-transparent bg-card"
+          : isCurrentActive
+            ? "border-brand-accent/40 bg-card hover:border-brand-accent"
+            : "border-neutral-border/75 bg-card hover:border-neutral-border-strong"
       }`}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <div
-          className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center font-black text-xs shrink-0 border ${
-            avatarUrl
-              ? "border-neutral-border/80 bg-neutral-table-stripe"
-              : isReceived
-              ? "bg-success text-brand-accent-foreground border-success/30"
-              : isDisbursed
-              ? "bg-winner-payout text-brand-accent-foreground border-winner-payout/30 shadow-2xs"
-              : isCurrentActive
-              ? "bg-brand-accent text-brand-accent-foreground border-brand-accent/30 shadow-2xs"
-              : isOrganizerSlot && !hasStarted
-              ? "bg-warning text-brand-accent-foreground border-warning/30 shadow-2xs"
-              : "bg-neutral-subtext/10 text-neutral-subtext border-neutral-border/40"
-          }`}
-        >
-          {avatarUrl ? (
-            <Image
-              src={avatarUrl}
-              alt={memberName || "Member"}
-              width={32}
-              height={32}
-              className="w-full h-full object-cover"
-              unoptimized
-            />
-          ) : initials ? (
-            <span>{initials}</span>
-          ) : (
+      {isSelected && (
+        <MotionTabIndicator
+          layoutId="turn-queue-selected-highlight"
+          className="pointer-events-none absolute inset-0 rounded-sm border border-brand-accent ring-1 ring-brand-accent/35"
+        />
+      )}
+      <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+        {membership ? (
+          <UserAvatar
+            src={avatarUrl}
+            name={memberName}
+            seed={membership.userId || memberName}
+            size="md"
+            className={`border ${
+              isCurrentActive
+                ? "border-brand-accent ring-1 ring-brand-accent/40"
+                : isReceived
+                  ? "border-success/40"
+                  : isDisbursed
+                    ? "border-winner-payout/40"
+                    : isReadyForPayout
+                      ? "border-warning/40"
+                      : isOrganizerSlot && !hasStarted
+                        ? "border-brand-gold/40"
+                        : "border-neutral-border"
+            }`}
+          />
+        ) : (
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-neutral-border/80 bg-surface-sunken text-xs font-bold text-foreground siklo-tabular">
             <span>#{position}</span>
-          )}
-        </div>
+          </div>
+        )}
         <div className="min-w-0">
-          <p className="text-xs font-bold text-foreground truncate flex items-center gap-1.5">
-            <span>{memberName || `Slot #${position}`}</span>
+          <p className="flex items-center gap-1.5 truncate text-xs font-bold text-foreground">
+            <span className="truncate">{memberName || `Slot #${position}`}</span>
             {memberName && (
-              <span className="text-[10px] font-semibold text-neutral-subtext">
+              <span className="shrink-0 text-[11px] font-medium text-neutral-subtext siklo-tabular">
                 #{position}
               </span>
             )}
           </p>
-          <p className="text-[10px] text-neutral-subtext font-medium flex items-center gap-1">
-            <Clock className="w-2.5 h-2.5 text-neutral-subtext" />
-            {calculatedDate ? formatDate(calculatedDate) : "Not started"}
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-neutral-subtext">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3 shrink-0 text-neutral-subtext" />
+              <span>
+                {calculatedDate ? formatDate(calculatedDate) : "Not started"}
+              </span>
+            </span>
+            {secondaryTurnNote && (
+              <span
+                className={`rounded-sm px-1.5 py-0.25 text-[10px] font-semibold ${
+                  memberPaymentStatus === "REJECTED"
+                    ? "bg-danger-bg text-danger"
+                    : memberPaymentStatus === "PENDING"
+                      ? "bg-warning-bg text-warning"
+                      : "bg-brand-accent-soft text-brand-accent"
+                }`}
+              >
+                {secondaryTurnNote}
+              </span>
+            )}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="relative z-10 flex shrink-0 items-center gap-1.5">
         {isReceived ? (
-          <span className="flex items-center gap-1 rounded-full border border-success/30 bg-success-bg px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-success">
-            <CheckCircle2 className="h-2.5 w-2.5 text-success" /> Received
+          <span className="flex items-center gap-1 text-[11px] font-semibold text-success">
+            <CheckCircle2 className="h-3.5 w-3.5 text-success" /> Received
           </span>
         ) : isDisbursed ? (
-          <span className="flex items-center gap-1 rounded-full border border-winner-payout/30 bg-winner-payout-bg px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-winner-payout">
-            <HandCoins className="h-2.5 w-2.5 text-winner-payout" /> Disbursed
+          <span className="flex items-center gap-1 text-[11px] font-semibold text-winner-payout">
+            <HandCoins className="h-3.5 w-3.5 text-winner-payout" /> Disbursed
+          </span>
+        ) : isReadyForPayout ? (
+          <span className="flex items-center gap-1 rounded-sm bg-warning-bg px-2 py-0.5 text-[10px] font-bold text-warning">
+            <Clock className="h-3 w-3" /> Ready for Payout
+          </span>
+        ) : hasStarted && !isCycleDone && memberPaymentStatus === "REJECTED" ? (
+          <span className="flex items-center gap-1 rounded-sm bg-danger-bg px-2 py-0.5 text-[10px] font-bold text-danger">
+            <AlertCircle className="h-3 w-3" /> Rejected
+          </span>
+        ) : hasStarted && !isCycleDone && memberPaymentStatus === "PENDING" ? (
+          <span className="flex items-center gap-1 rounded-sm bg-warning-bg px-2 py-0.5 text-[10px] font-bold text-warning">
+            <Clock className="h-3 w-3" /> Pending Review
+          </span>
+        ) : hasStarted && !isCycleDone && memberPaymentStatus === "PAID" ? (
+          <span className="flex items-center gap-1 rounded-sm bg-brand-accent-soft px-2 py-0.5 text-[10px] font-bold text-brand-accent">
+            <CheckCircle2 className="h-3 w-3" /> Already Paid
           </span>
         ) : isCurrentActive ? (
-          <span className="text-[9px] font-extrabold uppercase tracking-wider text-brand-accent bg-brand-accent/15 border border-brand-accent/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-            <Award className="w-2.5 h-2.5 text-brand-accent" /> Receiving Now
+          <span className="flex items-center gap-1 rounded-sm bg-brand-accent-soft px-2.5 py-0.5 text-[10px] font-bold text-brand-accent">
+            <Award className="h-3 w-3" /> Collecting Now
           </span>
         ) : isOrganizerSlot && !hasStarted ? (
-          <span className="flex items-center gap-1 rounded-full border border-warning/30 bg-warning-bg px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-warning">
-            <Crown className="h-2.5 w-2.5 text-warning" /> Organizer
+          <span className="flex items-center gap-1 text-[11px] font-semibold text-brand-gold">
+            <Crown className="h-3 w-3 text-brand-gold" /> Organizer
           </span>
         ) : membership ? (
-          <span className="text-[9px] font-bold uppercase tracking-wider text-neutral-subtext bg-neutral-subtext/10 px-2 py-0.5 rounded-full flex items-center gap-1">
-            <Clock className="w-2.5 h-2.5" /> Upcoming
+          <span className="text-[11px] font-medium text-neutral-subtext">
+            {hasStarted && !isCycleDone ? "Unpaid" : "Upcoming"}
           </span>
         ) : (
-          <span className="text-[9px] font-semibold text-brand-accent bg-brand-accent/10 px-2 py-0.5 rounded-full">
+          <span className="rounded-sm bg-brand-accent-soft/80 px-2.5 py-0.5 text-[10px] font-semibold text-brand-accent">
             Available
           </span>
         )}
         <ChevronRight
-          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+          className={`h-4 w-4 transition-transform duration-150 ${
             isSelected
-              ? "text-brand-accent translate-x-0.5"
-              : "text-neutral-subtext/60"
+              ? "translate-x-0.5 text-brand-accent"
+              : "text-neutral-subtext/50"
           }`}
         />
       </div>

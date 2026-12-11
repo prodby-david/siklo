@@ -1,5 +1,7 @@
+"use client";
+
 import { useWatch } from "react-hook-form";
-import { Crown } from "lucide-react";
+import { MotionCollapse } from "@/shared/motion";
 import type { OrganizerParticipationSelectorProps } from "../../types/create-group-field.types";
 import OrganizerParticipationOption from "./OrganizerParticipationOption";
 import OrganizerFeeField from "./OrganizerFeeField";
@@ -33,13 +35,11 @@ export default function OrganizerParticipationSelector({
   return (
     <div className="space-y-2">
       <div className="space-y-0.5">
-        <label className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-          <Crown className="h-4 w-4 text-warning" />
-          <span>Organizer Cycle Participation</span>
+        <label className="block text-xs font-bold text-foreground">
+          Organizer Role
         </label>
-        <p className="text-[10px] text-neutral-subtext">
-          Choose whether you will participate as a saver in the rotation or
-          purely manage the cycle.
+        <p className="text-[11px] text-neutral-subtext">
+          Join the savings rotation or manage the circle without taking a slot.
         </p>
       </div>
 
@@ -60,14 +60,14 @@ export default function OrganizerParticipationSelector({
         />
       </div>
 
-      {!isParticipating && (
+      <MotionCollapse isOpen={!isParticipating}>
         <OrganizerFeeField
           register={register}
           setValue={setValue}
           errors={errors}
           isPending={isPending}
         />
-      )}
+      </MotionCollapse>
 
       <input type="hidden" {...register("isOrganizerParticipating")} />
     </div>

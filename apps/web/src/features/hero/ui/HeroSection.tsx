@@ -29,53 +29,55 @@ export const HeroSection = ({
   stats,
 }: HeroProps) => {
   return (
-    <section className="w-full min-h-[calc(100vh-3.5rem)] bg-transparent relative z-10 flex items-center justify-center relative overflow-hidden py-12 sm:py-16">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 w-full z-10 flex flex-col items-center justify-center text-center">
+    <section className="relative z-10 flex min-h-[calc(100svh-4rem)] w-full items-center overflow-hidden bg-transparent py-14 sm:py-20 lg:py-24">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <motion.div
-          className="relative w-full max-w-3xl flex flex-col items-center justify-center text-center gap-6 my-auto"
+          className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12 xl:gap-16"
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
         >
+          <div className="flex min-w-0 flex-col items-center gap-6 text-center lg:col-span-6 lg:items-start lg:text-left">
+            <motion.h1
+              variants={heroTitleVariants}
+              className="siklo-display text-4xl leading-[1.03] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[3.75rem] xl:text-[4.25rem]"
+            >
+              {title}
+            </motion.h1>
+
+            <motion.p
+              variants={heroSubtitleVariants}
+              className="max-w-[52ch] text-pretty text-base font-medium leading-[1.65] text-neutral-subtext sm:text-lg"
+            >
+              {subtitle}
+            </motion.p>
+
+            <motion.div
+              variants={heroCtaVariants}
+              className="mt-2 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4 lg:justify-start"
+            >
+              <div className="w-full sm:w-auto [&>div]:w-full [&>div>a]:w-full">
+                <GetStartedButton
+                  size="lg"
+                  text={primaryCtaText}
+                  icon={<Coins className="h-5 w-5" />}
+                />
+              </div>
+              <Link
+                href="/how-it-works"
+                className="flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-sm border border-neutral-border-strong bg-card px-6 text-sm font-semibold text-foreground transition-colors duration-150 hover:border-brand-accent hover:text-brand-accent active:scale-[0.98] sm:w-auto"
+              >
+                <BookOpen className="h-4 w-4 text-brand-accent" />
+                <span>{secondaryCtaText}</span>
+              </Link>
+            </motion.div>
+          </div>
+
           <motion.div
             variants={heroVisualizerVariants}
-            className="w-full flex flex-col items-center"
+            className="w-full min-w-0 lg:col-span-6"
           >
             <CycleVisualizer members={members} stats={stats} />
-          </motion.div>
-
-          <motion.h1
-            variants={heroTitleVariants}
-            className="text-4xl sm:text-6xl font-extrabold text-foreground leading-tight tracking-tight relative z-10"
-          >
-            {title}
-          </motion.h1>
-
-          <motion.p
-            variants={heroSubtitleVariants}
-            className="max-w-2xl text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal relative z-10"
-          >
-            {subtitle}
-          </motion.p>
-
-          <motion.div
-            variants={heroCtaVariants}
-            className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto mt-2 relative z-10"
-          >
-            <div className="w-full sm:w-auto [&>div]:w-full [&>div>a]:w-full">
-              <GetStartedButton
-                size="md"
-                text={primaryCtaText}
-                icon={<Coins className="w-4 h-4" />}
-              />
-            </div>
-            <Link
-              href="/how-it-works"
-              className="flex h-11 px-6 items-center justify-center gap-2 rounded-2xl border border-neutral-border bg-background text-xs sm:text-sm font-bold text-neutral-subtext hover:bg-neutral-table-stripe hover:text-foreground cursor-pointer transition-all duration-150 active:scale-95 w-full sm:w-auto"
-            >
-              <BookOpen className="w-4 h-4 text-brand-accent" />
-              <span>{secondaryCtaText}</span>
-            </Link>
           </motion.div>
         </motion.div>
       </div>

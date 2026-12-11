@@ -6,17 +6,17 @@ const signupHighlights: FeatureHighlight[] = [
   {
     icon: <Users className="h-4 w-4" />,
     title: "Build Trust",
-    description: "Share contributions and coordinate payouts with full visibility.",
+    description: "Coordinate contributions and payouts with full visibility.",
   },
   {
     icon: <TrendingUp className="h-4 w-4" />,
     title: "Reach Goals Faster",
-    description: "Leverage group saving power to hit milestones efficiently.",
+    description: "Hit shared savings milestones on a clear turn schedule.",
   },
   {
     icon: <ShieldCheck className="h-4 w-4" />,
-    title: "Simplify Finance",
-    description: "Eliminate manual spreadsheets with automated group logs.",
+    title: "Zero Spreadsheet Errors",
+    description: "Replace manual notebooks with an automatic group log.",
   },
 ];
 
@@ -24,7 +24,7 @@ export default function SignupInfoPanel() {
   return (
     <AuthInfoPanel
       title="Start your savings cycle today."
-      subtitle="Create an account to join or build a transparent, secure, and collaborative Paluwagan group with people you trust."
+      subtitle="Join or start a transparent Paluwagan circle with people you trust."
       highlights={signupHighlights}
     />
   );

@@ -30,49 +30,42 @@ export default function UnstartedCyclePreparationGuide({
   );
 
   return (
-    <div className="w-full flex flex-col gap-5 p-6 rounded-3xl border border-brand-accent/20 bg-card/80 backdrop-blur-sm shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-border pb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-brand-accent/10 border border-brand-accent/30 flex items-center justify-center shrink-0">
-            <Rocket className="w-5 h-5 text-brand-accent" />
-          </div>
-          <div>
-            <h3 className="text-base font-extrabold text-foreground tracking-tight">
-              Getting Ready to Start
-            </h3>
-            <p className="text-xs text-neutral-subtext">
-              Simple steps to complete before starting your group cycle
-            </p>
-          </div>
-        </div>
+    <section className="flex w-full flex-col gap-5 rounded-sm border border-neutral-border bg-card p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-3 border-b border-neutral-border/80 pb-4 sm:flex-row sm:items-center">
+        <h2 className="siklo-display flex items-center gap-2 text-base text-foreground sm:text-lg">
+          <Rocket className="h-4 w-4 text-brand-accent" />
+          <span>Getting Ready to Start</span>
+        </h2>
 
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto bg-neutral-subtext/5 border border-neutral-border text-foreground">
-          <Users className="w-3.5 h-3.5 text-brand-accent" />
+        <div className="inline-flex items-center gap-1.5 self-start rounded-sm bg-surface-sunken px-3 py-1 text-xs font-semibold text-foreground siklo-tabular sm:self-auto">
+          <Users className="h-3.5 w-3.5 text-neutral-subtext" />
           <span>
-            {membershipsCount} / {maxMembers} Members Joined
+            {membershipsCount} / {maxMembers} Joined
           </span>
         </div>
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-foreground">
+          <span className="font-semibold text-foreground">
             Group Member Progress
           </span>
-          <span className="font-semibold text-neutral-subtext">
+          <span className="font-bold text-brand-accent siklo-tabular">
             {progressPercent}% Complete
           </span>
         </div>
         <progress
-          className="siklo-progress h-2.5 block border border-neutral-border/50"
+          className="siklo-progress block h-2"
           value={progressPercent}
           max={100}
           aria-label={`${membershipsCount} of ${maxMembers} member slots filled`}
         />
         {!isReadyToStart && (
-          <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-warning">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-            Need at least {minRequiredMembers} members to start. ({minRequiredMembers - membershipsCount} more needed)
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-warning">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              Need at least {minRequiredMembers} members to start ({minRequiredMembers - membershipsCount} more needed)
+            </span>
           </p>
         )}
       </div>
@@ -83,8 +76,8 @@ export default function UnstartedCyclePreparationGuide({
           title="Required Members"
           description={
             membershipsCount >= minRequiredMembers
-              ? `Ready! ${membershipsCount} members have joined.`
-              : `Invite members until at least ${minRequiredMembers} members join your group.`
+              ? `Ready: ${membershipsCount} members joined.`
+              : `Invite at least ${minRequiredMembers} members.`
           }
           icon={
             <CheckCircle2
@@ -102,26 +95,26 @@ export default function UnstartedCyclePreparationGuide({
           title="Turn Slot Selection"
           description={
             payoutSequence === "MANUAL"
-              ? "Members can choose their turn position in the Turn Queue below."
-              : "Turn order will be assigned automatically when starting."
+              ? "Members pick turn positions in the queue."
+              : "Turn order assigns automatically at start."
           }
           icon={<Calendar className="w-4 h-4 text-brand-accent shrink-0" />}
         />
 
         <PreparationGuideStepItem
           stepNumber={3}
-          title="Payout Details Setup"
-          description="Set up your payment receiving account (GCash, Maya, or Bank) so others can pay you when it is your turn."
+          title="Payout Details"
+          description="Add GCash, Maya, or Bank in Settings to receive payouts."
           icon={<Wallet className="h-4 w-4 shrink-0 text-winner-payout" />}
         />
 
         <PreparationGuideStepItem
           stepNumber={4}
-          title="Starting the Group"
+          title="Start Cycle"
           description={
             isOrganizer
-              ? "When ready, click 'Start Group Cycle' in the settings card."
-              : "The organizer will start the group cycle once all members are ready."
+              ? "Click Start Cycle in Group Details once full."
+              : "Organizer starts the cycle once slots are filled."
           }
           icon={<ShieldAlert className="h-4 w-4 shrink-0 text-warning" />}
         />
@@ -134,6 +127,6 @@ export default function UnstartedCyclePreparationGuide({
           onCopyInviteCode={onCopyInviteCode}
         />
       )}
-    </div>
+    </section>
   );
 }

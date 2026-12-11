@@ -1,4 +1,7 @@
+"use client";
+
 import { HelpCircle, Send, Headphones } from "lucide-react";
+import { MotionTabIndicator } from "@/shared/motion";
 import { SupportSection } from "../types/support.types";
 
 interface SupportSectionPillsProps {
@@ -17,7 +20,7 @@ export default function SupportSectionPills({
   ];
 
   return (
-    <div className="flex items-center gap-2 p-1 bg-neutral-table-stripe rounded-2xl border border-neutral-border/60 flex-wrap">
+    <div className="flex items-center gap-1 p-1 bg-surface-sunken rounded-sm border border-neutral-border/80 flex-wrap">
       {sections.map(({ id, label, icon: Icon }) => {
         const isActive = activeSection === id;
         return (
@@ -25,14 +28,20 @@ export default function SupportSectionPills({
             key={id}
             type="button"
             onClick={() => onSelectSection(id)}
-            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer select-none ${
+            className={`relative flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-sm transition-colors cursor-pointer select-none ${
               isActive
-                ? "bg-brand-accent text-brand-accent-foreground shadow-xs"
-                : "text-neutral-subtext hover:text-foreground hover:bg-neutral-border/30"
+                ? "text-foreground"
+                : "text-neutral-subtext hover:text-foreground"
             }`}
           >
-            <Icon className="w-3.5 h-3.5 shrink-0" />
-            <span>{label}</span>
+            {isActive && (
+              <MotionTabIndicator
+                layoutId="support-section-pill"
+                className="pointer-events-none absolute inset-0 rounded-sm bg-card"
+              />
+            )}
+            <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
+            <span className="relative z-10">{label}</span>
           </button>
         );
       })}

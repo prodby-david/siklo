@@ -1,101 +1,92 @@
 "use client";
 
 import { motion, type Variants } from "framer-motion";
-import {
-  Notebook,
-  BellRing,
-  Lock,
-  Zap,
-  CheckCircle,
-  FileCheck2,
-} from "lucide-react";
+import { Notebook, BellRing, Lock } from "lucide-react";
+import { SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
 
 export const SmartLedgerGuarantee = () => {
-  const cardVariants: Variants = {
-    hidden: { opacity: 0, y: 25 },
+  const columnVariants: Variants = {
+    hidden: { opacity: 0, y: 10 },
     visible: (custom: number) => ({
       opacity: 1,
       y: 0,
       transition: {
-        duration: 0.5,
-        delay: custom * 0.12,
-        ease: "easeOut",
+        duration: 0.36,
+        delay: custom * 0.055,
+        ease: SIKLO_EASE,
       },
     }),
   };
 
   return (
-    <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+    <div className="grid w-full grid-cols-1 divide-y divide-neutral-border border-y border-neutral-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
       <motion.div
         custom={0}
         initial="hidden"
         whileInView="visible"
-        viewport={{ once: true, margin: "-30px" }}
-        variants={cardVariants}
-        className="rounded-3xl border border-brand-accent/25 bg-card/80 backdrop-blur-xl relative z-10 p-5 sm:p-6 flex flex-col gap-3.5 sm:gap-4 transition-all duration-300 hover:border-brand-accent/50 h-full"
+        viewport={SIKLO_VIEWPORT}
+        variants={columnVariants}
+        className="flex flex-col gap-3.5 py-8 lg:py-10 lg:pr-8"
       >
-        <div className="flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-brand-accent/10 text-brand-accent border border-brand-accent/30">
-          <Notebook className="w-5 h-5 sm:w-6 sm:h-6" />
-        </div>
-        <div>
-          <h4 className="text-sm sm:text-base font-extrabold text-foreground mb-1">
+        <Notebook className="h-5 w-5 text-brand-accent" />
+        <div className="space-y-2">
+          <h4 className="text-lg font-bold tracking-tight text-foreground">
             Digital Paluwagan Notebook
           </h4>
-          <p className="text-xs text-neutral-subtext leading-relaxed">
-            Ditch lost notebooks and messy spreadsheets. Keep member turns, payouts, and balances cleanly organized in one simple place.
+          <p className="text-sm leading-relaxed text-neutral-subtext">
+            Ditch lost notebooks and messy spreadsheets. Keep member turns,
+            payouts, and balances cleanly organized in one simple place.
           </p>
         </div>
-        <div className="mt-auto pt-3 border-t border-neutral-border/50 flex items-center gap-1.5 text-xs font-bold text-brand-accent">
-          <CheckCircle className="w-4 h-4" /> Always In Sync
-        </div>
+        <span className="mt-auto pt-2 text-xs font-semibold text-brand-accent">
+          Always In Sync
+        </span>
       </motion.div>
 
       <motion.div
         custom={1}
         initial="hidden"
         whileInView="visible"
-        viewport={{ once: true, margin: "-30px" }}
-        variants={cardVariants}
-        className="rounded-3xl border border-brand-accent/25 bg-card/80 backdrop-blur-xl relative z-10 p-5 sm:p-6 flex flex-col gap-3.5 sm:gap-4 transition-all duration-300 hover:border-brand-accent/50 h-full"
+        viewport={SIKLO_VIEWPORT}
+        variants={columnVariants}
+        className="flex flex-col gap-3.5 py-8 lg:px-8 lg:py-10"
       >
-        <div className="flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-brand-accent/10 text-brand-accent border border-brand-accent/30">
-          <BellRing className="w-5 h-5 sm:w-6 sm:h-6" />
-        </div>
-        <div>
-          <h4 className="text-sm sm:text-base font-extrabold text-foreground mb-1">
+        <BellRing className="h-5 w-5 text-brand-accent" />
+        <div className="space-y-2">
+          <h4 className="text-lg font-bold tracking-tight text-foreground">
             Automated Reminders
           </h4>
-          <p className="text-xs text-neutral-subtext leading-relaxed">
-            Send friendly automated notifications to group members before payment due dates, keeping payments 99.4% on-time.
+          <p className="text-sm leading-relaxed text-neutral-subtext">
+            Send friendly automated notifications to group members before
+            payment due dates, keeping payments 99.4% on-time.
           </p>
         </div>
-        <div className="mt-auto pt-3 border-t border-neutral-border/50 flex items-center gap-1.5 text-xs font-bold text-brand-accent">
-          <Zap className="w-4 h-4" /> Zero Awkward Reminders
-        </div>
+        <span className="mt-auto pt-2 text-xs font-semibold text-brand-accent">
+          Zero Awkward Reminders
+        </span>
       </motion.div>
 
       <motion.div
         custom={2}
         initial="hidden"
         whileInView="visible"
-        viewport={{ once: true, margin: "-30px" }}
-        variants={cardVariants}
-        className="relative z-10 flex h-full flex-col gap-3.5 rounded-3xl border border-brand-accent/25 bg-card/80 p-5 backdrop-blur-xl transition-all duration-300 hover:border-brand-accent/50 sm:col-span-2 sm:gap-4 sm:p-6 lg:col-span-1"
+        viewport={SIKLO_VIEWPORT}
+        variants={columnVariants}
+        className="flex flex-col gap-3.5 py-8 lg:py-10 lg:pl-8"
       >
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-brand-accent/30 bg-brand-accent/10 text-brand-accent sm:h-12 sm:w-12">
-          <Lock className="w-5 h-5 sm:w-6 sm:h-6" />
-        </div>
-        <div>
-          <h4 className="text-sm sm:text-base font-extrabold text-foreground mb-1">
-            Transparent & Tamper-Proof
+        <Lock className="h-5 w-5 text-brand-accent" />
+        <div className="space-y-2">
+          <h4 className="text-lg font-bold tracking-tight text-foreground">
+            Transparent &amp; Tamper-Proof
           </h4>
-          <p className="text-xs text-neutral-subtext leading-relaxed">
-            Every payment record and payout collection is locked with group verification so everyone enjoys total peace of mind.
+          <p className="text-sm leading-relaxed text-neutral-subtext">
+            Every payment record and payout collection is locked with group
+            verification so everyone enjoys total peace of mind.
           </p>
         </div>
-        <div className="mt-auto flex items-center gap-1.5 border-t border-neutral-border/50 pt-3 text-xs font-bold text-brand-accent">
-          <FileCheck2 className="w-4 h-4" /> 100% Honest Records
-        </div>
+        <span className="mt-auto pt-2 text-xs font-semibold text-brand-accent">
+          100% Honest Records
+        </span>
       </motion.div>
     </div>
   );

@@ -43,9 +43,13 @@ export function calculateCycleDetails(
   cycleDuration: number | string,
   billingCycle: string,
 ) {
-  const contribution = Number(contributionAmount || 0);
-  const members = Number(maxMembers || 0);
-  const duration = Number(cycleDuration || 0);
+  const parsedContrib = Number(contributionAmount);
+  const parsedMembers = Number(maxMembers);
+  const parsedDuration = Number(cycleDuration);
+
+  const contribution = Number.isFinite(parsedContrib) ? parsedContrib : 0;
+  const members = Number.isFinite(parsedMembers) ? parsedMembers : 0;
+  const duration = Number.isFinite(parsedDuration) ? parsedDuration : 0;
 
   const totalPayout = contribution * members;
   const totalRounds = members * duration;
@@ -54,9 +58,9 @@ export function calculateCycleDetails(
   const totalDays = 7 + totalRounds * daysPerCycle;
 
   return {
-    totalPayout,
-    totalRounds,
-    totalDays,
+    totalPayout: Number.isFinite(totalPayout) ? totalPayout : 0,
+    totalRounds: Number.isFinite(totalRounds) ? totalRounds : 0,
+    totalDays: Number.isFinite(totalDays) ? totalDays : 7,
   };
 }
 

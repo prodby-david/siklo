@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import formatDate from "@/shared/utils/formatDate";
-import { PhilippinePeso, LogIn, Users, Crown, UserCheck } from "lucide-react";
+import { LogIn, Crown, UserCheck, CheckCircle2, Activity, Clock } from "lucide-react";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
 import { GroupCardItemProps } from "@/features/groups/types/group.types";
 
@@ -17,96 +17,102 @@ export default function GroupCardItem({ group }: GroupCardItemProps) {
   );
   const isDateNull = group.startDate
     ? formatDate(group.startDate)
-    : "Not yet started.";
+    : "Not started";
 
   const isCycleDone = group.isCycleDone ?? false;
+  const contributionNum = Number(group.contributionAmount || 0);
+  const totalPool = contributionNum * group.maxMembers;
 
   return (
     <div
       key={group.id}
-      className="flex flex-col justify-between gap-4 border border-neutral-border rounded-2xl p-5 bg-card shadow-sm hover:border-brand-accent/30 hover:shadow-md transition-all duration-300 group hover:-translate-y-1"
+      className="group flex min-w-0 flex-col justify-between gap-4 rounded-sm border border-neutral-border bg-card p-5 transition-colors duration-150 hover:border-neutral-border-strong"
     >
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest flex items-center gap-1 ${
-                isOrganizer
-                  ? "border border-warning/30 bg-warning-bg text-warning"
-                  : "bg-brand-accent/15 text-brand-accent border border-brand-accent/30"
-              }`}
-            >
-              {isOrganizer ? (
-                <>
-                  <Crown className="w-2.5 h-2.5" /> Organizer
-                </>
-              ) : (
-                <>
-                  <UserCheck className="w-2.5 h-2.5" /> Member
-                </>
-              )}
-            </span>
-            <span className="rounded-full bg-winner-payout-bg px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-winner-payout">
-              {group.billingCycle} Cycle
-            </span>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex min-w-0 items-center gap-2">
             {isCycleDone ? (
-              <span className="rounded-full bg-winner-payout-bg px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-winner-payout">
+              <span className="inline-flex items-center gap-1 font-semibold text-success">
+                <CheckCircle2 className="h-3.5 w-3.5" />
                 Completed
               </span>
             ) : group.startDate ? (
-              <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-success">
+              <span className="inline-flex items-center gap-1 font-semibold text-brand-accent">
+                <Activity className="h-3.5 w-3.5" />
                 Active
               </span>
             ) : (
-              <span className="rounded-full bg-warning-bg px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-warning">
+              <span className="inline-flex items-center gap-1 font-semibold text-warning">
+                <Clock className="h-3.5 w-3.5" />
                 Pending
               </span>
             )}
+            <span className="h-3 w-px bg-neutral-border" aria-hidden="true" />
+            <span className="font-medium text-neutral-subtext">
+              {group.billingCycle}
+            </span>
           </div>
+
+          <span
+            className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+              isOrganizer ? "text-brand-gold" : "text-neutral-subtext"
+            }`}
+          >
+            {isOrganizer ? (
+              <>
+                <Crown className="h-3.5 w-3.5" /> Organizer
+              </>
+            ) : (
+              <>
+                <UserCheck className="h-3.5 w-3.5" /> Member
+              </>
+            )}
+          </span>
         </div>
 
         <div className="space-y-1">
-          <p className="font-bold text-sm sm:text-base text-foreground group-hover:text-brand-accent transition-colors duration-200">
+          <h2 className="line-clamp-1 text-base font-bold tracking-tight text-foreground sm:text-lg">
             {group.name}
-          </p>
+          </h2>
           {group.description && (
-            <p className="text-xs text-neutral-subtext line-clamp-1">
+            <p className="line-clamp-1 text-xs text-neutral-subtext">
               {group.description}
             </p>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4 pt-1 border-t border-neutral-border/50">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-              Contribution
-            </span>
-            <p className="flex items-center gap-0.5 font-bold text-sm text-foreground mt-0.5">
-              <PhilippinePeso className="w-3.5 h-3.5 text-brand-accent" />
-              {Number(group.contributionAmount).toLocaleString()}
-            </p>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-              Start Date
-            </span>
-            <p className="font-bold text-sm text-foreground mt-0.5">
-              {isDateNull}
-            </p>
+        <div className="rounded-sm bg-surface-sunken/70 px-3.5 py-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="min-w-0">
+              <span className="block text-[11px] font-medium text-neutral-subtext">
+                Contribution
+              </span>
+              <p className="siklo-metric mt-1 truncate text-xl text-foreground">
+                <span className="siklo-currency text-brand-accent">₱</span>
+                {contributionNum.toLocaleString()}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <span className="block text-[11px] font-medium text-neutral-subtext">
+                Payout Pool
+              </span>
+              <p className="mt-1 text-sm font-bold leading-none text-foreground siklo-tabular">
+                <span className="siklo-currency text-neutral-subtext">₱</span>
+                {totalPool.toLocaleString()}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="space-y-1 pt-1">
-          <div className="flex items-center justify-between text-[10px]">
-            <span className="font-semibold text-neutral-subtext uppercase tracking-wider flex items-center gap-1">
-              <Users className="w-3 h-3 text-neutral-subtext" /> Joined Members
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-neutral-subtext siklo-tabular">
+              {membershipsCount} / {group.maxMembers} members
             </span>
-            <span className="font-bold text-foreground">
-              {membershipsCount} / {group.maxMembers}
-            </span>
+            <span className="font-medium text-foreground">{isDateNull}</span>
           </div>
           <progress
-            className="siklo-progress h-1.5 block"
+            className="siklo-progress block h-1.5"
             value={percentFilled}
             max={100}
             aria-label={`${membershipsCount} of ${group.maxMembers} members joined`}
@@ -116,10 +122,10 @@ export default function GroupCardItem({ group }: GroupCardItemProps) {
 
       <Link
         href={`/group/${group.id}`}
-        className="mt-2 flex h-10 items-center justify-center gap-2 text-xs font-bold text-brand-accent-foreground bg-brand-accent hover:bg-brand-accent-hover px-4 rounded-2xl transition-all duration-200 active:scale-95 text-center cursor-pointer shadow-sm"
+        className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-sm border border-neutral-border bg-surface-sunken/50 px-4 text-center text-xs font-semibold text-foreground transition-colors duration-150 hover:border-brand-accent hover:bg-brand-accent hover:text-brand-accent-foreground"
       >
-        <LogIn className="w-4 h-4" />
-        <span>Open Group</span>
+        <LogIn className="h-4 w-4" />
+        <span>{isCycleDone ? "Review Ledger" : "Open Group"}</span>
       </Link>
     </div>
   );

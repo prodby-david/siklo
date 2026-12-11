@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import {
-  AlertCircle,
   CheckCircle2,
   Clock,
   HandCoins,
@@ -21,6 +20,7 @@ export default function TurnActionPanel({
   selectedMemberName,
   selectedMembership,
   currentRound,
+  selectedRound,
   group,
   currentCycle,
   currentUserId,
@@ -37,7 +37,6 @@ export default function TurnActionPanel({
   isSelectedPaid,
   isSelectedPending,
   isSelectedRejected,
-  isOrganizerSelfAttested,
   hasCurrentMemberPaidOrganizerFee,
   isRoundAllContributionsPaid,
   isSelectingSlot,
@@ -51,89 +50,92 @@ export default function TurnActionPanel({
   const [isConfirmReceiptModalOpen, setIsConfirmReceiptModalOpen] =
     useState(false);
 
+  const payoutRound = selectedRound ?? currentRound;
   const isOrganizerRecipient =
     selectedMembership?.userId === group.organizerId;
   const isCurrentUserRecipient = Boolean(
-    currentUserId && currentRound?.recipientId === currentUserId,
+    currentUserId && payoutRound?.recipientId === currentUserId,
   );
 
   if (isCycleDone) {
     return (
-      <TurnActionWaitingState
-        icon={<Lock className="h-3.5 w-3.5" />}
-        message="Cycle Completed"
-      />
+      <div className="border-t border-neutral-border/70 pt-4">
+        <TurnActionWaitingState
+          icon={<Lock className="h-3.5 w-3.5" />}
+          message="Cycle Completed"
+        />
+      </div>
     );
   }
 
   if (!hasStarted) {
     if (group.payoutSequence !== "FREECHOOSING") {
       return (
-        <TurnActionWaitingState
-          icon={<Clock className="h-3.5 w-3.5" />}
-          message="Cycle Not Started • Waiting for Organizer"
-        />
+        <div className="border-t border-neutral-border/70 pt-4">
+          <TurnActionWaitingState
+            icon={<Clock className="h-3.5 w-3.5" />}
+            message="Awaiting organizer to start cycle"
+          />
+        </div>
       );
     }
 
     if (isUserSlotOwner) {
       return (
-        <div className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-success/25 bg-success-bg py-3 text-xs font-bold text-success">
-          <ShieldCheck className="h-4 w-4" />
-          <span>Your Chosen Slot</span>
+        <div className="border-t border-neutral-border/70 pt-4">
+          <div className="flex w-full items-center justify-center gap-2 rounded-sm border border-success/25 bg-success-bg/75 py-3 text-xs font-bold text-success">
+            <ShieldCheck className="h-4 w-4" />
+            <span>Your Chosen Slot</span>
+          </div>
         </div>
       );
     }
 
     if (!selectedMembership) {
       return (
-        <button
-          onClick={() => onSelectSlot?.(selectedTurn)}
-          disabled={isSelectingSlot}
-          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-brand-accent py-3 text-xs font-bold text-brand-accent-foreground shadow-sm transition-colors hover:bg-brand-accent-hover active:scale-95 disabled:opacity-50"
-        >
-          <HandCoins className="h-4 w-4" />
-          <span>
-            {isSelectingSlot ? "Selecting..." : `Select Slot #${selectedTurn}`}
-          </span>
-        </button>
+        <div className="border-t border-neutral-border/70 pt-4">
+          <button
+            type="button"
+            onClick={() => onSelectSlot?.(selectedTurn)}
+            disabled={isSelectingSlot}
+            className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-sm bg-brand-accent text-sm font-bold text-brand-accent-foreground transition-colors hover:bg-brand-accent-hover active:scale-98 disabled:opacity-50"
+          >
+            <HandCoins className="h-4 w-4" />
+            <span>
+              {isSelectingSlot ? "Selecting..." : `Select Slot #${selectedTurn}`}
+            </span>
+          </button>
+        </div>
       );
     }
 
     return (
-      <TurnActionWaitingState
-        icon={<Lock className="h-3.5 w-3.5" />}
-        message={`Claimed by ${selectedMembership.user?.name || "Member"}`}
-      />
-    );
-  }
-
-  if (isSelectedTurnReceived) {
-    return (
-      <div className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-success/25 bg-success-bg py-3 text-xs font-bold text-success">
-        <CheckCircle2 className="h-4 w-4" />
-        <span>
-          {isOrganizerRecipient
-            ? `Organizer Payout Self-Confirmed for Turn #${selectedTurn}`
-            : `Payout Received & Confirmed for Turn #${selectedTurn}`}
-        </span>
+      <div className="border-t border-neutral-border/70 pt-4">
+        <TurnActionWaitingState
+          icon={<Lock className="h-3.5 w-3.5" />}
+          message={`Claimed by ${selectedMembership.user?.name || "Member"}`}
+        />
       </div>
     );
   }
 
-  if (isSelectedTurnDisbursed && isCurrentTurn) {
+  if (isSelectedTurnReceived) {
+    return null;
+  }
+
+  if (isSelectedTurnDisbursed) {
     if (
       isCurrentUserRecipient &&
-      currentRound &&
+      payoutRound &&
       onConfirmPayoutReceipt
     ) {
       return (
-        <>
+        <div className="border-t border-neutral-border/70 pt-4">
           <button
             type="button"
             onClick={() => setIsConfirmReceiptModalOpen(true)}
             disabled={isConfirmingPayoutReceipt}
-            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-success py-3 text-xs font-bold text-brand-accent-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-sm bg-success text-sm font-extrabold text-brand-accent-foreground transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-50"
           >
             <CheckCircle2 className="h-4 w-4" />
             <span>
@@ -146,9 +148,9 @@ export default function TurnActionPanel({
           <ConfirmPayoutReceiptModal
             isOpen={isConfirmReceiptModalOpen}
             onClose={() => setIsConfirmReceiptModalOpen(false)}
-            groupId={group.id || currentRound.groupId}
-            roundId={currentRound.id}
-            cycleNumber={currentRound.cycleNumber}
+            groupId={group.id || payoutRound.groupId}
+            roundId={payoutRound.id}
+            cycleNumber={payoutRound.cycleNumber}
             turnNumber={selectedTurn}
             poolTotal={poolTotal}
             isOrganizerRecipient={isOrganizerRecipient}
@@ -157,80 +159,50 @@ export default function TurnActionPanel({
               await onConfirmPayoutReceipt({ notes });
             }}
           />
-        </>
+        </div>
       );
     }
 
-    return (
-      <TurnActionWaitingState
-        icon={<Hourglass className="h-3.5 w-3.5" />}
-        message={
-          isOrganizerRecipient
-            ? "Payout Disbursed • Awaiting Organizer Self-Confirmation"
-            : `Payout Disbursed • Awaiting ${selectedMemberName} to Confirm Receipt`
-        }
-      />
-    );
+    return null;
   }
 
-  if (isRoundAllContributionsPaid && isCurrentTurn) {
+  if (
+    isRoundAllContributionsPaid &&
+    !isSelectedTurnReceived &&
+    !isSelectedTurnDisbursed
+  ) {
     if (!isOrganizer) {
       return (
-        <div className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-brand-accent/20 bg-brand-accent/10 px-2 py-3 text-center text-xs font-bold text-brand-accent">
-          <Hourglass className="h-4 w-4 shrink-0" />
-          <span>
-            All Contributions Collected • Waiting for Organizer to Release Payout
-          </span>
+        <div className="border-t border-neutral-border/70 pt-4">
+          <div className="flex w-full items-center justify-center gap-2 rounded-sm border border-brand-accent/20 bg-brand-accent-soft/75 px-3 py-3 text-center text-xs font-semibold text-brand-accent">
+            <Hourglass className="h-4 w-4 shrink-0" />
+            <span>
+              All contributions collected. Awaiting payout release.
+            </span>
+          </div>
         </div>
       );
     }
 
     return (
-      <DisbursePayoutAction
-        group={group}
-        currentRound={currentRound}
-        currentCycle={currentCycle}
-        selectedMemberName={selectedMemberName}
-        selectedMembership={selectedMembership}
-        selectedTurn={selectedTurn}
-        poolTotal={poolTotal}
-        isDisbursingPayout={isDisbursingPayout}
-        onDisbursePayout={onDisbursePayout}
-      />
-    );
-  }
-
-  if (!isCurrentTurn) {
-    return (
-      <TurnActionWaitingState
-        icon={<Clock className="h-3.5 w-3.5" />}
-        message={`Turn #${selectedTurn} Details`}
-      />
-    );
-  }
-
-  if (isSelectedPaid) {
-    return (
-      <div className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-success/25 bg-success-bg py-3 text-xs font-bold text-success">
-        <ShieldCheck className="h-4 w-4" />
-        <span>
-          {isOrganizerSelfAttested
-            ? `Organizer Contribution is Self-Declared (Turn #${selectedTurn})`
-            : isUserSlotOwner
-              ? `Your Contribution is Verified (Turn #${selectedTurn})`
-              : `${selectedMemberName}'s Contribution is Verified (Turn #${selectedTurn})`}
-        </span>
+      <div className="border-t border-neutral-border/70 pt-4">
+        <DisbursePayoutAction
+          group={group}
+          currentRound={payoutRound}
+          currentCycle={currentCycle}
+          selectedMemberName={selectedMemberName}
+          selectedMembership={selectedMembership}
+          selectedTurn={selectedTurn}
+          poolTotal={poolTotal}
+          isDisbursingPayout={isDisbursingPayout}
+          onDisbursePayout={onDisbursePayout}
+        />
       </div>
     );
   }
 
-  if (isSelectedPending) {
-    return (
-      <div className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-warning/25 bg-warning-bg py-3 text-xs font-bold text-warning">
-        <Clock className="h-4 w-4" />
-        <span>Payment Pending Organizer Approval</span>
-      </div>
-    );
+  if (!isCurrentTurn || isSelectedPaid || isSelectedPending) {
+    return null;
   }
 
   const canSubmitContribution =
@@ -239,36 +211,35 @@ export default function TurnActionPanel({
 
   if (canSubmitContribution) {
     return (
-      <SubmitContributionAction
-        currentRound={currentRound}
-        group={group}
-        contributionAmount={contributionAmount}
-        currentUserId={currentUserId}
-        calculatedPayoutDate={calculatedPayoutDate}
-        isSelectedRejected={isSelectedRejected}
-        hasCurrentMemberPaidOrganizerFee={hasCurrentMemberPaidOrganizerFee}
-        accruedPenalty={accruedPenalty}
-      />
-    );
-  }
-
-  if (isSelectedRejected) {
-    return (
-      <div className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-danger-border bg-danger-bg py-3 text-xs font-bold text-danger">
-        <AlertCircle className="h-4 w-4" />
-        <span>Payment Rejected • Awaiting Member Re-submission</span>
+      <div className="border-t border-neutral-border/70 pt-4">
+        <SubmitContributionAction
+          currentRound={currentRound}
+          group={group}
+          contributionAmount={contributionAmount}
+          currentUserId={currentUserId}
+          calculatedPayoutDate={calculatedPayoutDate}
+          isSelectedRejected={isSelectedRejected}
+          hasCurrentMemberPaidOrganizerFee={hasCurrentMemberPaidOrganizerFee}
+          accruedPenalty={accruedPenalty}
+        />
       </div>
     );
   }
 
+  if (isSelectedRejected) {
+    return null;
+  }
+
   return (
-    <TurnActionWaitingState
-      icon={<Clock className="h-3.5 w-3.5" />}
-      message={
-        isOrganizer
-          ? "Collecting Contributions • Payout unlocks once all members contribute"
-          : "Awaiting Member Contribution"
-      }
-    />
+    <div className="border-t border-neutral-border/70 pt-4">
+      <TurnActionWaitingState
+        icon={<Clock className="h-3.5 w-3.5" />}
+        message={
+          isOrganizer
+            ? "Payout unlocks once all members contribute"
+            : "Awaiting member contribution"
+        }
+      />
+    </div>
   );
 }

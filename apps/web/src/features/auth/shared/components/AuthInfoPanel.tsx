@@ -1,6 +1,10 @@
+import { OpticalSurface } from "@/shared/components/overdrive";
 import type { AuthInfoPanelProps } from "../types/auth-info.types";
 
-export type { FeatureHighlight, AuthInfoPanelProps } from "../types/auth-info.types";
+export type {
+  FeatureHighlight,
+  AuthInfoPanelProps,
+} from "../types/auth-info.types";
 
 export default function AuthInfoPanel({
   title,
@@ -8,39 +12,41 @@ export default function AuthInfoPanel({
   highlights,
 }: AuthInfoPanelProps) {
   return (
-    <div className="hidden md:flex md:w-5/12 bg-gradient-to-br from-brand-accent/10 via-brand-accent/5 to-transparent border-r border-brand-accent/15 p-8 flex-col justify-between relative overflow-hidden">
-      <div className="flex flex-col gap-6 relative z-10">
-
-        <div className="flex flex-col gap-2 mt-1">
-          <h2 className="text-2xl font-extrabold tracking-tight text-foreground leading-tight">
+    <aside className="hidden min-w-0 md:col-span-5 md:flex">
+      <OpticalSurface
+        tone="anchor"
+        borderHighlight={false}
+        spotlightSize={460}
+        className="flex flex-1 min-w-0 flex-col justify-center gap-8 border-r border-surface-inverse-border p-8 lg:p-11 siklo-surface-anchor"
+      >
+        <div className="flex flex-col gap-3">
+          <h2 className="text-2xl lg:text-[2rem] siklo-display text-surface-inverse-foreground">
             {title}
           </h2>
-          <p className="text-xs text-neutral-subtext leading-relaxed">
+          <p className="text-sm leading-[1.65] tracking-[0.005em] text-surface-inverse-muted max-w-[38ch] text-pretty">
             {subtitle}
           </p>
         </div>
 
-        <div className="flex flex-col gap-3">
+        <ul className="divide-y divide-surface-inverse-border/70">
           {highlights.map((item, index) => (
-            <div
+            <li
               key={index}
-              className="flex gap-3 items-center p-3 rounded-2xl bg-card/60 border border-brand-accent/15 backdrop-blur-xs hover:border-brand-accent/30 transition-all duration-200"
+              className="flex gap-3.5 items-start py-4 first:pt-0 last:pb-0"
             >
-              <div className="h-9 w-9 rounded-2xl bg-brand-accent/15 flex items-center justify-center text-brand-accent shrink-0">
-                {item.icon}
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-foreground">
+              <span className="mt-0.5 text-teal-400 shrink-0">{item.icon}</span>
+              <div className="flex flex-col gap-0.5">
+                <h3 className="text-sm font-semibold tracking-[0.005em] text-surface-inverse-foreground">
                   {item.title}
-                </h4>
-                <p className="text-[11px] text-neutral-subtext leading-snug">
+                </h3>
+                <p className="text-[13px] leading-[1.55] tracking-[0.005em] text-surface-inverse-muted text-pretty">
                   {item.description}
                 </p>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
-      </div>
-    </div>
+        </ul>
+      </OpticalSurface>
+    </aside>
   );
 }

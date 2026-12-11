@@ -16,6 +16,7 @@ import type { PaymentRejectionReasonModalProps } from "../../types/payment.types
 import PaymentReceiptUploader from "../elements/PaymentReceiptUploader";
 import PaymentErrorAlert from "../elements/PaymentErrorAlert";
 import Loader from "@/shared/components/loader/Loader";
+import { toast } from "sonner";
 import useRejectPayment from "../../hooks/useRejectPayment";
 import useReceiptImageUpload from "../../hooks/useReceiptImageUpload";
 
@@ -75,15 +76,23 @@ export default function PaymentRejectionReasonModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
-        {isRejecting && <Loader />}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {isRejecting && <Loader text="Updating payment status..." />}
+        <form
+          onSubmit={handleSubmit(onSubmit, (formErrors) => {
+            const firstError = Object.values(formErrors)[0]?.message;
+            toast.error(
+              firstError ? String(firstError) : "Please provide a reason for rejecting the payment."
+            );
+          })}
+          className="space-y-4"
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-danger">
-              <XCircle className="w-5 h-5" />
+            <DialogTitle className="siklo-display flex items-center gap-2 text-lg text-danger">
+              <XCircle className="h-5 w-5" />
               <span>Reject Payment Proof</span>
             </DialogTitle>
             <DialogDescription>
-              <span className="text-xs text-neutral-subtext block">
+              <span className="block text-xs text-neutral-subtext">
                 Provide a reason for rejecting <strong className="text-foreground">{memberName}&apos;s</strong> payment.
               </span>
             </DialogDescription>
@@ -97,7 +106,7 @@ export default function PaymentRejectionReasonModal({
               rows={3}
               {...register("rejectionReason")}
               placeholder="e.g. Reference number does not match receipt screenshot or transaction statement."
-              className={`w-full text-xs p-2.5 rounded-xl border bg-background text-foreground focus:outline-none ${
+              className={`w-full text-xs p-2.5 rounded-sm border bg-background text-foreground focus:outline-none ${
                 errors.rejectionReason
                   ? "border-danger-border focus:border-danger"
                   : "border-neutral-border focus:border-danger"
@@ -120,18 +129,18 @@ export default function PaymentRejectionReasonModal({
 
           <PaymentErrorAlert message={errorMessage} />
 
-          <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2 border-t border-neutral-border/60">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border pt-3 sm:flex-row">
             <button
               type="button"
               onClick={onClose}
-              className="w-full sm:flex-1 text-xs py-2.5 rounded-2xl border border-neutral-border bg-background hover:bg-neutral-subtext/5 text-foreground font-semibold cursor-pointer transition-all active:scale-95"
+              className="h-11 w-full cursor-pointer rounded-sm border border-neutral-border bg-card text-xs font-bold text-foreground transition-colors hover:bg-surface-sunken sm:flex-1"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isRejecting}
-              className="w-full sm:flex-1 cursor-pointer rounded-2xl bg-danger py-2.5 text-xs font-bold text-brand-accent-foreground transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+              className="h-11 w-full cursor-pointer rounded-sm bg-danger text-xs font-extrabold text-brand-accent-foreground transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-50 sm:flex-1"
             >
               {isRejecting ? "Rejecting..." : "Confirm Rejection"}
             </button>

@@ -1,5 +1,5 @@
-import { MailOpen } from "lucide-react";
 import SendInviteButton from "@/shared/components/buttons/SendInviteButton";
+import { EmptyCycleMotif } from "@/shared/components/delight";
 import type { InvitesEmptyStateProps } from "../types/invite.types";
 
 export default function InvitesEmptyState({ type }: InvitesEmptyStateProps = {}) {
@@ -19,16 +19,14 @@ export default function InvitesEmptyState({ type }: InvitesEmptyStateProps = {})
       : "You don't have any sent or received invitations at the moment. Invites will appear here once you send or receive one.";
 
   return (
-    <div className="flex flex-col items-center justify-center p-12 sm:p-16 rounded-3xl border border-dashed border-neutral-border bg-card text-center gap-3">
-      <div className="w-12 h-12 rounded-2xl bg-brand-accent/10 flex items-center justify-center text-brand-accent border border-brand-accent/20">
-        <MailOpen className="w-6 h-6" />
-      </div>
+    <div className="flex flex-col items-center justify-center p-10 sm:p-14 rounded-sm border border-dashed border-neutral-border bg-card text-center gap-4">
+      <EmptyCycleMotif variant="invites" size="md" />
 
-      <div className="space-y-1">
-        <h3 className="text-base font-extrabold text-foreground">
+      <div className="space-y-1.5">
+        <h3 className="text-base sm:text-lg siklo-display text-foreground">
           {title}
         </h3>
-        <p className="text-xs text-neutral-subtext max-w-sm leading-relaxed">
+        <p className="text-[13px] sm:text-sm text-neutral-subtext max-w-[46ch] leading-relaxed text-pretty">
           {description}
         </p>
       </div>

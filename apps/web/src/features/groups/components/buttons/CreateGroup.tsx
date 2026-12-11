@@ -5,10 +5,10 @@ export default function CreateGroupButton() {
   return (
     <Link
       href="/group/create"
-      className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-accent hover:bg-brand-accent-hover px-4 py-2 text-xs font-semibold text-brand-accent-foreground shadow-sm transition-all duration-150 active:scale-95"
+      className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-sm bg-brand-accent px-4 text-xs font-bold text-brand-accent-foreground transition-colors duration-150 hover:bg-brand-accent-hover active:scale-98"
     >
-      <Plus size={14} />
-      Create Group
+      <Plus className="h-4 w-4 stroke-[2.5]" />
+      <span>Create Group</span>
     </Link>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { usePaymentSettings } from "../hooks/usePaymentSettings";
-import Loader from "@/shared/components/loader/Loader";
+import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
+import { Button } from "@/shared/components/ui/button";
 import PaymentAccountSection from "./PaymentAccountSection";
 import { PAYMENT_ACCOUNT_SECTIONS } from "../constants/settings.constants";
 import type { PaymentAccountId } from "../types/payment-settings.types";
@@ -39,18 +40,17 @@ export default function PaymentSettings() {
   };
 
   return (
-    <div className="space-y-6 max-w-xl">
-      {isSubmitting && <Loader />}
-      <div>
-        <h3 className="text-base font-bold text-foreground">
+    <div className="space-y-6 max-w-2xl">
+      <div className="border-b border-neutral-border pb-4">
+        <h3 className="text-base sm:text-lg siklo-display text-foreground">
           Payment & Payout Accounts
         </h3>
-        <p className="text-xs text-neutral-subtext">
+        <p className="text-xs sm:text-sm text-neutral-subtext mt-1">
           Save your default payment details for creating groups or receiving payouts.
         </p>
       </div>
 
-      <form onSubmit={handleFormSubmit} className="space-y-6">
+      <form onSubmit={handleFormSubmit} className="space-y-5">
         {PAYMENT_ACCOUNT_SECTIONS.map((account) => (
           <PaymentAccountSection
             key={account.id}
@@ -64,13 +64,18 @@ export default function PaymentSettings() {
         ))}
 
         <div className="pt-2 flex items-center gap-3">
-          <button
+          <Button
             type="submit"
+            variant="brand"
             disabled={isSubmitting}
-            className="cursor-pointer rounded-2xl bg-brand-accent px-6 py-2.5 text-xs font-semibold text-brand-accent-foreground shadow-sm transition-colors hover:bg-brand-accent-hover active:scale-[0.98] disabled:opacity-50"
+            className="px-6 text-xs sm:text-sm"
           >
-            {isSubmitting ? "Saving..." : "Save Payment Details"}
-          </button>
+            <ActionStateLabel
+              state={isSubmitting ? "loading" : "idle"}
+              idleLabel="Save Payment Details"
+              loadingLabel="Saving..."
+            />
+          </Button>
         </div>
       </form>
     </div>

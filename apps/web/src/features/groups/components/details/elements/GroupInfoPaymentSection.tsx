@@ -1,4 +1,4 @@
-import { CreditCard, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { PAYMENT_METHOD_ICONS } from "../../../constants/group.constants";
 import type { GroupInfoPaymentSectionProps } from "../../../types/group.types";
 
@@ -8,9 +8,9 @@ export default function GroupInfoPaymentSection({
 }: GroupInfoPaymentSectionProps) {
   return (
     <>
-      <div className="pt-2 border-t border-neutral-border/50 space-y-2">
-        <span className="text-neutral-subtext flex items-center gap-1.5 text-xs font-semibold">
-          <CreditCard className="w-3.5 h-3.5 text-brand-accent" /> Allowed Payment Methods
+      <div className="space-y-2 border-t border-neutral-border/60 pt-2.5">
+        <span className="block text-xs font-medium text-neutral-subtext">
+          Payment Channels
         </span>
         <div className="flex flex-wrap gap-1.5 pt-0.5">
           {allowedMethods.map((m) => {
@@ -19,9 +19,9 @@ export default function GroupInfoPaymentSection({
             return (
               <span
                 key={m}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-brand-accent/10 border border-brand-accent/20 text-brand-accent text-[11px] font-bold"
+                className="inline-flex items-center gap-1.5 rounded-sm bg-surface-sunken px-2.5 py-1 text-[11px] font-semibold text-foreground"
               >
-                <IconComp className="w-3 h-3" />
+                <IconComp className="h-3 w-3 text-neutral-subtext" />
                 <span>{info.label}</span>
               </span>
             );
@@ -30,11 +30,11 @@ export default function GroupInfoPaymentSection({
       </div>
 
       {paymentDetails && (
-        <div className="p-3 rounded-xl bg-neutral-subtext/5 border border-neutral-border/60 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-subtext block">
+        <div className="space-y-1 rounded-sm border border-neutral-border/80 bg-surface-sunken/60 p-3.5">
+          <span className="block text-[11px] font-semibold text-neutral-subtext">
             Organizer Payment Account Details
           </span>
-          <p className="text-xs font-mono font-medium text-foreground whitespace-pre-wrap leading-relaxed">
+          <p className="whitespace-pre-wrap font-mono text-xs font-medium leading-relaxed text-foreground">
             {paymentDetails}
           </p>
         </div>

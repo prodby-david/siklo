@@ -22,11 +22,12 @@ export default function DisbursePayoutAction({
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsDisburseModalOpen(true)}
         disabled={isDisbursingPayout}
-        className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-brand-accent py-3 text-xs font-bold text-brand-accent-foreground shadow-sm transition-colors hover:bg-brand-accent-hover active:scale-95 disabled:opacity-50"
+        className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-sm bg-brand-accent px-4 text-sm font-extrabold text-brand-accent-foreground shadow-accent siklo-tabular transition-colors hover:bg-brand-accent-hover active:scale-98 disabled:opacity-50"
       >
-        <HandCoins className="h-4 w-4" />
+        <HandCoins className="h-4 w-4 shrink-0" />
         <span>
           {isDisbursingPayout
             ? "Disbursing..."
@@ -47,11 +48,13 @@ export default function DisbursePayoutAction({
           recipientPaymentAccounts={selectedMembership?.user?.paymentAccounts}
           recipientPaymentMethod={selectedMembership?.preferredPaymentMethod}
           recipientAccountDetails={selectedMembership?.paymentAccountDetails}
+          allowedMethods={group.allowedPaymentMethods}
           turnNumber={selectedTurn}
           poolTotal={poolTotal}
           onDisburse={async (data: DisbursePayoutDTO) => {
             if (onDisbursePayout) {
               await onDisbursePayout({
+                paymentMethod: data.paymentMethod,
                 referenceNumber: data.referenceNumber || "",
                 proofUrl: data.proofUrl || "",
               });

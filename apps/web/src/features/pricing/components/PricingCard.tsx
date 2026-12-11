@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { Check, X, PhilippinePeso, Flame, Clock } from "lucide-react";
+import { Check, X, Flame } from "lucide-react";
+import { OdometerNumber, OpticalSurface } from "@/shared/components/overdrive";
 import { PricingPlan, BillingInterval } from "../types/pricing.types";
 
 interface PricingCardProps {
@@ -11,62 +11,109 @@ interface PricingCardProps {
   index?: number;
 }
 
-export default function PricingCard({ plan, interval, index = 0 }: PricingCardProps) {
+export default function PricingCard({
+  plan,
+  interval,
+}: PricingCardProps) {
   const price = interval === "YEARLY" ? plan.yearlyPrice : plan.monthlyPrice;
+  const isFeatured = Boolean(plan.isPopular);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.92 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.4, delay: index * 0.12, ease: "easeOut" }}
-      whileHover={{ scale: plan.isComingSoon ? 1 : 1.03, transition: { duration: 0.2 } }}
-      className={`relative flex flex-col justify-between p-5 sm:p-8 rounded-3xl transition-all duration-300 ${
-        plan.isPopular
-          ? "border-2 border-brand-accent bg-gradient-to-b from-brand-accent/15 via-card/80 to-card/90 backdrop-blur-xl relative z-10 scale-102 z-10"
-          : "border border-neutral-border bg-card/80 backdrop-blur-xl relative z-10 hover:border-brand-accent/30"
+    <OpticalSurface
+      tone={isFeatured ? "anchor" : "surface"}
+      disabled={!isFeatured}
+      spotlightSize={480}
+      className={`relative flex min-w-0 flex-col justify-between rounded-sm p-7 text-left transition-colors duration-150 sm:p-8 ${
+        isFeatured
+          ? "siklo-surface-anchor z-10 shadow-elevated lg:-translate-y-2"
+          : "border border-neutral-border bg-card"
       }`}
     >
-      {plan.isComingSoon ? (
-        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-neutral-border/90 text-foreground px-3.5 py-1 text-[10px] font-black uppercase tracking-widest flex items-center gap-1 shadow-xs border border-neutral-border/80">
-          <Clock className="w-3 h-3 text-brand-accent" /> Coming Soon
-        </span>
-      ) : plan.isPopular ? (
-        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-brand-accent text-brand-accent-foreground px-3.5 py-1 text-[10px] font-black uppercase tracking-widest flex items-center gap-1 shadow-xs">
-          <Flame className="w-3 h-3" /> Most Popular
-        </span>
-      ) : null}
-
       <div className="space-y-6">
-        <div>
-          <h3 className="text-xl font-extrabold text-foreground">{plan.name}</h3>
-          <p className="text-xs text-neutral-subtext mt-1.5 leading-relaxed min-h-[36px]">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3
+              className={`siklo-display text-xl font-bold tracking-[-0.02em] sm:text-2xl ${
+                isFeatured ? "text-surface-inverse-foreground" : "text-foreground"
+              }`}
+            >
+              {plan.name}
+            </h3>
+
+            {isFeatured && (
+              <span className="inline-flex items-center gap-1 rounded-sm border border-teal-400/35 bg-teal-400/15 px-2.5 py-0.5 text-xs font-semibold text-teal-200">
+                <Flame className="h-3.5 w-3.5 text-teal-400" /> Most Popular
+              </span>
+            )}
+          </div>
+
+          <p
+            className={`min-h-[42px] text-pretty text-sm leading-[1.65] ${
+              isFeatured
+                ? "tracking-[0.005em] text-surface-inverse-muted"
+                : "text-neutral-subtext"
+            }`}
+          >
             {plan.description}
           </p>
         </div>
 
-        <div className="flex items-baseline gap-1 border-b border-neutral-border/60 pb-5">
-          <span className="text-3xl sm:text-4xl font-black text-foreground flex items-center gap-0.5">
-            <PhilippinePeso className="w-7 h-7 text-brand-accent" />
-            {price.toLocaleString()}
+        <div
+          className={`flex flex-wrap items-baseline gap-1.5 border-b pb-6 ${
+            isFeatured ? "border-surface-inverse-border" : "border-neutral-border"
+          }`}
+        >
+          <span
+            className={`siklo-metric inline-flex items-baseline text-4xl sm:text-5xl ${
+              isFeatured ? "text-surface-inverse-foreground" : "text-foreground"
+            }`}
+          >
+            <OdometerNumber
+              value={price}
+              prefix="₱"
+              prefixClassName={isFeatured ? "text-teal-400" : "text-brand-accent"}
+            />
           </span>
-          <span className="text-xs font-semibold text-neutral-subtext">
-            / month {interval === "YEARLY" && plan.monthlyPrice > 0 ? "(billed annually)" : ""}
+          <span
+            className={`text-xs font-medium ${
+              isFeatured ? "text-surface-inverse-muted" : "text-neutral-subtext"
+            }`}
+          >
+            {interval === "YEARLY" && plan.monthlyPrice > 0
+              ? "/ mo (billed yearly)"
+              : "/ month"}
           </span>
         </div>
 
         <ul className="space-y-3">
           {plan.features.map((feature, idx) => (
-            <li key={idx} className="flex items-start gap-2.5 text-xs font-medium">
+            <li key={idx} className="flex items-start gap-2.5 text-sm leading-snug">
               {feature.included ? (
-                <span className="w-4 h-4 rounded-full bg-brand-accent/15 text-brand-accent flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-3 h-3" />
-                </span>
+                <Check
+                  className={`mt-0.5 h-4 w-4 shrink-0 ${
+                    isFeatured ? "text-teal-400" : "text-brand-accent"
+                  }`}
+                />
               ) : (
-                <span className="w-4 h-4 rounded-full bg-neutral-subtext/10 text-neutral-subtext flex items-center justify-center shrink-0 mt-0.5">
-                  <X className="w-3 h-3" />
-                </span>
+                <X
+                  className={`mt-0.5 h-4 w-4 shrink-0 ${
+                    isFeatured
+                      ? "text-surface-inverse-muted/45"
+                      : "text-neutral-subtext/45"
+                  }`}
+                />
               )}
-              <span className={feature.included ? "text-foreground font-semibold" : "text-neutral-subtext opacity-60"}>
+              <span
+                className={
+                  feature.included
+                    ? isFeatured
+                      ? "font-normal tracking-[0.005em] text-surface-inverse-foreground/95"
+                      : "font-normal text-foreground"
+                    : isFeatured
+                      ? "text-surface-inverse-muted/55"
+                      : "text-neutral-subtext/60"
+                }
+              >
                 {feature.text}
               </span>
             </li>
@@ -76,16 +123,16 @@ export default function PricingCard({ plan, interval, index = 0 }: PricingCardPr
 
       <Link
         href={plan.ctaHref}
-        className={`mt-8 w-full flex h-11 items-center justify-center gap-2 px-4 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-200 text-center shadow-sm ${
+        className={`mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-sm px-5 text-center text-sm font-bold tracking-[-0.01em] transition-colors duration-150 ${
           plan.isComingSoon
-            ? "bg-neutral-subtext/10 text-neutral-subtext opacity-70 cursor-not-allowed pointer-events-none border border-neutral-border/40"
-            : plan.isPopular
-              ? "bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent-hover cursor-pointer active:scale-95"
-              : "bg-neutral-table-stripe hover:bg-neutral-subtext/10 text-foreground border border-neutral-border/60 cursor-pointer active:scale-95"
+            ? isFeatured
+              ? "pointer-events-none cursor-not-allowed border border-surface-inverse-border bg-white/10 text-surface-inverse-muted"
+              : "pointer-events-none cursor-not-allowed border border-neutral-border bg-surface-sunken text-neutral-subtext"
+            : "cursor-pointer bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent-hover"
         }`}
       >
         {plan.ctaText}
       </Link>
-    </motion.div>
+    </OpticalSurface>
   );
 }

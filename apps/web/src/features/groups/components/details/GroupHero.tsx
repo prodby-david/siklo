@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { RotateCw } from "lucide-react";
 import { BILLING_CYCLE_LABELS } from "../../constants/billing-cycle.constants";
 import { GroupHeroProps } from "../../types/group.types";
 import PaymentSubmissionModal from "@/features/payments/components/modals/PaymentSubmissionModal";
@@ -11,6 +10,7 @@ import GroupHeroInviteCodeCard from "./elements/GroupHeroInviteCodeCard";
 import GroupHeroWisdomQuoteCard from "./elements/GroupHeroWisdomQuoteCard";
 import GroupHeroHeader from "./elements/GroupHeroHeader";
 import GroupHeroActions from "./elements/GroupHeroActions";
+import { OpticalSurface } from "@/shared/components/overdrive";
 
 export default function GroupHero({
   groupId,
@@ -47,50 +47,64 @@ export default function GroupHero({
     BILLING_CYCLE_LABELS[billingCycle as keyof typeof BILLING_CYCLE_LABELS] ||
     billingCycle;
 
+  const topBarTone = isCycleDone
+    ? "bg-success"
+    : hasStarted
+    ? "bg-brand-accent"
+    : "bg-brand-gold";
+
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-brand-accent/20 bg-gradient-to-tr from-brand-accent/15 to-winner-payout-bg p-4 sm:p-6 md:p-8 shadow-sm backdrop-blur-md">
-      <div className="absolute top-0 right-0 p-8 opacity-10 dark:opacity-5 pointer-events-none">
-        <RotateCw className="w-32 h-32 text-brand-accent" />
-      </div>
+    <section className="rounded-sm shadow-elevated dark:border dark:border-surface-inverse-border">
+      <OpticalSurface
+        tone="anchor"
+        spotlightSize={520}
+        className="siklo-surface-anchor overflow-hidden rounded-sm"
+      >
+        <div className={`h-1 w-full ${topBarTone}`} />
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-        <div className="space-y-3 max-w-2xl">
-          <GroupHeroHeader
-            name={name}
-            description={description}
-            billingLabel={billingLabel}
-            hasStarted={hasStarted}
-            isCycleDone={isCycleDone}
-            isOrganizer={isOrganizer}
-            onOpenEdit={() => setIsEditModalOpen(true)}
-          />
+        <div className="grid grid-cols-1 xl:grid-cols-12">
+          <div className="flex min-w-0 flex-col justify-between gap-5 p-6 sm:p-8 xl:col-span-8">
+            <div className="space-y-3">
+              <GroupHeroHeader
+                name={name}
+                description={description}
+                billingLabel={billingLabel}
+                hasStarted={hasStarted}
+                isCycleDone={isCycleDone}
+                isOrganizer={isOrganizer}
+                onOpenEdit={() => setIsEditModalOpen(true)}
+              />
+            </div>
 
-          <GroupHeroActions
-            hasStarted={hasStarted}
-            isCycleDone={isCycleDone}
-            isOrganizer={isOrganizer}
-            isOrganizerParticipating={isOrganizerParticipating}
-            isCurrentUserPaid={isCurrentUserPaid}
-            isCurrentUserPending={isCurrentUserPending}
-            roundId={roundId}
-            isUserMember={isUserMember}
-            currentTurn={currentTurn}
-            onOpenPay={() => setIsPayModalOpen(true)}
-          />
+            <GroupHeroActions
+              hasStarted={hasStarted}
+              isCycleDone={isCycleDone}
+              isOrganizer={isOrganizer}
+              isOrganizerParticipating={isOrganizerParticipating}
+              isCurrentUserPaid={isCurrentUserPaid}
+              isCurrentUserPending={isCurrentUserPending}
+              roundId={roundId}
+              isUserMember={isUserMember}
+              currentTurn={currentTurn}
+              onOpenPay={() => setIsPayModalOpen(true)}
+            />
+          </div>
+
+          <div className="flex min-w-0 flex-col justify-center border-t border-surface-inverse-border bg-white/[0.03] p-6 sm:p-8 xl:col-span-4 xl:border-t-0 xl:border-l">
+            {isCycleDone ? (
+              <GroupHeroCompletedBadge />
+            ) : isOrganizer && !hasStarted && inviteCode ? (
+              <GroupHeroInviteCodeCard
+                inviteCode={inviteCode}
+                copied={copied}
+                onCopyInviteCode={onCopyInviteCode}
+              />
+            ) : (
+              <GroupHeroWisdomQuoteCard />
+            )}
+          </div>
         </div>
-
-        {isCycleDone ? (
-          <GroupHeroCompletedBadge />
-        ) : isOrganizer && !hasStarted && inviteCode ? (
-          <GroupHeroInviteCodeCard
-            inviteCode={inviteCode}
-            copied={copied}
-            onCopyInviteCode={onCopyInviteCode}
-          />
-        ) : (
-          <GroupHeroWisdomQuoteCard />
-        )}
-      </div>
+      </OpticalSurface>
 
       {roundId && isPayModalOpen && (
         <PaymentSubmissionModal
@@ -128,6 +142,6 @@ export default function GroupHero({
           }}
         />
       )}
-    </div>
+    </section>
   );
 }

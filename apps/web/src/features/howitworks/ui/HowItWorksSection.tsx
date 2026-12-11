@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sliders, Crown, UserCheck } from "lucide-react";
+import { Crown, UserCheck } from "lucide-react";
+import { MotionTabIndicator, SIKLO_EASE } from "@/shared/motion";
 import StepCard from "../components/StepCard";
 import { HowItWorksProps, HowItWorksRole } from "../types/howitworks.types";
 import {
@@ -26,80 +27,72 @@ export const HowItWorksSection = ({
       : "A 3-step guide for savers to join with an invite code, submit contribution proofs, and collect full rotation payouts.";
 
   return (
-    <section className="w-full bg-transparent relative z-10 py-16 sm:py-24 flex items-center">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full flex flex-col items-center">
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ duration: 0.55, ease: "easeOut" }}
-          className="max-w-2xl mb-8 sm:mb-12 text-center flex flex-col items-center gap-3.5"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-brand-accent text-xs font-bold">
-            <Sliders className="w-3.5 h-3.5" />
-            <span>Operational Workflow</span>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+    <section className="relative z-10 flex w-full items-center bg-transparent py-16 sm:py-24">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-4 sm:px-6 lg:px-8">
+        <div className="mb-12 flex max-w-3xl flex-col items-center gap-4 text-center sm:mb-16">
+          <h1 className="siklo-display text-4xl leading-[1.04] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-6xl">
             {title}
-          </h2>
+          </h1>
 
-          <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal max-w-lg">
+          <p className="max-w-[54ch] text-pretty text-base font-medium leading-[1.65] text-neutral-subtext sm:text-lg">
             {roleDescription}
           </p>
 
-          <div className="flex items-center gap-1.5 p-1.5 rounded-2xl border border-brand-accent/25 bg-card/80 backdrop-blur-xl shadow-xs mt-2">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 rounded-sm border border-neutral-border bg-surface-sunken p-1.5">
             <button
               type="button"
               onClick={() => setActiveRole("ORGANIZER")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
+              className={`relative flex cursor-pointer items-center gap-2 rounded-sm px-4 py-2.5 text-xs font-bold transition-colors duration-150 sm:text-sm ${
                 activeRole === "ORGANIZER"
-                  ? "bg-brand-accent text-brand-accent-foreground shadow-xs"
-                  : "text-neutral-subtext hover:text-foreground hover:bg-neutral-subtext/5"
+                  ? "text-surface-inverse-foreground dark:text-brand-accent-foreground"
+                  : "text-neutral-subtext hover:text-foreground"
               }`}
             >
-              <Crown className="w-3.5 h-3.5" />
-              <span>For Group Organizers</span>
+              {activeRole === "ORGANIZER" && (
+                <MotionTabIndicator
+                  layoutId="howitworks-role-pill"
+                  className="pointer-events-none absolute inset-0 rounded-sm bg-surface-inverse dark:bg-brand-accent"
+                />
+              )}
+              <Crown className="relative z-10 h-4 w-4" />
+              <span className="relative z-10">For Group Organizers</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveRole("MEMBER")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
+              className={`relative flex cursor-pointer items-center gap-2 rounded-sm px-4 py-2.5 text-xs font-bold transition-colors duration-150 sm:text-sm ${
                 activeRole === "MEMBER"
-                  ? "bg-brand-accent text-brand-accent-foreground shadow-xs"
-                  : "text-neutral-subtext hover:text-foreground hover:bg-neutral-subtext/5"
+                  ? "text-surface-inverse-foreground dark:text-brand-accent-foreground"
+                  : "text-neutral-subtext hover:text-foreground"
               }`}
             >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>For Circle Members</span>
+              {activeRole === "MEMBER" && (
+                <MotionTabIndicator
+                  layoutId="howitworks-role-pill"
+                  className="pointer-events-none absolute inset-0 rounded-sm bg-surface-inverse dark:bg-brand-accent"
+                />
+              )}
+              <UserCheck className="relative z-10 h-4 w-4" />
+              <span className="relative z-10">For Circle Members</span>
             </button>
           </div>
-        </motion.div>
+        </div>
 
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeRole}
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 w-full items-stretch"
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: SIKLO_EASE }}
+            className="grid w-full grid-cols-1 items-stretch gap-6 lg:grid-cols-3 lg:gap-8"
           >
-            {activeSteps.map((step, index) => (
-              <motion.div
+            {activeSteps.map((step) => (
+              <StepCard
                 key={`${activeRole}-${step.stepNumber}`}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.35,
-                  delay: index * 0.08,
-                  ease: "easeOut",
-                }}
-                className="h-full flex flex-col"
-              >
-                <StepCard step={step} />
-              </motion.div>
+                step={step}
+              />
             ))}
           </motion.div>
         </AnimatePresence>

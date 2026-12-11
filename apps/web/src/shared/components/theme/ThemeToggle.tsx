@@ -2,7 +2,9 @@
 
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { cn } from "@/shared/lib/utils";
+import { switchThemeSmoothly } from "@/shared/utils/switchThemeSmoothly";
 
 interface ThemeToggleProps {
   showLabel?: boolean;
@@ -11,6 +13,8 @@ interface ThemeToggleProps {
   className?: string;
 }
 
+const emptySubscribe = () => () => {};
+
 export default function ThemeToggle({
   showLabel = false,
   isCollapsed = false,
@@ -18,12 +22,11 @@ export default function ThemeToggle({
   className = "",
 }: ThemeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 0);
-    return () => clearTimeout(timer);
-  }, []);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   const effectiveVariant =
     variant !== "icon" ? variant : showLabel ? "full" : "icon";
@@ -32,7 +35,7 @@ export default function ThemeToggle({
     if (effectiveVariant === "segmented") {
       return (
         <div
-          className={`h-9 w-full rounded-2xl bg-neutral-table-stripe/60 border border-neutral-border/60 ${className}`}
+          className={`h-9 w-full rounded-sm bg-surface-sunken border border-neutral-border ${className}`}
         />
       );
     }
@@ -42,30 +45,34 @@ export default function ThemeToggle({
           isCollapsed
             ? "h-9 w-9"
             : effectiveVariant === "full"
-            ? "h-10 w-full"
-            : "h-8 w-8"
+              ? "h-10 w-full"
+              : "h-9 w-9"
         }
       />
     );
   }
 
   const isDark = resolvedTheme === "dark";
+  const handleSelectTheme = (nextTheme: "light" | "dark") => {
+    switchThemeSmoothly(nextTheme, resolvedTheme, setTheme);
+  };
 
   if (effectiveVariant === "segmented") {
     return (
       <div
         role="group"
         aria-label="Theme switcher"
-        className={`grid grid-cols-2 gap-1 p-1 rounded-2xl bg-neutral-table-stripe/80 border border-neutral-border/60 ${className}`}
+        className={`grid grid-cols-2 gap-1 p-1 rounded-sm bg-surface-sunken border border-neutral-border ${className}`}
       >
         <button
           type="button"
-          onClick={() => setTheme("light")}
+          onClick={() => handleSelectTheme("light")}
           aria-label="Switch to light mode"
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+          aria-pressed={!isDark}
+          className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-sm text-xs font-semibold transition-[color,background-color,transform] duration-150 active:scale-[0.98] cursor-pointer ${
             !isDark
-              ? "bg-card text-foreground shadow-2xs border border-neutral-border/60"
-              : "text-neutral-subtext hover:text-foreground hover:bg-card/40 border border-transparent"
+              ? "bg-card text-foreground shadow-surface"
+              : "text-neutral-subtext hover:text-foreground hover:bg-card/40"
           }`}
         >
           <Sun className="w-3.5 h-3.5 text-warning" />
@@ -73,12 +80,13 @@ export default function ThemeToggle({
         </button>
         <button
           type="button"
-          onClick={() => setTheme("dark")}
+          onClick={() => handleSelectTheme("dark")}
           aria-label="Switch to dark mode"
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+          aria-pressed={isDark}
+          className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-sm text-xs font-semibold transition-[color,background-color,transform] duration-150 active:scale-[0.98] cursor-pointer ${
             isDark
-              ? "bg-card text-foreground shadow-2xs border border-neutral-border/60"
-              : "text-neutral-subtext hover:text-foreground hover:bg-card/40 border border-transparent"
+              ? "bg-card text-foreground shadow-surface"
+              : "text-neutral-subtext hover:text-foreground hover:bg-card/40"
           }`}
         >
           <Moon className="w-3.5 h-3.5 text-brand-accent" />
@@ -92,13 +100,16 @@ export default function ThemeToggle({
     return (
       <button
         type="button"
-        onClick={() => setTheme(isDark ? "light" : "dark")}
+        onClick={() => handleSelectTheme(isDark ? "light" : "dark")}
         aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
         title={isDark ? "Light mode" : "Dark mode"}
-        className={`w-9 h-9 flex items-center justify-center rounded-2xl text-neutral-subtext hover:text-foreground hover:bg-neutral-subtext/10 border border-neutral-border hover:border-brand-accent/40 transition-all duration-200 cursor-pointer ${className}`}
+        className={cn(
+          "w-9 h-9 flex items-center justify-center rounded-sm text-foreground/85 bg-transparent border border-neutral-border/80 hover:border-neutral-border-strong hover:bg-surface-sunken/80 transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.95] cursor-pointer overflow-hidden relative",
+          className,
+        )}
       >
         {isDark ? (
-          <Sun className="w-4 h-4" />
+          <Sun className="w-4 h-4 text-warning" />
         ) : (
           <Moon className="w-4 h-4 text-brand-accent" />
         )}
@@ -110,15 +121,20 @@ export default function ThemeToggle({
     return (
       <button
         type="button"
-        onClick={() => setTheme(isDark ? "light" : "dark")}
+        onClick={() => handleSelectTheme(isDark ? "light" : "dark")}
         aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium text-neutral-subtext hover:bg-neutral-subtext/5 hover:text-foreground transition-all duration-150 active:scale-95 cursor-pointer ${className}`}
-      >
-        {isDark ? (
-          <Sun className="h-5 w-5 text-warning" />
-        ) : (
-          <Moon className="w-5 h-5 text-brand-accent" />
+        className={cn(
+          "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-sm text-sm font-medium text-foreground/80 hover:bg-surface-sunken/80 hover:text-foreground transition-[background-color,color,transform] duration-150 active:scale-[0.99] cursor-pointer",
+          className,
         )}
+      >
+        <div className="w-5 h-5 flex items-center justify-center shrink-0">
+          {isDark ? (
+            <Sun className="w-4 h-4 text-warning" />
+          ) : (
+            <Moon className="w-4 h-4 text-brand-accent" />
+          )}
+        </div>
         <span>{isDark ? "Light Mode" : "Dark Mode"}</span>
       </button>
     );
@@ -127,12 +143,15 @@ export default function ThemeToggle({
   return (
     <button
       type="button"
-      onClick={() => setTheme(isDark ? "light" : "dark")}
+      onClick={() => handleSelectTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`flex h-8 w-8 items-center justify-center rounded-2xl text-neutral-subtext hover:text-foreground hover:bg-neutral-border/50 cursor-pointer ${className}`}
+      className={cn(
+        "flex h-9 w-9 items-center justify-center rounded-sm border border-neutral-border/80 bg-transparent text-foreground/85 transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.95] hover:border-neutral-border-strong hover:bg-surface-sunken/80 cursor-pointer relative overflow-hidden",
+        className,
+      )}
     >
       {isDark ? (
-        <Sun className="h-4 w-4" />
+        <Sun className="h-4 w-4 text-warning" />
       ) : (
         <Moon className="h-4 w-4 text-brand-accent" />
       )}

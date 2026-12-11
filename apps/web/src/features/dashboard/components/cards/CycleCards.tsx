@@ -4,7 +4,7 @@ import useGetGroup from "../../../groups/hooks/useGetGroup";
 import type { Group, ExtendedGroup } from "@/features/groups/types/group.types";
 import type { CycleCardsProps } from "../../types/dashboard.types";
 import EmptyGroupState from "../EmptyGroupState";
-import Loader from "@/shared/components/loader/Loader";
+import CycleCardsSkeleton from "../skeletons/CycleCardsSkeleton";
 import CycleCard from "./CycleCard";
 
 export default function CycleCards({ statusFilter = "ALL" }: CycleCardsProps) {
@@ -12,7 +12,7 @@ export default function CycleCards({ statusFilter = "ALL" }: CycleCardsProps) {
   const { data = [], isLoading } = useGetGroup(queryParam);
 
   if (isLoading) {
-    return <Loader />;
+    return <CycleCardsSkeleton />;
   }
 
   if (data.length === 0) {

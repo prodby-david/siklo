@@ -3,16 +3,14 @@ import type { AboutCardProps } from "../types/about.types";
 
 export default function AboutCard({ item }: AboutCardProps) {
   return (
-    <div className="group rounded-2xl border border-brand-accent/25 bg-card/80 backdrop-blur-xl p-5 flex flex-col gap-2.5 hover:border-brand-accent/50 transition-all duration-300 shadow-xs">
+    <div className="flex flex-col gap-2.5 p-6 transition-colors duration-150 hover:bg-surface-sunken/40 sm:p-7">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-brand-accent/20 bg-brand-accent/10 text-brand-accent transition-all duration-300 group-hover:bg-brand-accent group-hover:text-brand-accent-foreground">
-          <CheckCircle2 className="h-4 w-4" />
-        </span>
-        <h4 className="text-sm font-extrabold text-foreground">
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-accent" />
+        <h3 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
           {item.title}
-        </h4>
+        </h3>
       </div>
-      <p className="text-xs text-neutral-subtext leading-relaxed font-normal">
+      <p className="text-sm font-normal leading-relaxed text-neutral-subtext">
         {item.description}
       </p>
     </div>

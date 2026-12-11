@@ -1,4 +1,4 @@
-import { Copy, Check } from "lucide-react";
+import { CopyMicroButton } from "@/shared/components/delight";
 import { GroupHeroInviteCodeCardProps } from "@/features/groups/types/group.types";
 
 export default function GroupHeroInviteCodeCard({
@@ -9,29 +9,25 @@ export default function GroupHeroInviteCodeCard({
   if (!inviteCode) return null;
 
   return (
-    <div className="flex flex-col gap-2 bg-card/80 backdrop-blur-sm border border-neutral-border p-4 rounded-2xl w-full sm:w-[250px] shadow-sm">
-      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-subtext">
+    <div className="flex w-full flex-col gap-3">
+      <span className="text-xs font-semibold tracking-[0.02em] text-surface-inverse-muted">
         Organizer Invite Code
       </span>
-      <div className="flex items-center justify-between bg-neutral-subtext/5 rounded-2xl p-2.5 border border-neutral-border/50">
-        <code className="font-mono text-sm font-bold tracking-wider text-foreground select-all">
+      <div className="flex items-center justify-between gap-2 rounded-sm border border-surface-inverse-border bg-white/[0.08] px-3.5 py-2.5">
+        <code className="min-w-0 truncate select-all font-mono text-lg font-bold tracking-[0.18em] text-surface-inverse-foreground siklo-tabular">
           {inviteCode}
         </code>
-        <button
-          onClick={onCopyInviteCode}
-          className="p-1.5 rounded-2xl hover:bg-neutral-subtext/10 text-brand-accent hover:text-brand-accent-hover transition-all duration-150 active:scale-95 cursor-pointer"
+        <CopyMicroButton
+          copied={copied}
+          onCopy={onCopyInviteCode}
+          variant="accent"
+          size="sm"
           title="Copy Code"
-        >
-          {copied ? (
-            <Check className="h-4 w-4 text-success" />
-          ) : (
-            <Copy className="w-4 h-4" />
-          )}
-        </button>
+          liveAnnouncement="Invite code copied to clipboard"
+        />
       </div>
-      <span className="text-[10px] text-neutral-subtext leading-relaxed">
-        Share this invite code with members. Once the cycle starts, inviting new
-        members will be disabled.
+      <span className="text-pretty text-xs leading-relaxed tracking-[0.005em] text-surface-inverse-muted">
+        Locks automatically once the cycle starts.
       </span>
     </div>
   );

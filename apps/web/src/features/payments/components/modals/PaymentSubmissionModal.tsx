@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/shared/components/ui/dialog";
-import { CreditCard, Receipt } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import type { PaymentSubmissionModalProps } from "../../types/payment.types";
 import PaymentMethodSelector from "../elements/PaymentMethodSelector";
 import PaymentAccountDetailsCopyBox from "../elements/PaymentAccountDetailsCopyBox";
@@ -80,16 +80,16 @@ export default function PaymentSubmissionModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md overflow-x-hidden no-scrollbar">
-        {isSubmitting && <Loader />}
+        {isSubmitting && <Loader text="Submitting payment proof..." />}
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
-              <CreditCard className="w-5 h-5 text-brand-accent" />
+            <DialogTitle className="siklo-display flex items-center gap-2 text-lg text-foreground">
+              <CreditCard className="h-5 w-5 text-brand-accent" />
               <span>Pay Contribution</span>
             </DialogTitle>
             <DialogDescription>
-              <span className="text-xs text-neutral-subtext block">
-                Submit your contribution payment proof for verification.
+              <span className="block text-xs text-neutral-subtext">
+                Upload proof of payment for organizer verification.
               </span>
             </DialogDescription>
           </DialogHeader>
@@ -102,25 +102,24 @@ export default function PaymentSubmissionModal({
           />
 
           {isFeeEligible && (
-            <div className="p-3 rounded-2xl border border-brand-accent/30 bg-brand-accent/5 flex items-start gap-2.5">
+            <div className="flex items-start gap-2.5 rounded-sm border border-brand-accent/30 bg-brand-accent-soft p-3.5">
               <input
                 type="checkbox"
                 id="includeOrganizerFee"
                 checked={payOrganizerFeeNow}
                 onChange={(e) => setPayOrganizerFeeNow(e.target.checked)}
-                className="mt-0.5 w-4 h-4 rounded text-brand-accent accent-brand-accent cursor-pointer"
+                className="mt-0.5 h-4 w-4 cursor-pointer rounded-sm accent-brand-accent"
               />
               <label
                 htmlFor="includeOrganizerFee"
-                className="text-xs cursor-pointer select-none"
+                className="cursor-pointer select-none text-xs"
               >
-                <span className="font-bold text-foreground block">
+                <span className="block font-extrabold text-foreground siklo-tabular">
                   Pay One-Time Organizer Fee now (+₱
                   {organizerFeeAmount.toLocaleString()})
                 </span>
-                <span className="text-[10px] text-neutral-subtext block">
-                  Optional: You can pay now or with a later contribution before the
-                  cycle ends.
+                <span className="mt-0.5 block text-[11px] text-foreground/75">
+                  Optional, or pay on a later turn before the cycle ends.
                 </span>
               </label>
             </div>
@@ -144,15 +143,14 @@ export default function PaymentSubmissionModal({
 
           {selectedPaymentMethod !== "CASH" && (
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Receipt className="w-3.5 h-3.5 text-brand-accent" />
-                <span>Transaction Reference Number</span>
+              <label className="block text-xs font-bold text-foreground">
+                Transaction Reference Number
               </label>
               <input
                 type="text"
                 {...register("referenceNumber")}
                 placeholder="e.g. GCash Ref #123456789 or Bank Ref"
-                className={`w-full text-xs p-2.5 rounded-xl border bg-background text-foreground focus:outline-none ${
+                className={`w-full rounded-sm border bg-background p-2.5 font-mono text-xs tracking-wider text-foreground focus:outline-none ${
                   errors.referenceNumber
                     ? "border-danger-border focus:border-danger"
                     : "border-neutral-border focus:border-brand-accent"
@@ -181,18 +179,18 @@ export default function PaymentSubmissionModal({
 
           <PaymentErrorAlert message={activeError} />
 
-          <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2 border-t border-neutral-border/60">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border pt-3 sm:flex-row">
             <button
               type="button"
               onClick={onClose}
-              className="w-full sm:flex-1 text-xs py-2.5 rounded-2xl border border-neutral-border bg-background hover:bg-neutral-subtext/5 text-foreground font-semibold cursor-pointer transition-all active:scale-95"
+              className="h-11 w-full cursor-pointer rounded-sm border border-neutral-border bg-card text-xs font-bold text-foreground transition-colors hover:bg-surface-sunken sm:flex-1"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:flex-1 cursor-pointer rounded-2xl bg-brand-accent py-2.5 text-xs font-bold text-brand-accent-foreground shadow-sm transition-all hover:bg-brand-accent-hover active:scale-95 disabled:opacity-50"
+              className="h-11 w-full cursor-pointer rounded-sm bg-brand-accent text-xs font-extrabold text-brand-accent-foreground shadow-accent transition-colors hover:bg-brand-accent-hover active:scale-98 disabled:opacity-50 sm:flex-1"
             >
               {isSubmitting ? "Submitting..." : "Submit Payment"}
             </button>

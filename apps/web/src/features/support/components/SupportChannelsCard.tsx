@@ -1,82 +1,71 @@
-import { Mail, Clock, ShieldCheck, Copy, Check } from "lucide-react";
-import { useState } from "react";
+import { Mail, Clock, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { CopyMicroButton } from "@/shared/components/delight";
 import { SUPPORT_CONTACT_INFO } from "../constants/support.constants";
 
 export default function SupportChannelsCard() {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(SUPPORT_CONTACT_INFO.email);
-    setCopied(true);
-    toast.success("Support email copied to clipboard!");
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-neutral-border/70 bg-card p-5 space-y-3 shadow-xs">
-          <div className="w-9 h-9 rounded-xl bg-brand-accent/10 text-brand-accent border border-brand-accent/20 flex items-center justify-center">
-            <Mail className="w-4 h-4" />
+        <div className="siklo-surface-anchor rounded-sm border border-surface-inverse-border p-6 space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="w-10 h-10 rounded-sm bg-surface-inverse-foreground/10 border border-surface-inverse-border text-teal-400 flex items-center justify-center">
+              <Mail className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base siklo-display text-surface-inverse-foreground">
+                Official Helpdesk Email
+              </h3>
+              <p className="text-[13px] text-surface-inverse-muted mt-1 leading-relaxed tracking-[0.005em] text-pretty">
+                Send us inquiries, screenshots, or dispute notices directly.
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-foreground">
-              Official Helpdesk Email
-            </h3>
-            <p className="text-xs text-neutral-subtext mt-0.5">
-              Send us inquiries, screenshots, or dispute notices directly.
-            </p>
-          </div>
-          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-neutral-table-stripe border border-neutral-border/60">
-            <span className="text-xs font-mono font-bold text-foreground">
+
+          <div className="flex items-center justify-between gap-2 p-3 rounded-sm bg-surface-inverse-foreground/10 border border-surface-inverse-border">
+            <span className="text-xs font-mono font-medium tracking-wider text-surface-inverse-foreground truncate">
               {SUPPORT_CONTACT_INFO.email}
             </span>
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              className="p-1 rounded-lg hover:bg-neutral-border/40 text-neutral-subtext hover:text-foreground transition-colors cursor-pointer"
+            <CopyMicroButton
+              value={SUPPORT_CONTACT_INFO.email}
+              onCopied={() => toast.success("Support email copied to clipboard!")}
+              variant="accent"
+              size="xs"
               title="Copy email"
-            >
-              {copied ? (
-                <Check className="w-3.5 h-3.5 text-success" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-            </button>
+              liveAnnouncement="Support email copied to clipboard"
+            />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-border/70 bg-card p-5 space-y-3 shadow-xs">
-          <div className="w-9 h-9 rounded-xl bg-brand-accent/10 text-brand-accent border border-brand-accent/20 flex items-center justify-center">
-            <Clock className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-foreground">
-              Customer Care Hours
-            </h3>
-            <p className="text-xs text-neutral-subtext mt-0.5">
+        <div className="siklo-surface p-6 space-y-4 flex flex-col justify-between">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-brand-accent shrink-0" />
+              <h3 className="text-base font-bold tracking-tight text-foreground">
+                Customer Care Hours
+              </h3>
+            </div>
+            <p className="text-xs text-neutral-subtext leading-relaxed">
               {SUPPORT_CONTACT_INFO.serviceHours}
             </p>
           </div>
-          <div className="p-2.5 rounded-xl bg-neutral-table-stripe border border-neutral-border/60 text-xs text-neutral-subtext">
+
+          <div className="p-3 rounded-sm bg-surface-sunken text-xs font-medium text-foreground">
             {SUPPORT_CONTACT_INFO.averageResponseTime}
           </div>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-neutral-border/70 bg-card p-5 flex items-start gap-3.5 shadow-xs">
-        <div className="w-9 h-9 rounded-xl bg-brand-accent/10 text-brand-accent border border-brand-accent/20 flex items-center justify-center shrink-0">
-          <ShieldCheck className="w-4 h-4" />
-        </div>
-        <div className="space-y-1">
-          <h4 className="text-xs font-bold text-foreground">
+      <div className="siklo-surface-sunken p-5 space-y-1.5">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-brand-accent shrink-0" />
+          <h4 className="text-sm font-bold text-foreground">
             Account Protection Reminder
           </h4>
-          <p className="text-xs text-neutral-subtext leading-relaxed">
-            Siklo is a 100% transparent rotation ledger. We will never ask for your banking passwords, GCash MPIN, or SMS OTP codes. Keep your account secure at all times.
-          </p>
         </div>
+        <p className="text-xs text-neutral-subtext leading-relaxed">
+          Siklo will never ask for your banking passwords, GCash MPIN, or SMS OTP codes.
+        </p>
       </div>
     </div>
   );

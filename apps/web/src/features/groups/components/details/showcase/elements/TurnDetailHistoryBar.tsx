@@ -6,17 +6,17 @@ export default function TurnDetailHistoryBar({
   onOpenHistory,
 }: TurnDetailHistoryBarProps) {
   return (
-    <div className="flex items-center justify-between p-3.5 rounded-2xl border border-neutral-border bg-card shadow-xs">
+    <div className="flex items-center justify-between border-t border-neutral-border/80 pt-3.5">
       <div className="flex items-center gap-2">
-        <Receipt className="w-4 h-4 text-brand-accent" />
-        <span className="text-xs font-bold text-foreground">
+        <Receipt className="h-4 w-4 text-neutral-subtext" />
+        <span className="text-xs font-semibold text-foreground">
           Payment History
         </span>
       </div>
       <button
         type="button"
         onClick={onOpenHistory}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-brand-accent/25 bg-brand-accent/10 hover:bg-brand-accent/20 text-xs font-bold text-brand-accent transition-all cursor-pointer active:scale-95 shadow-2xs"
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-neutral-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground siklo-tabular transition-colors hover:border-brand-accent hover:text-brand-accent active:scale-98"
       >
         <span>View Records ({paymentCount})</span>
       </button>

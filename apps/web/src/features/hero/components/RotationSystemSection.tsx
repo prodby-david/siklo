@@ -1,34 +1,30 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { RotateCw } from "lucide-react";
+import { SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
 import CycleTurnShowcase from "./CycleTurnShowcase";
 import SmartLedgerGuarantee from "./SmartLedgerGuarantee";
 
 export default function RotationSystemSection() {
   return (
-    <section className="w-full bg-transparent relative z-10 border-y border-brand-accent/20 py-16 sm:py-24 flex flex-col gap-10 sm:gap-14 transition-colors duration-300">
+    <section className="relative z-10 flex w-full flex-col gap-12 border-y border-neutral-border bg-surface-sunken/70 py-20 transition-colors duration-300 sm:gap-16 sm:py-28">
       <motion.div
-        initial={{ opacity: 0, y: 25 }}
+        initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-50px" }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="mx-auto max-w-3xl px-4 sm:px-6 text-center flex flex-col items-center gap-3.5"
+        viewport={SIKLO_VIEWPORT}
+        transition={{ duration: 0.42, ease: SIKLO_EASE }}
+        className="mx-auto grid w-full max-w-7xl grid-cols-1 items-end gap-5 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8"
       >
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/15 border border-brand-accent/30 text-brand-accent text-xs font-bold">
-          <RotateCw className="w-3.5 h-3.5 animate-spin-slow" />
-          <span>Rotation System</span>
-        </div>
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-          Automated Turn Scheduling & Guaranteed Payouts
+        <h2 className="siklo-display text-3xl text-foreground sm:text-4xl lg:col-span-7 lg:text-5xl">
+          Automated Turn Scheduling &amp; Guaranteed Payouts
         </h2>
-        <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal max-w-xl">
-          Track every payout turn, contribution progress, and payout lump
-          sum in real-time with full group transparency.
+        <p className="max-w-[48ch] text-pretty text-sm font-medium leading-[1.65] text-neutral-subtext sm:text-base lg:col-span-5">
+          Track every payout turn, contribution progress, and payout lump sum
+          in real-time with full group transparency.
         </p>
       </motion.div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full flex flex-col gap-14">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-16 px-4 sm:px-6 lg:px-8">
         <CycleTurnShowcase />
         <SmartLedgerGuarantee />
       </div>

@@ -66,6 +66,8 @@ export function useGroupPageController() {
       [],
       data.cycleDuration || 1,
       hasStarted,
+      data.organizerId,
+      data.organizerFeeAmount || 0,
     );
 
     const activeKey = `${state.currentCycle}-${state.currentTurn}`;

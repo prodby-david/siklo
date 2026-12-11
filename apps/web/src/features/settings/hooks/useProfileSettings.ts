@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   userProfileSettingSchema,
@@ -72,9 +72,16 @@ export default function useProfileSettings() {
     }
   };
 
+  const onInvalid = (formErrors: FieldErrors<UserProfileSettingDTO>) => {
+    const firstError = Object.values(formErrors)[0]?.message;
+    toast.error(
+      firstError ? String(firstError) : "Please fill in all required profile fields correctly."
+    );
+  };
+
   return {
     user,
-    handleSubmit: handleSubmit(onSubmit),
+    handleSubmit: handleSubmit(onSubmit, onInvalid),
     register,
     avatarUrl,
     handleAvatarChange,

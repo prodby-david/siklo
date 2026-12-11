@@ -59,6 +59,10 @@ export function useSignin() {
     isSubmitting,
     showPassword,
     setShowPassword,
-    handleSubmit: handleSubmit(onSubmit),
+    handleSubmit: handleSubmit(onSubmit, (formErrors) => {
+      const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
+      const errorMsg = formErrors[firstKey]?.message || "Please fill in all required fields.";
+      toast.error(errorMsg);
+    }),
   };
 }

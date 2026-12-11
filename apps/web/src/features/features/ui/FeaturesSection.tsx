@@ -1,12 +1,13 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
+import { SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
 import FeatureCard from "../components/FeatureCard";
 import FeatureCategoryFilter from "../components/FeatureCategoryFilter";
 import { FeaturesSectionProps } from "../types/features.types";
 import { defaultFeatures } from "../constants/features.constants";
 import { useFeatures } from "../hooks/useFeatures";
-import { RotateCw, PiggyBank } from "lucide-react";
+import { PiggyBank } from "lucide-react";
 import GetStartedButton from "@/shared/components/buttons/GetStartedButton";
 
 export default function FeaturesSection({
@@ -14,56 +15,58 @@ export default function FeaturesSection({
   subtitle = "Siklo brings transparency, automation, and peace of mind to Paluwagan cycles with powerful features built for Filipino savings circles.",
   features = defaultFeatures,
 }: FeaturesSectionProps) {
-  const { activeCategory, setActiveCategory, filteredFeatures } = useFeatures(features);
+  const { activeCategory, setActiveCategory, filteredFeatures } =
+    useFeatures(features);
+
+  const showFlagship = activeCategory === "all" && filteredFeatures.length >= 2;
+  const flagshipFeatures = showFlagship ? filteredFeatures.slice(0, 2) : [];
+  const remainingFeatures = showFlagship
+    ? filteredFeatures.slice(2)
+    : filteredFeatures;
 
   return (
-    <section className="w-full bg-transparent relative z-10 py-16 sm:py-24 flex items-center border-t border-neutral-border overflow-hidden">
-
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full flex flex-col items-center z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ duration: 0.55, ease: "easeOut" }}
-          className="max-w-3xl mb-10 text-center flex flex-col items-center gap-3.5"
-        >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-accent/15 border border-brand-accent/30 text-brand-accent text-xs font-bold">
-            <RotateCw className="w-3.5 h-3.5" />
-            <span>App Capabilities</span>
-          </div>
-
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-foreground tracking-tight leading-tight">
+    <section className="relative z-10 flex w-full items-center overflow-hidden bg-transparent py-16 sm:py-24">
+      <div className="z-10 mx-auto flex w-full max-w-7xl flex-col items-center px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 flex max-w-3xl flex-col items-center gap-4 text-center">
+          <h1 className="siklo-display text-4xl leading-[1.04] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-6xl">
             {title}
-          </h2>
+          </h1>
 
-          <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal max-w-xl">
+          <p className="max-w-[56ch] text-pretty text-base font-medium leading-[1.65] text-neutral-subtext sm:text-lg">
             {subtitle}
           </p>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.4, delay: 0.1, ease: "easeOut" }}
-        >
+        <div className="w-full">
           <FeatureCategoryFilter
             activeCategory={activeCategory}
             onSelectCategory={setActiveCategory}
           />
-        </motion.div>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 w-full items-stretch">
-          <AnimatePresence mode="popLayout">
-            {filteredFeatures.map((feature, index) => (
+        {showFlagship && (
+          <div className="mb-8 grid w-full grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+            {flagshipFeatures.map((feature, index) => (
+              <FeatureCard
+                key={feature.id}
+                feature={feature}
+                variant={index === 0 ? "dark" : "accent"}
+              />
+            ))}
+          </div>
+        )}
+
+        <div className="grid w-full grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {remainingFeatures.map((feature) => (
               <motion.div
                 key={feature.id}
                 layout
-                initial={{ opacity: 0, y: 25 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.4, delay: index * 0.06, ease: "easeOut" }}
-                className="h-full flex flex-col"
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: SIKLO_EASE }}
+                className="flex h-full flex-col"
               >
                 <FeatureCard feature={feature} />
               </motion.div>
@@ -72,17 +75,28 @@ export default function FeaturesSection({
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.4, delay: 0.2 }}
-          className="mt-14 flex items-center justify-center"
+          viewport={SIKLO_VIEWPORT}
+          transition={{ duration: 0.42, ease: SIKLO_EASE }}
+          className="siklo-surface-anchor mt-16 flex w-full flex-col items-center justify-between gap-6 rounded-sm px-6 py-8 text-center shadow-elevated sm:flex-row sm:px-10 sm:py-10 sm:text-left"
         >
-          <GetStartedButton
-            size="md"
-            text="Start Your Savings Cycle"
-            icon={<PiggyBank className="w-4 h-4" />}
-          />
+          <div className="min-w-0 space-y-1.5">
+            <h2 className="text-xl font-extrabold tracking-tight text-surface-inverse-foreground sm:text-2xl">
+              Bring your circle onto one shared ledger
+            </h2>
+            <p className="max-w-xl text-sm text-surface-inverse-muted">
+              Start your first Paluwagan group free with automated turn math and
+              verified contribution tracking.
+            </p>
+          </div>
+          <div className="shrink-0">
+            <GetStartedButton
+              size="lg"
+              text="Start Your Savings Cycle"
+              icon={<PiggyBank className="h-5 w-5" />}
+            />
+          </div>
         </motion.div>
       </div>
     </section>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { paymentSubmissionSchema } from "../validator/payment-submission.validator";
 import type { PaymentSubmissionInput, PaymentMethod } from "../types/payment.types";
 import {
@@ -119,7 +120,12 @@ export function usePaymentSubmissionForm({
     effectiveOrganizerFee,
     totalAmount,
     daysOverdue,
-    handleSubmit: handleSubmit(handleFormSubmit),
+    handleSubmit: handleSubmit(handleFormSubmit, (formErrors: FieldErrors<PaymentSubmissionInput>) => {
+      const firstError = Object.values(formErrors)[0]?.message;
+      toast.error(
+        firstError ? String(firstError) : "Please fill in all required payment details."
+      );
+    }),
     reset,
   };
 }

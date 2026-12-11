@@ -2,27 +2,31 @@ import { Notebook } from "lucide-react";
 
 export default function AboutStatusCard() {
   return (
-    <div className="border border-brand-accent/25 rounded-3xl p-5 bg-card/80 backdrop-blur-xl flex flex-col gap-3 max-w-md transition-all duration-300 shadow-xs">
-      <div className="flex justify-between items-center text-xs font-bold text-neutral-subtext pb-2.5 border-b border-brand-accent/15">
-        <div className="flex items-center gap-2">
-          <Notebook className="w-4 h-4 text-brand-accent" />
-          <span className="text-foreground font-extrabold">Notebook Status</span>
+    <div className="siklo-surface-anchor flex max-w-md flex-col rounded-sm p-6 shadow-elevated">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-surface-inverse-border pb-3.5 text-sm font-bold">
+        <Notebook className="h-4 w-4 shrink-0 text-teal-400" />
+        <span className="text-surface-inverse-foreground">Notebook Status</span>
+      </div>
+
+      <div className="divide-y divide-surface-inverse-border text-sm">
+        <div className="flex items-center justify-between py-2.5">
+          <span className="text-surface-inverse-muted">Record Keeping</span>
+          <span className="font-semibold text-teal-400">Safe &amp; Saved</span>
         </div>
-      </div>
 
-      <div className="flex justify-between text-xs font-semibold text-neutral-subtext">
-        <span>Record Keeping:</span>
-        <span className="text-brand-accent font-bold">Safe & Saved</span>
-      </div>
+        <div className="flex items-center justify-between py-2.5">
+          <span className="text-surface-inverse-muted">Payout Turns</span>
+          <span className="font-semibold text-surface-inverse-foreground">
+            Fixed &amp; Fair
+          </span>
+        </div>
 
-      <div className="flex justify-between text-xs font-semibold text-neutral-subtext">
-        <span>Payout Turns:</span>
-        <span className="text-foreground font-extrabold">Fixed & Fair</span>
-      </div>
-
-      <div className="flex justify-between text-xs font-semibold text-neutral-subtext">
-        <span>Group Rules:</span>
-        <span className="text-foreground font-extrabold">Clear to Everyone</span>
+        <div className="flex items-center justify-between pt-2.5">
+          <span className="text-surface-inverse-muted">Group Rules</span>
+          <span className="font-semibold text-surface-inverse-foreground">
+            Clear to Everyone
+          </span>
+        </div>
       </div>
     </div>
   );

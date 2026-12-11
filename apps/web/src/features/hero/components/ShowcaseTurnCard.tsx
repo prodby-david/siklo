@@ -1,5 +1,7 @@
-import { motion } from "framer-motion";
+"use client";
+
 import { CheckCircle2, Clock, Award, ChevronRight } from "lucide-react";
+import { MotionTabIndicator } from "@/shared/motion";
 import { ShowcaseTurnCardProps } from "../types/hero.types";
 
 export default function ShowcaseTurnCard({
@@ -11,62 +13,67 @@ export default function ShowcaseTurnCard({
   const isCurrent = member.status === "current";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
+    <button
+      type="button"
       onClick={() => onSelect(member.payoutTurn)}
-      className={`flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-3.5 rounded-2xl border transition-all cursor-pointer gap-2.5 sm:gap-0 ${
-        isSelected
-          ? "bg-brand-accent/10 border-brand-accent scale-[1.01]"
-          : "bg-card border-neutral-border/60 hover:border-brand-accent/30"
+      className={`relative flex w-full cursor-pointer flex-col justify-between gap-2.5 px-6 py-4 text-left transition-colors duration-150 sm:flex-row sm:items-center sm:gap-4 sm:px-8 ${
+        isSelected ? "bg-card" : "bg-card hover:bg-surface-sunken/50"
       }`}
     >
-      <div className="flex items-center gap-3">
+      {isSelected && (
+        <MotionTabIndicator
+          layoutId="hero-showcase-turn-active"
+          className="pointer-events-none absolute inset-0 bg-brand-accent-soft/55"
+        />
+      )}
+      <div className="relative z-10 flex items-center gap-3.5">
         <div
-          className={`flex items-center justify-center w-8 h-8 rounded-xl font-extrabold text-xs shrink-0 ${
+          className={`siklo-tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-xs font-bold ${
             isCurrent
               ? "bg-brand-accent text-brand-accent-foreground"
               : isPaid
-              ? "border border-success/30 bg-success-bg text-success"
-              : "bg-neutral-subtext/10 text-neutral-subtext"
+                ? "bg-surface-sunken text-success"
+                : "bg-surface-sunken text-neutral-subtext"
           }`}
         >
           #{member.payoutTurn}
         </div>
 
         <div>
-          <h4 className="text-xs sm:text-sm font-bold text-foreground">
-            {member.name}
-          </h4>
-          <span className="text-[11px] text-neutral-subtext font-medium">
-            Turn #{member.payoutTurn} • ₱
-            {member.contributionAmount.toLocaleString()}
+          <h4 className="text-sm font-semibold text-foreground">{member.name}</h4>
+          <span className="siklo-tabular text-xs font-normal text-neutral-subtext">
+            ₱{member.contributionAmount.toLocaleString()} contribution
           </span>
         </div>
       </div>
 
-      <div className="flex items-center justify-between sm:justify-end gap-2.5">
+      <div className="relative z-10 flex items-center justify-between gap-3 sm:justify-end">
         <div className="flex items-center gap-1.5">
           {isPaid && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-success/25 bg-success-bg px-2.5 py-0.5 text-[10px] font-extrabold text-success">
-              <CheckCircle2 className="w-3 h-3" /> Paid
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+              <CheckCircle2 className="h-3.5 w-3.5" /> Paid
             </span>
           )}
           {isCurrent && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-accent px-2.5 py-0.5 text-[10px] font-extrabold text-brand-accent-foreground shadow-xs">
-              <Award className="w-3 h-3" /> Receiving Now
+            <span className="inline-flex items-center gap-1 rounded-sm bg-brand-accent-soft px-2.5 py-0.5 text-xs font-semibold text-brand-accent">
+              <Award className="h-3.5 w-3.5" /> Receiving now
             </span>
           )}
           {!isPaid && !isCurrent && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-neutral-subtext/10 text-neutral-subtext text-[10px] font-bold">
-              <Clock className="w-3 h-3" /> Upcoming
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-subtext">
+              <Clock className="h-3.5 w-3.5" /> Upcoming
             </span>
           )}
         </div>
 
-        <ChevronRight className="w-4 h-4 text-neutral-subtext shrink-0" />
+        <ChevronRight
+          className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+            isSelected
+              ? "translate-x-0.5 text-brand-accent"
+              : "text-neutral-subtext/70"
+          }`}
+        />
       </div>
-    </motion.div>
+    </button>
   );
 }

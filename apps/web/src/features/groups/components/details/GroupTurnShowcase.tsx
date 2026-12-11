@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import GroupTurnShowcaseHeader from "./showcase/elements/GroupTurnShowcaseHeader";
 import TurnDetailPanel from "./showcase/TurnDetailPanel";
 import TurnQueue from "./showcase/TurnQueue";
@@ -50,8 +49,12 @@ export default function GroupTurnShowcase({
     hasSelectedMemberPaidOrganizerFee,
     hasCurrentMemberPaidOrganizerFee,
     completedDisbursementDates,
+    readyForPayoutTurns,
     confirmedTurns,
     disbursedTurns,
+    activePaidUserIds,
+    activePendingUserIds,
+    activeRejectedUserIds,
     currentCycle,
     currentTurn,
     isSelectingSlot,
@@ -79,12 +82,7 @@ export default function GroupTurnShowcase({
   });
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full rounded-3xl border border-neutral-border bg-card p-4 sm:p-6 shadow-xs relative overflow-hidden space-y-4"
-    >
+    <div className="relative w-full space-y-5 overflow-hidden rounded-sm border border-neutral-border bg-card p-5 sm:p-6">
       <GroupTurnShowcaseHeader
         payoutSequence={payoutSequence}
         groupId={groupId}
@@ -96,7 +94,7 @@ export default function GroupTurnShowcase({
         totalPayoutNum={totalPayoutNum}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
         <TurnQueue
           memberships={sortedMemberships}
           rounds={rounds}
@@ -105,11 +103,16 @@ export default function GroupTurnShowcase({
           currentCycle={currentCycle}
           currentTurn={currentTurn}
           hasStarted={hasStarted}
+          isCycleDone={isCycleDone}
           startDate={startDate}
           billingCycle={billingCycle}
           completedDisbursementDates={completedDisbursementDates}
+          readyForPayoutTurns={readyForPayoutTurns}
           confirmedTurns={confirmedTurns}
           disbursedTurns={disbursedTurns}
+          activePaidUserIds={activePaidUserIds}
+          activePendingUserIds={activePendingUserIds}
+          activeRejectedUserIds={activeRejectedUserIds}
           organizerId={organizerId}
           onSelectTurn={setSelectedTurn}
         />
@@ -163,15 +166,17 @@ export default function GroupTurnShowcase({
             isConfirmingPayoutReceipt={isConfirmingPayoutReceipt}
           />
         ) : (
-          <OrganizerInviteSection
-            groupId={groupId}
-            inviteCode={inviteCode}
-            maxMembers={maxMembers}
-            membershipsCount={sortedMemberships.length}
-            isOrganizer={isOrganizer}
-          />
+          <div className="min-w-0 xl:col-span-7">
+            <OrganizerInviteSection
+              groupId={groupId}
+              inviteCode={inviteCode}
+              maxMembers={maxMembers}
+              membershipsCount={sortedMemberships.length}
+              isOrganizer={isOrganizer}
+            />
+          </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

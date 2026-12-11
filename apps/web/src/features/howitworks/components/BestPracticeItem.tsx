@@ -6,18 +6,18 @@ interface BestPracticeItemProps {
 
 export default function BestPracticeItem({ practice }: BestPracticeItemProps) {
   return (
-    <div className="p-5 rounded-2xl border border-brand-accent/25 bg-card/80 backdrop-blur-xl flex flex-col gap-2 hover:border-brand-accent/50 transition-all duration-300 shadow-xs">
-      <div className="flex items-center gap-2.5">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-accent/15 border border-brand-accent/30 text-xs font-black text-brand-accent">
-          {practice.stepNumber}
-        </span>
-        <h4 className="text-sm font-extrabold text-foreground">
+    <div className="flex items-start gap-4 px-6 py-5 sm:px-8">
+      <span className="siklo-display siklo-tabular text-lg leading-tight text-brand-accent">
+        0{practice.stepNumber}
+      </span>
+      <div className="flex flex-col gap-1">
+        <h4 className="font-heading text-base font-bold tracking-[-0.015em] text-foreground">
           {practice.title}
         </h4>
+        <p className="text-pretty text-sm font-normal leading-[1.65] text-neutral-subtext">
+          {practice.description}
+        </p>
       </div>
-      <p className="text-xs text-neutral-subtext leading-relaxed font-normal ml-8">
-        {practice.description}
-      </p>
     </div>
   );
 }

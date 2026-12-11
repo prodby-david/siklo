@@ -1,4 +1,8 @@
+"use client";
+
 import type { ReactNode, InputHTMLAttributes } from "react";
+import { useErrorShake } from "@/shared/hooks/useErrorShake";
+import FormFieldError from "@/shared/components/feedback/FormFieldError";
 
 type InputProps = {
   label?: string;
@@ -23,21 +27,31 @@ export default function FormInput({
 }: InputProps) {
   const registerProps = register && label ? register(label as never) : {};
   const errorKey = label || props.name || props.id || "";
-  const hasError = errorKey && errors && errors[errorKey];
+  const errorMessage = errorKey ? errors?.[errorKey]?.message : undefined;
+  const hasError = Boolean(errorKey && errors && errors[errorKey]);
+  const isShaking = useErrorShake(hasError, errorMessage);
 
   return (
     <div className="flex flex-col gap-1.5 flex-1">
       {labelText !== "" && (
         <label
           htmlFor={label || props.id}
-          className="text-[11px] font-bold text-neutral-subtext uppercase tracking-wider"
+          className="text-[13px] font-semibold tracking-[-0.005em] text-foreground/90"
         >
           {labelText || label}
         </label>
       )}
-      <div className="relative flex items-center">
+      <div
+        className={`group relative flex items-center ${isShaking ? "siklo-error-shake" : ""}`}
+      >
         {icon && (
-          <span className="absolute left-3.5 text-neutral-subtext pointer-events-none transition-colors duration-150">
+          <span
+            className={`absolute left-3.5 pointer-events-none transition-colors duration-150 ${
+              hasError
+                ? "text-danger"
+                : "text-neutral-subtext/80 group-focus-within:text-brand-accent"
+            }`}
+          >
             {icon}
           </span>
         )}
@@ -46,22 +60,19 @@ export default function FormInput({
           name={label || props.name}
           placeholder={placeholder}
           type={type}
-          className={`w-full py-2.5 text-xs font-medium border rounded-2xl transition-all duration-200 disabled:bg-muted disabled:text-neutral-subtext disabled:cursor-not-allowed focus:outline-none ${
-            icon ? "pl-10" : "px-3.5"
+          aria-invalid={hasError}
+          className={`h-11 w-full text-sm font-normal border rounded-sm transition-colors duration-150 disabled:bg-surface-sunken disabled:text-neutral-subtext disabled:cursor-not-allowed focus:outline-none focus-visible:outline-none ${
+            icon ? "pl-10 pr-3.5" : "px-3.5"
           } ${
             hasError
-              ? "border-danger focus:ring-2 focus:ring-danger/20 focus:border-danger bg-danger-bg/10 text-foreground"
-              : "border-neutral-border focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent bg-background/60 hover:border-brand-accent/30 focus:bg-background text-foreground placeholder:text-neutral-subtext/60"
+              ? "border-danger bg-danger-bg/20 text-foreground placeholder:text-neutral-subtext/70 focus:ring-2 focus:ring-danger/20 focus:border-danger"
+              : "border-input bg-card dark:bg-surface-sunken text-foreground placeholder:text-neutral-subtext/70 hover:border-neutral-border-strong focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/25"
           } ${className || ""}`}
           {...registerProps}
           {...props}
         />
       </div>
-      {hasError && (
-        <p className="text-danger text-[11px] font-medium mt-0.5">
-          {errors[errorKey]?.message}
-        </p>
-      )}
+      <FormFieldError message={hasError ? errorMessage : undefined} />
     </div>
   );
 }

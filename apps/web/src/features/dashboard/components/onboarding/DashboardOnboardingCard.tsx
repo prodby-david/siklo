@@ -1,15 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Wallet,
-  Users,
-  PlusCircle,
-  ClipboardCheck,
-  ArrowRight,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { CycleMilestoneSeal } from "@/shared/components/delight";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
 import { hasUsablePaymentAccount } from "@/shared/utils/hasUsablePaymentAccount";
 import JoinGroupModal from "@/features/groups/components/modals/JoinGroupModal";
@@ -20,124 +13,104 @@ export default function DashboardOnboardingCard() {
   const isAccountSetup = hasUsablePaymentAccount(user?.paymentAccounts);
 
   return (
-    <section className="w-full rounded-3xl border border-neutral-border bg-card p-6 sm:p-8 shadow-xs space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-border/60 pb-5">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-brand-accent/10 text-brand-accent border border-brand-accent/20 shrink-0">
-            <ClipboardCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-foreground leading-tight">
-              Get Started with Siklo
-            </h2>
-            <p className="text-xs sm:text-sm text-neutral-subtext mt-0.5">
-              Complete these steps to begin saving and tracking your paluwagan turns.
-            </p>
-          </div>
-        </div>
-
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border border-brand-accent/30 bg-brand-accent/10 text-brand-accent self-start sm:self-auto">
-          Starter Checklist
-        </span>
+    <section className="w-full siklo-surface overflow-hidden">
+      <div className="siklo-surface-anchor border-b border-surface-inverse-border p-6 sm:p-7">
+        <h2 className="text-lg sm:text-xl siklo-display text-surface-inverse-foreground">
+          Get Started with Siklo
+        </h2>
+        <p className="text-[13px] sm:text-sm text-surface-inverse-muted mt-1.5 leading-relaxed tracking-[0.005em] text-pretty max-w-[60ch]">
+          Join or start your first savings circle right away. Cash works out of
+          the box, and digital accounts are optional.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl border border-neutral-border/70 bg-neutral-table-stripe/30 flex flex-col justify-between gap-4 shadow-2xs hover:border-neutral-border transition-all">
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-neutral-border">
+        <div className="p-6 flex flex-col justify-between gap-5">
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-brand-accent/10 text-brand-accent border border-brand-accent/20 shrink-0">
-                <Wallet className="w-4.5 h-4.5" />
-              </div>
-              {isAccountSetup ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-bg px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-success">
-                  <CheckCircle2 className="w-3 h-3" /> Ready
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning-bg px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-warning">
-                  <AlertCircle className="w-3 h-3" /> Required
-                </span>
-              )}
-            </div>
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-brand-primary text-primary-foreground text-xs font-bold siklo-tabular">
+              1
+            </span>
 
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-                Step 1
-              </span>
-              <h3 className="text-sm font-extrabold text-foreground leading-tight">
-                Setup Payout Account
-              </h3>
-              <p className="text-[11px] text-neutral-subtext leading-relaxed">
-                Add your GCash, Maya, or bank account so organizers can disburse your lump sum when your turn arrives.
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-neutral-border/50">
-            <Link
-              href="/settings"
-              className="inline-flex items-center justify-between w-full text-xs font-bold text-brand-accent hover:text-brand-accent-hover transition-colors cursor-pointer group"
-            >
-              <span>{isAccountSetup ? "Manage Payment Accounts" : "Configure Payout"}</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl border border-neutral-border/70 bg-neutral-table-stripe/30 flex flex-col justify-between gap-4 shadow-2xs hover:border-neutral-border transition-all">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-brand-accent/10 text-brand-accent border border-brand-accent/20 shrink-0">
-                <Users className="w-4.5 h-4.5" />
-              </div>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border border-neutral-border/70 bg-neutral-table-stripe text-neutral-subtext">
-                Have Code
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-                Step 2
-              </span>
-              <h3 className="text-sm font-extrabold text-foreground leading-tight">
+            <div className="space-y-1.5">
+              <h3 className="text-sm sm:text-base font-bold tracking-[-0.015em] text-foreground leading-snug text-balance">
                 Join a Savings Circle
               </h3>
-              <p className="text-[11px] text-neutral-subtext leading-relaxed">
-                Enter an invite code provided by your circle organizer to claim an available rotation slot.
+              <p className="text-[13px] text-neutral-subtext leading-relaxed text-pretty">
+                Enter an organizer&apos;s invite code to claim an open rotation
+                slot right away.
               </p>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-neutral-border/50 flex items-center justify-between">
+          <div className="pt-3.5 border-t border-neutral-border flex items-center justify-between">
             <JoinGroupModal />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl border border-neutral-border/70 bg-neutral-table-stripe/30 flex flex-col justify-between gap-4 shadow-2xs hover:border-neutral-border transition-all">
+        <div className="p-6 flex flex-col justify-between gap-5">
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-brand-accent/10 text-brand-accent border border-brand-accent/20 shrink-0">
-                <PlusCircle className="w-4.5 h-4.5" />
-              </div>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border border-brand-accent/30 bg-brand-accent/10 text-brand-accent">
-                Organizer
-              </span>
-            </div>
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-surface-sunken text-foreground text-xs font-bold siklo-tabular">
+              2
+            </span>
 
-            <div className="space-y-1">
-              <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-                Step 3
-              </span>
-              <h3 className="text-sm font-extrabold text-foreground leading-tight">
+            <div className="space-y-1.5">
+              <h3 className="text-sm sm:text-base font-bold tracking-[-0.015em] text-foreground leading-snug text-balance">
                 Start Your Own Circle
               </h3>
-              <p className="text-[11px] text-neutral-subtext leading-relaxed">
-                Create a paluwagan circle, define contribution amounts and cycles, and invite trusted members.
+              <p className="text-[13px] text-neutral-subtext leading-relaxed text-pretty">
+                Launch a cash circle immediately, set your schedule, and invite
+                trusted members.
               </p>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-neutral-border/50 flex items-center justify-between">
+          <div className="pt-3.5 border-t border-neutral-border flex items-center justify-between">
             <CreateGroupButton />
+          </div>
+        </div>
+
+        <div className="p-6 flex flex-col justify-between gap-5">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              {isAccountSetup ? (
+                <CycleMilestoneSeal size={28} tone="success" variant="complete" />
+              ) : (
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-surface-sunken text-foreground text-xs font-bold siklo-tabular">
+                  3
+                </span>
+              )}
+              {isAccountSetup ? (
+                <span className="inline-flex items-center gap-1 rounded-sm bg-success-bg/75 px-2.5 py-0.5 text-xs font-semibold text-success">
+                  Ready
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-sm bg-surface-sunken px-2.5 py-0.5 text-xs font-semibold text-neutral-subtext">
+                  Optional
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-sm sm:text-base font-bold tracking-[-0.015em] text-foreground leading-snug text-balance">
+                Add Digital Payout
+              </h3>
+              <p className="text-[13px] text-neutral-subtext leading-relaxed text-pretty">
+                Add GCash, Maya, or your bank account anytime to enable online
+                payouts and collections.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-3.5 border-t border-neutral-border">
+            <Link
+              href="/settings"
+              className="inline-flex min-h-[40px] items-center justify-between w-full px-4 rounded-sm text-xs font-semibold border border-neutral-border bg-card text-foreground hover:border-neutral-border-strong hover:bg-surface-sunken/60 transition-colors cursor-pointer group"
+            >
+              <span>
+                {isAccountSetup ? "Manage Payment Accounts" : "Add in Settings"}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
           </div>
         </div>
       </div>

@@ -24,15 +24,15 @@ export default function ReceiptImagePreviewModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl max-h-[calc(100dvh-2rem)] p-4 sm:p-6 flex flex-col gap-3.5 overflow-y-auto">
-        <DialogHeader className="w-full pb-2.5 border-b border-neutral-border/60">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto p-5 sm:max-w-2xl sm:p-6">
+        <DialogHeader className="w-full border-b border-neutral-border pb-3">
           <div className="flex items-center justify-between gap-2 pr-6">
-            <DialogTitle className="text-sm font-extrabold text-foreground">
+            <DialogTitle className="siklo-display text-base text-foreground sm:text-lg">
               {title}
             </DialogTitle>
             {payment?.group && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-neutral-subtext bg-neutral-table-stripe px-2 py-0.5 rounded-full border border-neutral-border/60">
-                <Users className="w-3 h-3 text-brand-accent" />
+              <span className="inline-flex items-center gap-1 rounded-sm border border-neutral-border bg-surface-sunken px-2.5 py-0.5 text-[11px] font-bold text-foreground">
+                <Users className="h-3 w-3 text-brand-accent" />
                 <span>{payment.group.name}</span>
               </span>
             )}
@@ -40,36 +40,37 @@ export default function ReceiptImagePreviewModal({
         </DialogHeader>
 
         {payment && (
-          <div className="p-3 rounded-2xl border border-brand-accent/20 bg-brand-accent/5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <div className="flex flex-col gap-0.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-extrabold text-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-neutral-border bg-surface-sunken/70 p-3.5 text-xs">
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-bold text-foreground">
                   {payment.user?.name || "Member"}
                 </span>
-                <span className="text-[10px] font-bold text-brand-accent bg-brand-accent/15 px-2 py-0.5 rounded-full">
+                <span className="rounded-sm bg-brand-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-accent siklo-tabular">
                   Turn #{payment.round?.roundNumber || 1}
                 </span>
-                <span className="text-[10px] font-bold text-neutral-subtext">
-                  {payment.paymentMethod}
+                <span className="font-medium text-neutral-subtext">
+                  {payment.paymentMethod.replace("_", " ")}
                 </span>
               </div>
               {payment.referenceNumber && (
-                <span className="text-[11px] text-neutral-subtext">
-                  Ref: <strong className="text-foreground">{payment.referenceNumber}</strong>
+                <span className="text-xs text-neutral-subtext">
+                  Ref:{" "}
+                  <strong className="font-mono font-semibold tracking-wider text-foreground siklo-tabular">
+                    {payment.referenceNumber}
+                  </strong>
                 </span>
               )}
             </div>
 
-            <div className="flex items-baseline gap-1">
-              <span className="text-[10px] text-neutral-subtext font-semibold uppercase">Total:</span>
-              <span className="text-base font-black text-foreground">
-                ₱{payment.totalAmount.toLocaleString()}
-              </span>
-            </div>
+            <span className="siklo-metric text-xl text-foreground">
+              <span className="siklo-currency text-neutral-subtext">₱</span>
+              {payment.totalAmount.toLocaleString()}
+            </span>
           </div>
         )}
 
-        <div className="relative w-full h-[36vh] sm:h-[48vh] max-h-[420px] rounded-2xl overflow-hidden bg-neutral-subtext/5 flex items-center justify-center border border-neutral-border/60">
+        <div className="relative flex h-[36vh] max-h-[420px] w-full items-center justify-center overflow-hidden rounded-sm border border-neutral-border bg-surface-sunken sm:h-[48vh]">
           {imageUrl ? (
             <Image
               src={imageUrl}
@@ -80,14 +81,14 @@ export default function ReceiptImagePreviewModal({
             />
           ) : (
             <div className="flex flex-col items-center justify-center gap-2 text-neutral-subtext">
-              <FileImage className="w-8 h-8 opacity-40" />
+              <FileImage className="h-8 w-8 opacity-40" />
               <span className="text-xs font-semibold">No Receipt Image Uploaded</span>
             </div>
           )}
         </div>
 
         {payment && (onApprove || onReject) && (
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2 border-t border-neutral-border/60">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border pt-3 sm:flex-row sm:items-center sm:justify-end">
             {onReject && (
               <button
                 type="button"
@@ -96,9 +97,9 @@ export default function ReceiptImagePreviewModal({
                   onClose();
                   onReject(payment.id, payment.user?.name || "Member");
                 }}
-                className="w-full sm:w-auto inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 sm:py-2 text-xs font-bold text-danger transition-all hover:opacity-80 active:scale-95 disabled:opacity-50"
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-danger-border bg-danger-bg px-5 text-xs font-extrabold text-danger transition-opacity hover:opacity-85 active:scale-98 disabled:opacity-50 sm:w-auto"
               >
-                <UserX className="w-3.5 h-3.5" />
+                <UserX className="h-4 w-4" />
                 <span>Reject</span>
               </button>
             )}
@@ -111,9 +112,9 @@ export default function ReceiptImagePreviewModal({
                   await onApprove(payment.id);
                   onClose();
                 }}
-                className="w-full sm:w-auto inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-success px-4 py-2.5 sm:py-2 text-xs font-bold text-brand-accent-foreground shadow-xs transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm bg-success px-5 text-xs font-extrabold text-brand-accent-foreground transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-50 sm:w-auto"
               >
-                <Check className="w-3.5 h-3.5" />
+                <Check className="h-4 w-4 stroke-[2.5]" />
                 <span>{isProcessing ? "Approving..." : "Approve Payment"}</span>
               </button>
             )}

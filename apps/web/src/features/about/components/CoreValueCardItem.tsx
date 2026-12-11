@@ -3,6 +3,8 @@ import {
   Zap,
   Users,
   Lock,
+  Eye,
+  RotateCw,
   type LucideIcon,
 } from "lucide-react";
 import type { CoreValueCardItemProps } from "../types/about.types";
@@ -12,30 +14,31 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Zap,
   Users,
   Lock,
+  Eye,
+  RotateCw,
 };
 
 export default function CoreValueCardItem({ item }: CoreValueCardItemProps) {
   const IconComponent = ICON_MAP[item.iconName] || ShieldCheck;
 
   return (
-    <div className="flex flex-col gap-4 p-6 sm:p-7 rounded-3xl border border-brand-accent/25 bg-card/80 backdrop-blur-xl relative z-10 hover:border-brand-accent/50 transition-all duration-300 shadow-xs">
-      <div className="flex items-center justify-between">
-        <div className="h-11 w-11 rounded-2xl bg-brand-accent/10 border border-brand-accent/20 text-brand-accent flex items-center justify-center">
-          <IconComponent className="h-5 w-5" />
+    <div className="flex w-full flex-col justify-between gap-6">
+      <div className="flex flex-col gap-4">
+        <IconComponent className="h-5 w-5 text-brand-accent" />
+
+        <div className="flex flex-col gap-2">
+          <h3 className="font-heading text-lg font-bold tracking-[-0.02em] text-foreground sm:text-xl">
+            {item.title}
+          </h3>
+          <p className="text-pretty text-sm font-normal leading-[1.65] text-neutral-subtext">
+            {item.description}
+          </p>
         </div>
-        <span className="text-[10px] font-extrabold text-brand-accent bg-brand-accent/10 px-2.5 py-1 rounded-full border border-brand-accent/20">
-          {item.highlightText}
-        </span>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <h4 className="text-base font-extrabold text-foreground">
-          {item.title}
-        </h4>
-        <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal">
-          {item.description}
-        </p>
-      </div>
+      <span className="siklo-label text-brand-accent">
+        {item.highlightText}
+      </span>
     </div>
   );
 }

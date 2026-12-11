@@ -14,10 +14,11 @@ export default function NotificationLoadMore({
   const remaining = totalCount - visibleCount;
 
   return (
-    <div className="pt-2 pb-1 flex flex-col items-center gap-2">
+    <div className="pt-2 pb-1">
       <button
+        type="button"
         onClick={onToggleExpand}
-        className="w-full py-2.5 px-4 rounded-2xl bg-neutral-table-stripe hover:bg-neutral-subtext/10 border border-neutral-border/60 text-foreground text-xs font-bold transition-all duration-150 active:scale-95 flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+        className="w-full py-2.5 px-4 rounded-sm bg-surface-sunken hover:border-neutral-border-strong border border-neutral-border text-foreground text-xs font-semibold transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer"
       >
         {isExpanded ? (
           <>
@@ -31,10 +32,6 @@ export default function NotificationLoadMore({
           </>
         )}
       </button>
-
-      <span className="text-[10px] font-semibold text-neutral-subtext">
-        Showing {visibleCount} of {totalCount} notifications
-      </span>
     </div>
   );
 }

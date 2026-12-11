@@ -1,18 +1,47 @@
 import type { TrustCardItemProps } from "../types/about.types";
 import getIcon from "../utils/getIcon";
 
-export default function TrustCardItem({ item }: TrustCardItemProps) {
-  return (
-    <div className="h-full p-6 rounded-3xl border border-brand-accent/25 bg-card/80 backdrop-blur-xl flex flex-col justify-between gap-4 hover:border-brand-accent/50 transition-all duration-300 shadow-xs">
-      <div className="h-10 w-10 rounded-2xl bg-brand-accent/10 border border-brand-accent/20 text-brand-accent flex items-center justify-center">
-        {getIcon(item.id)}
-      </div>
+interface ExtendedTrustCardItemProps extends TrustCardItemProps {
+  featured?: boolean;
+}
 
-      <div className="flex flex-col gap-1.5">
-        <h4 className="text-sm font-extrabold text-foreground">
+export default function TrustCardItem({
+  item,
+  featured = false,
+}: ExtendedTrustCardItemProps) {
+  return (
+    <div
+      className={`flex h-full flex-col justify-between gap-4 rounded-sm p-6 transition-colors duration-150 sm:p-7 ${
+        featured
+          ? "siklo-surface-anchor shadow-elevated"
+          : "border border-neutral-border bg-card hover:border-neutral-border-strong"
+      }`}
+    >
+      {featured ? (
+        <div className="flex h-10 w-10 items-center justify-center rounded-sm bg-white/[0.08]">
+          {getIcon(item.id, "text-teal-400")}
+        </div>
+      ) : (
+        getIcon(item.id, "text-brand-accent")
+      )}
+
+      <div className="flex flex-col gap-2">
+        <h3
+          className={`font-heading tracking-[-0.02em] ${
+            featured
+              ? "text-xl font-extrabold text-surface-inverse-foreground sm:text-2xl"
+              : "text-base font-bold text-foreground sm:text-lg"
+          }`}
+        >
           {item.title}
-        </h4>
-        <p className="text-xs text-neutral-subtext leading-relaxed font-normal">
+        </h3>
+        <p
+          className={`text-pretty text-sm font-normal leading-[1.65] ${
+            featured
+              ? "max-w-[56ch] tracking-[0.005em] text-surface-inverse-muted"
+              : "text-neutral-subtext"
+          }`}
+        >
           {item.description}
         </p>
       </div>

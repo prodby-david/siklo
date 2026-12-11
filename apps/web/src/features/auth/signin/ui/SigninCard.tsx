@@ -9,50 +9,48 @@ import type { FeatureHighlight } from "@/features/auth/shared/types/auth-info.ty
 const signinHighlights: FeatureHighlight[] = [
   {
     icon: <ShieldCheck className="h-4 w-4" />,
-    title: "Secure & Transparent",
-    description: "Every transaction and payout is visible to all members.",
+    title: "Shared Visibility",
+    description: "Every contribution and payout stays visible to the group.",
   },
   {
     icon: <RefreshCw className="h-4 w-4" />,
-    title: "Automated Cycles",
-    description: "Systematically handles turns and payouts automatically.",
+    title: "Clear Turn Order",
+    description: "Cycle schedules and payout turns stay organized automatically.",
   },
   {
     icon: <Coins className="h-4 w-4" />,
-    title: "Track Progress",
-    description: "Monitor personal and group savings milestones in real-time.",
+    title: "Real-Time Progress",
+    description: "Track personal and group savings milestones at a glance.",
   },
 ];
 
 export default function SigninCard() {
   return (
-    <div className="w-full max-w-4xl bg-card/90 backdrop-blur-xl border border-brand-accent/20 rounded-3xl flex flex-col md:flex-row overflow-hidden transition-all duration-300">
+    <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-sm siklo-surface-elevated md:grid-cols-12">
       <AuthInfoPanel
         title="Manage your funds, together."
-        subtitle="Siklo makes Paluwagan transparent, secure, and hassle-free. Keep track of cycle turns, contribution logs, and group status in one place."
+        subtitle="Track cycle turns, contributions, and group payouts in one shared ledger."
         highlights={signinHighlights}
       />
 
-      <div className="w-full md:w-7/12 p-6 sm:p-10 flex flex-col gap-6 justify-center">
-        <div className="flex flex-col items-center text-center gap-2">
-          <div className="flex flex-col gap-1.5 items-center">
-            <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-              Welcome Back
-            </h2>
-            <p className="text-xs text-neutral-subtext max-w-sm">
-              Sign in to access your Paluwagan cycles, contributions, and group logs.
-            </p>
-          </div>
+      <div className="flex w-full min-w-0 flex-col justify-center gap-7 bg-card p-6 sm:p-10 md:col-span-7 lg:p-12">
+        <div className="flex flex-col gap-2 text-left">
+          <h1 className="text-3xl sm:text-[2rem] siklo-display text-foreground">
+            Welcome Back
+          </h1>
+          <p className="text-sm sm:text-[15px] text-neutral-subtext leading-relaxed max-w-[42ch] text-pretty">
+            Sign in to view your active cycles and group logs.
+          </p>
         </div>
 
         <SigninForm />
 
-        <div className="border-t border-neutral-border/80 pt-4 text-center">
-          <p className="text-xs text-neutral-subtext font-medium">
+        <div className="border-t border-neutral-border/80 pt-5 text-center sm:text-left">
+          <p className="text-sm text-neutral-subtext">
             Don&apos;t have an account?{" "}
             <Link
               href="/signup"
-              className="font-extrabold text-brand-accent hover:text-brand-accent-hover transition-colors hover:underline"
+              className="font-bold text-brand-accent hover:text-brand-accent-hover transition-colors hover:underline"
             >
               Sign Up
             </Link>

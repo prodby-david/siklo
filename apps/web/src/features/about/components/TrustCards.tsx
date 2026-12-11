@@ -1,46 +1,47 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
 import { trustItems } from "../constants/about.constants";
 import TrustCardItem from "./TrustCardItem";
-import { ShieldCheck } from "lucide-react";
 
 export default function TrustCards() {
   return (
-    <div className="w-full flex flex-col gap-10">
+    <div className="grid w-full grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
       <motion.div
-        initial={{ opacity: 0, y: 25 }}
+        initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-40px" }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="flex flex-col items-center text-center gap-3 max-w-2xl mx-auto"
+        viewport={SIKLO_VIEWPORT}
+        transition={{ duration: 0.4, ease: SIKLO_EASE }}
+        className="flex flex-col gap-4 lg:sticky lg:top-28 lg:col-span-4"
       >
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/15 border border-brand-accent/30 text-brand-accent text-xs font-bold">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Guaranteed Transparency</span>
-        </div>
-
-        <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+        <h2 className="siklo-display text-3xl text-foreground sm:text-4xl lg:text-5xl">
           Why Trust Siklo?
-        </h3>
+        </h2>
 
-        <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal">
+        <p className="text-pretty text-sm font-medium leading-[1.65] text-neutral-subtext sm:text-base">
           How we ensure transparency, clarity, and reliability in all your
           Paluwagan cycles.
         </p>
       </motion.div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-8">
         {trustItems.map((item, index) => (
           <motion.div
             key={item.id}
-            initial={{ opacity: 0, y: 25 }}
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-30px" }}
-            transition={{ duration: 0.45, delay: index * 0.1, ease: "easeOut" }}
-            className="h-full flex flex-col"
+            viewport={SIKLO_VIEWPORT}
+            transition={{
+              duration: 0.38,
+              delay: Math.min(index * 0.045, 0.18),
+              ease: SIKLO_EASE,
+            }}
+            className={`flex h-full flex-col ${
+              index === 0 ? "sm:col-span-2" : ""
+            }`}
           >
-            <TrustCardItem item={item} />
+            <TrustCardItem item={item} featured={index === 0} />
           </motion.div>
         ))}
       </div>

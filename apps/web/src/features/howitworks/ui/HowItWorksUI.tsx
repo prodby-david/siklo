@@ -9,13 +9,19 @@ export default function HowItWorksUI() {
         <HowItWorksSection />
       </div>
 
-      <section id="cycle-calculator" className="w-full bg-transparent relative z-10 border-y border-brand-accent/20 py-16 sm:py-24 transition-colors duration-300 scroll-mt-24">
+      <section
+        id="cycle-calculator"
+        className="relative z-10 w-full scroll-mt-24 border-y border-neutral-border bg-surface-sunken/70 py-20 transition-colors duration-300 sm:py-28"
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <PaluwaganSimulator />
         </div>
       </section>
 
-      <section id="best-practices" className="w-full bg-transparent relative z-10 py-16 sm:py-24 border-b border-brand-accent/20 scroll-mt-24">
+      <section
+        id="best-practices"
+        className="relative z-10 w-full scroll-mt-24 border-b border-neutral-border bg-transparent py-20 sm:py-28"
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <PaluwaganGuide />
         </div>

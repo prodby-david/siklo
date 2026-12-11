@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import {
   RotateCcw,
   BookOpen,
@@ -36,41 +35,96 @@ const iconMap: Record<string, LucideIcon> = {
   FileText,
 };
 
-export default function FeatureCard({ feature }: { feature: FeatureItem }) {
+interface FeatureCardProps {
+  feature: FeatureItem;
+  variant?: "default" | "dark" | "accent";
+}
+
+export default function FeatureCard({
+  feature,
+  variant = "default",
+}: FeatureCardProps) {
   const IconComponent = iconMap[feature.iconName] || HelpCircle;
+  const isDark = variant === "dark";
+  const isAccent = variant === "accent";
 
   return (
-    <motion.div
+    <div
       id={feature.id}
-      whileHover={{ y: -5, transition: { duration: 0.15, ease: "easeOut" } }}
-      className="group relative z-10 flex flex-col justify-between gap-5 p-5 sm:p-6 bg-background border border-neutral-border rounded-2xl hover:border-brand-accent/40 hover:shadow-md transition-all duration-150 ease-out overflow-hidden h-full min-h-[220px] flex-1 scroll-mt-28"
+      className={`group relative z-10 flex h-full flex-1 scroll-mt-28 flex-col justify-between gap-5 overflow-hidden rounded-sm transition-colors duration-150 ${
+        isDark
+          ? "siklo-surface-anchor p-7 shadow-elevated sm:p-8"
+          : isAccent
+            ? "border border-brand-accent/45 bg-card p-7 sm:p-8"
+            : "border border-neutral-border bg-card p-6 hover:border-neutral-border-strong"
+      }`}
     >
-
-      <div className="flex flex-col gap-4 relative z-10">
-        <div className="flex items-center justify-between w-full">
-          <div className="flex items-center justify-center h-10 w-10 rounded-2xl bg-brand-accent/15 border border-brand-accent/25 text-brand-accent group-hover:scale-105 transition-transform duration-300 shrink-0">
-            <IconComponent className="h-5 w-5" />
-          </div>
+      <div className="relative z-10 flex flex-col gap-4">
+        <div className="flex w-full items-center justify-between gap-3">
+          {isDark || isAccent ? (
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-sm ${
+                isDark
+                  ? "bg-white/[0.08] text-teal-400"
+                  : "bg-brand-accent-soft text-brand-accent"
+              }`}
+            >
+              <IconComponent className="h-5 w-5" />
+            </div>
+          ) : (
+            <IconComponent className="h-5 w-5 shrink-0 text-brand-accent" />
+          )}
 
           {feature.highlightBadge && (
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-accent/10 text-brand-accent border border-brand-accent/20">
+            <span
+              className={`text-xs font-semibold ${
+                isDark
+                  ? "rounded-sm border border-teal-400/30 bg-teal-400/12 px-2.5 py-0.5 text-teal-200"
+                  : isAccent
+                    ? "rounded-sm bg-brand-accent-soft px-2.5 py-0.5 text-brand-accent"
+                    : "text-neutral-subtext"
+              }`}
+            >
               {feature.highlightBadge}
             </span>
           )}
         </div>
 
-        <div className="flex flex-col gap-1 mt-1">
-          <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider">
-            {feature.subtitle}
-          </span>
-          <h4 className="text-sm sm:text-base font-bold text-foreground group-hover:text-brand-accent transition-colors duration-200">
+        <div className="flex flex-col gap-2">
+          <h3
+            className={`transition-colors duration-150 ${
+              isDark
+                ? "siklo-display text-xl text-surface-inverse-foreground sm:text-2xl"
+                : isAccent
+                  ? "siklo-display text-xl font-bold text-foreground sm:text-2xl"
+                  : "text-base font-bold tracking-[-0.015em] text-foreground sm:text-lg"
+            }`}
+          >
             {feature.title}
-          </h4>
-          <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed mt-1">
+          </h3>
+          <p
+            className={`text-pretty text-sm leading-[1.65] ${
+              isDark
+                ? "tracking-[0.005em] text-surface-inverse-muted"
+                : "text-neutral-subtext"
+            }`}
+          >
             {feature.description}
           </p>
         </div>
       </div>
-    </motion.div>
+
+      {(isDark || isAccent) && (
+        <div
+          className={`relative z-10 text-xs font-medium ${
+            isDark
+              ? "border-t border-surface-inverse-border pt-4 text-teal-400"
+              : "border-t border-neutral-border pt-4 text-brand-accent"
+          }`}
+        >
+          {feature.subtitle}
+        </div>
+      )}
+    </div>
   );
 }

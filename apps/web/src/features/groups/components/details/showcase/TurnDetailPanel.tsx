@@ -16,6 +16,8 @@ import TurnDetailHistoryBar from "./elements/TurnDetailHistoryBar";
 import TurnPaymentStatusPanel from "./TurnPaymentStatusPanel";
 import TurnActionPanel from "./TurnActionPanel";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
+import { MotionPanelSwap } from "@/shared/motion";
+import { OpticalSurface } from "@/shared/components/overdrive";
 
 export default function TurnDetailPanel({
   selectedTurn,
@@ -78,6 +80,11 @@ export default function TurnDetailPanel({
       round.cycleNumber === currentCycle &&
       round.roundNumber === currentTurn,
   );
+  const selectedRound = group.rounds?.find(
+    (round) =>
+      round.cycleNumber === currentCycle &&
+      round.roundNumber === selectedTurn,
+  );
 
   const selectedMemberUserId = selectedMembership?.userId;
 
@@ -133,9 +140,20 @@ export default function TurnDetailPanel({
     selectedMembership?.user?.avatarUrl ||
     (isUserSlotOwner ? currentUser?.avatarUrl : undefined);
 
+  const isActiveHighlight = isCurrentBeneficiary && hasStarted && !isCycleDone;
+
   return (
-    <div className="lg:col-span-7 border border-neutral-border/80 rounded-3xl p-5 sm:p-7 bg-card flex flex-col justify-between gap-5 shadow-xs">
-      <div className="space-y-4">
+    <OpticalSurface
+      tone="surface"
+      spotlightSize={400}
+      borderHighlight={isActiveHighlight}
+      className={`flex min-w-0 flex-col justify-between gap-5 rounded-sm bg-card p-5 sm:p-6 xl:col-span-7 ${
+        isActiveHighlight
+          ? "border border-brand-accent/60"
+          : "border border-neutral-border"
+      }`}
+    >
+      <MotionPanelSwap panelKey={selectedTurn} className="space-y-5">
         <TurnDetailHeader
           selectedTurn={selectedTurn}
           hasStarted={hasStarted}
@@ -201,42 +219,41 @@ export default function TurnDetailPanel({
             onOpenHistory={() => setIsHistoryModalOpen(true)}
           />
         )}
-      </div>
+      </MotionPanelSwap>
 
-      <div className="space-y-2 border-t border-neutral-border/60 pt-2">
-        <TurnActionPanel
-          selectedTurn={selectedTurn}
-          selectedMemberName={selectedMemberName}
-          selectedMembership={selectedMembership}
-          currentRound={currentRound}
-          group={group}
-          currentCycle={currentCycle}
-          currentUserId={currentUserId}
-          calculatedPayoutDate={calculatedPayoutDate}
-          contributionAmount={contributionNum}
-          poolTotal={poolTotal}
-          isOrganizer={isOrganizer}
-          isCurrentTurn={isCurrentTurn}
-          isCycleDone={isCycleDone}
-          hasStarted={hasStarted}
-          isUserSlotOwner={isUserSlotOwner}
-          isSelectedTurnReceived={isSelectedTurnReceived}
-          isSelectedTurnDisbursed={isSelectedTurnDisbursed}
-          isSelectedPaid={isSelectedPaid}
-          isSelectedPending={isSelectedPending}
-          isSelectedRejected={isSelectedRejected}
-          isOrganizerSelfAttested={isOrganizerSelfAttested}
-          hasCurrentMemberPaidOrganizerFee={hasCurrentMemberPaidOrganizerFee}
-          isRoundAllContributionsPaid={isRoundAllContributionsPaid}
-          isSelectingSlot={isSelectingSlot}
-          isDisbursingPayout={isDisbursingPayout}
-          isConfirmingPayoutReceipt={isConfirmingPayoutReceipt}
-          onSelectSlot={onSelectSlot}
-          onDisbursePayout={onDisbursePayout}
-          onConfirmPayoutReceipt={onConfirmPayoutReceipt}
-          accruedPenalty={accruedPenalty}
-        />
-      </div>
+      <TurnActionPanel
+        selectedTurn={selectedTurn}
+        selectedMemberName={selectedMemberName}
+        selectedMembership={selectedMembership}
+        currentRound={currentRound}
+        selectedRound={selectedRound}
+        group={group}
+        currentCycle={currentCycle}
+        currentUserId={currentUserId}
+        calculatedPayoutDate={calculatedPayoutDate}
+        contributionAmount={contributionNum}
+        poolTotal={poolTotal}
+        isOrganizer={isOrganizer}
+        isCurrentTurn={isCurrentTurn}
+        isCycleDone={isCycleDone}
+        hasStarted={hasStarted}
+        isUserSlotOwner={isUserSlotOwner}
+        isSelectedTurnReceived={isSelectedTurnReceived}
+        isSelectedTurnDisbursed={isSelectedTurnDisbursed}
+        isSelectedPaid={isSelectedPaid}
+        isSelectedPending={isSelectedPending}
+        isSelectedRejected={isSelectedRejected}
+        isOrganizerSelfAttested={isOrganizerSelfAttested}
+        hasCurrentMemberPaidOrganizerFee={hasCurrentMemberPaidOrganizerFee}
+        isRoundAllContributionsPaid={isRoundAllContributionsPaid}
+        isSelectingSlot={isSelectingSlot}
+        isDisbursingPayout={isDisbursingPayout}
+        isConfirmingPayoutReceipt={isConfirmingPayoutReceipt}
+        onSelectSlot={onSelectSlot}
+        onDisbursePayout={onDisbursePayout}
+        onConfirmPayoutReceipt={onConfirmPayoutReceipt}
+        accruedPenalty={accruedPenalty}
+      />
 
       {isHistoryModalOpen && (
         <MemberPaymentHistoryModal
@@ -249,6 +266,6 @@ export default function TurnDetailPanel({
           selectedTurn={selectedTurn}
         />
       )}
-    </div>
+    </OpticalSurface>
   );
 }

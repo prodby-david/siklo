@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, AlertTriangle, Loader2 } from "lucide-react";
+import { Trash2, AlertTriangle } from "lucide-react";
+import Loader from "@/shared/components/loader/Loader";
+import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
+import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -29,25 +32,26 @@ export default function DeleteGroupDialog({
         type="button"
         onClick={() => setIsOpen(true)}
         disabled={isDeleting || isStarting}
-        className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2.5 bg-danger/10 text-danger rounded-2xl cursor-pointer hover:bg-danger/20 transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+        className="flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-danger-border bg-danger-bg px-3 text-xs font-extrabold text-danger transition-opacity hover:opacity-85 active:scale-98 disabled:pointer-events-none disabled:opacity-50"
       >
-        <Trash2 className="w-3.5 h-3.5" />
+        <Trash2 className="h-3.5 w-3.5" />
         <span>Delete Group</span>
       </button>
 
       <Dialog open={isOpen} onOpenChange={(open) => !isDeleting && setIsOpen(open)}>
-        <DialogContent className="sm:max-w-md p-5 sm:p-6">
+        {isDeleting && <Loader text="Deleting savings group..." />}
+        <DialogContent className="p-5 sm:max-w-md sm:p-6">
           <div className="flex flex-col gap-4">
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-2xl bg-danger/10 text-danger shrink-0 mt-0.5">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="mt-0.5 shrink-0 rounded-sm border border-danger-border bg-danger-bg p-2.5 text-danger">
+                <AlertTriangle className="h-5 w-5" />
               </div>
               <DialogHeader className="space-y-1 text-left">
-                <DialogTitle className="text-base font-bold text-foreground">
+                <DialogTitle className="siklo-display text-base text-foreground">
                   Delete {groupName ? `"${groupName}"` : "Group"}?
                 </DialogTitle>
                 <DialogDescription>
-                  <span className="text-xs text-neutral-subtext leading-relaxed block">
+                  <span className="block text-xs leading-relaxed text-neutral-subtext">
                     This action cannot be undone. This will permanently delete the group,
                     assigned member slots, and all associated activity records.
                   </span>
@@ -55,33 +59,29 @@ export default function DeleteGroupDialog({
               </DialogHeader>
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2 border-t border-neutral-border/60 sm:justify-end">
+            <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border pt-3 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setIsOpen(false)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs font-bold rounded-2xl border border-neutral-border bg-secondary hover:bg-secondary/80 text-foreground cursor-pointer transition-all active:scale-95 disabled:opacity-50 text-center"
+                className="h-10 w-full cursor-pointer rounded-sm border border-neutral-border bg-card px-4 text-center text-xs font-bold text-foreground transition-colors hover:bg-surface-sunken active:scale-98 disabled:opacity-50 sm:w-auto"
               >
                 Cancel
               </button>
-              <button
+              <Button
                 type="button"
+                variant="destructive"
                 disabled={isDeleting}
                 onClick={handleDelete}
-                className="w-full sm:w-auto inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-danger px-4 py-2.5 sm:py-2 text-xs font-bold text-brand-accent-foreground transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+                className="w-full text-xs font-extrabold sm:w-auto"
               >
-                {isDeleting ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Deleting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Yes, Delete Group</span>
-                  </>
-                )}
-              </button>
+                <ActionStateLabel
+                  state={isDeleting ? "loading" : "idle"}
+                  idleLabel="Yes, Delete Group"
+                  loadingLabel="Deleting..."
+                  idleIcon={<Trash2 className="h-3.5 w-3.5" />}
+                />
+              </Button>
             </div>
           </div>
         </DialogContent>

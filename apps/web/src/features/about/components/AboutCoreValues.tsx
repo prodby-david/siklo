@@ -1,42 +1,30 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
 import { coreValues } from "../constants/about.constants";
 import CoreValueCardItem from "./CoreValueCardItem";
-import { Target } from "lucide-react";
 
 export default function AboutCoreValues() {
   return (
-    <div className="w-full flex flex-col gap-10">
-      <motion.div
-        initial={{ opacity: 0, y: 25 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-40px" }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="flex flex-col items-center text-center gap-3 max-w-2xl mx-auto"
-      >
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/15 border border-brand-accent/30 text-brand-accent text-xs font-bold">
-          <Target className="w-3.5 h-3.5" />
-          <span>Our Core Pillars</span>
-        </div>
+    <div className="flex w-full flex-col gap-10">
+      <h2 className="siklo-display max-w-2xl text-3xl text-foreground sm:text-4xl lg:text-5xl">
+        Built on Trust, Fairness &amp; Clarity
+      </h2>
 
-        <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-          Built on Trust, Fairness & Clarity
-        </h3>
-
-        <p className="text-xs sm:text-sm text-neutral-subtext leading-relaxed font-normal">
-          The guiding principles behind Siklo to ensure every savings circle runs smoothly without stress.
-        </p>
-      </motion.div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 divide-y divide-neutral-border border-y border-neutral-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
         {coreValues.map((item, index) => (
           <motion.div
             key={item.id}
-            initial={{ opacity: 0, y: 25 }}
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-30px" }}
-            transition={{ duration: 0.45, delay: index * 0.1, ease: "easeOut" }}
+            viewport={SIKLO_VIEWPORT}
+            transition={{
+              duration: 0.38,
+              delay: Math.min(index * 0.045, 0.18),
+              ease: SIKLO_EASE,
+            }}
+            className="flex py-8 lg:px-8 lg:py-10 lg:first:pl-0 lg:last:pr-0"
           >
             <CoreValueCardItem item={item} />
           </motion.div>

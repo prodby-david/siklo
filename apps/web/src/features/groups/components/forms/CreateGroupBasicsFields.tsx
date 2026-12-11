@@ -47,9 +47,13 @@ export default function CreateGroupBasicsFields({
           type="text"
           inputMode="numeric"
           disabled={isPending}
-          {...register("contributionAmount", { valueAsNumber: true })}
+          {...register("contributionAmount", {
+            setValueAs: (value) =>
+              getBoundedInteger(String(value ?? ""), 0, 10000),
+          })}
           onChange={(event) => {
             const value = getBoundedInteger(event.target.value, 0, 10000);
+            event.target.value = value === undefined ? "" : String(value);
             setValue(
               "contributionAmount",
               value as CreateGroupData["contributionAmount"],
@@ -60,15 +64,38 @@ export default function CreateGroupBasicsFields({
           icon={<PhilippinePeso className="h-4 w-4 text-neutral-subtext" />}
         />
 
+        <div className="flex flex-wrap items-center gap-1.5 sm:col-span-3">
+          <span className="text-[11px] font-semibold text-neutral-subtext">
+            Quick Amounts:
+          </span>
+          {[500, 1000, 2000, 5000].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              disabled={isPending}
+              onClick={() =>
+                setValue("contributionAmount", preset, { shouldValidate: true })
+              }
+              className="cursor-pointer rounded-sm border border-neutral-border bg-surface-sunken/70 px-2.5 py-1 text-xs font-semibold text-foreground siklo-tabular transition-colors hover:border-brand-accent hover:bg-brand-accent-soft hover:text-brand-accent"
+            >
+              ₱{preset.toLocaleString()}
+            </button>
+          ))}
+        </div>
+
         <Input
           label="maxMembers"
           labelText="Member Capacity"
           type="text"
           inputMode="numeric"
           disabled={isPending}
-          {...register("maxMembers", { valueAsNumber: true })}
+          {...register("maxMembers", {
+            setValueAs: (value) =>
+              getBoundedInteger(String(value ?? ""), 0, 50),
+          })}
           onChange={(event) => {
             const value = getBoundedInteger(event.target.value, 0, 50);
+            event.target.value = value === undefined ? "" : String(value);
             setValue("maxMembers", value as CreateGroupData["maxMembers"], {
               shouldValidate: true,
             });
@@ -83,10 +110,14 @@ export default function CreateGroupBasicsFields({
           type="text"
           inputMode="numeric"
           disabled={isPending}
-          {...register("cycleDuration", { valueAsNumber: true })}
+          {...register("cycleDuration", {
+            setValueAs: (value) =>
+              getBoundedInteger(String(value ?? ""), 1, 10, 1) ?? 1,
+          })}
           onChange={(event) => {
-            const value = getBoundedInteger(event.target.value, 1, 10, 1);
-            setValue("cycleDuration", value || 1, { shouldValidate: true });
+            const value = getBoundedInteger(event.target.value, 1, 10, 1) ?? 1;
+            event.target.value = String(value);
+            setValue("cycleDuration", value, { shouldValidate: true });
           }}
           errors={errors}
           icon={<RefreshCw className="h-4 w-4 text-brand-accent" />}
@@ -100,10 +131,14 @@ export default function CreateGroupBasicsFields({
           type="text"
           inputMode="numeric"
           disabled={isPending}
-          {...register("gracePeriodDays", { valueAsNumber: true })}
+          {...register("gracePeriodDays", {
+            setValueAs: (value) =>
+              getBoundedInteger(String(value ?? ""), 0, 7, 0) ?? 0,
+          })}
           onChange={(event) => {
-            const value = getBoundedInteger(event.target.value, 0, 7, 0);
-            setValue("gracePeriodDays", value || 0, { shouldValidate: true });
+            const value = getBoundedInteger(event.target.value, 0, 7, 0) ?? 0;
+            event.target.value = String(value);
+            setValue("gracePeriodDays", value, { shouldValidate: true });
           }}
           errors={errors}
           icon={<Clock className="h-4 w-4 text-brand-accent" />}
@@ -115,10 +150,14 @@ export default function CreateGroupBasicsFields({
           type="text"
           inputMode="numeric"
           disabled={isPending}
-          {...register("latePenaltyAmount", { valueAsNumber: true })}
+          {...register("latePenaltyAmount", {
+            setValueAs: (value) =>
+              getBoundedInteger(String(value ?? ""), 0, 10, 0) ?? 0,
+          })}
           onChange={(event) => {
-            const value = getBoundedInteger(event.target.value, 0, 10, 0);
-            setValue("latePenaltyAmount", value || 0, {
+            const value = getBoundedInteger(event.target.value, 0, 10, 0) ?? 0;
+            event.target.value = String(value);
+            setValue("latePenaltyAmount", value, {
               shouldValidate: true,
             });
           }}

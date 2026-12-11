@@ -6,28 +6,31 @@ export default function PolicyTableOfContents({
   onSectionClick,
 }: PolicyTableOfContentsProps) {
   return (
-    <aside className="lg:col-span-3 hidden lg:block relative z-10">
-      <div className="sticky top-20 border border-neutral-border rounded-2xl p-5 bg-background shadow-sm">
-        <h2 className="text-xs font-bold text-foreground uppercase tracking-wider mb-4">
+    <aside className="relative z-10 hidden lg:col-span-3 lg:block">
+      <div className="sticky top-24 max-h-[calc(100dvh-7.5rem)] overflow-y-auto rounded-sm border border-neutral-border bg-card p-5 no-scrollbar">
+        <h2 className="siklo-label mb-4 text-neutral-subtext">
           Table of Contents
         </h2>
-        <nav className="flex flex-col gap-2">
-          {sections.map((section) => (
-            <button
-              key={section.id}
-              type="button"
-              onClick={() => onSectionClick(section.id)}
-              className={`text-left text-xs py-1 transition-all cursor-pointer border-l-2 pl-3 ${
-                activeSection === section.id
-                  ? "text-brand-accent border-brand-accent font-semibold"
-                  : "text-neutral-subtext border-transparent hover:text-brand-accent hover:border-brand-accent/50"
-              }`}
-            >
-              {section.title}
-            </button>
-          ))}
+        <nav className="flex flex-col gap-1 border-l border-neutral-border pl-2">
+          {sections.map((section) => {
+            const isActive = activeSection === section.id;
+            return (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => onSectionClick(section.id)}
+                className={`cursor-pointer rounded-sm px-3 py-2 text-left text-[13px] leading-snug transition-colors ${
+                  isActive
+                    ? "bg-surface-sunken font-semibold text-foreground"
+                    : "font-normal text-neutral-subtext hover:bg-surface-sunken/50 hover:text-foreground"
+                }`}
+              >
+                {section.title}
+              </button>
+            );
+          })}
           {sections.length === 0 && (
-            <p className="text-xs text-neutral-subtext italic">
+            <p className="px-3 py-2 text-xs italic text-neutral-subtext">
               No sections match search
             </p>
           )}

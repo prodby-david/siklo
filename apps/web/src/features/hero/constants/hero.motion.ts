@@ -1,4 +1,5 @@
 import type { Variants } from "framer-motion";
+import { SIKLO_EASE } from "@/shared/motion";
 
 export const heroContainerVariants: Variants = {
   hidden: {
@@ -7,133 +8,121 @@ export const heroContainerVariants: Variants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.08,
+      staggerChildren: 0.05,
     },
   },
 };
 
 export const heroVisualizerVariants: Variants = {
   hidden: {
-    opacity: 0,
-    y: 20,
+    opacity: 1,
+    y: 8,
   },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.5,
-      ease: [0.22, 1, 0.36, 1],
+      duration: 0.38,
+      ease: SIKLO_EASE,
     },
   },
 };
 
 export const heroTitleVariants: Variants = {
   hidden: {
-    opacity: 0,
-    y: 25,
+    opacity: 1,
+    y: 8,
   },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.55,
-      ease: [0.22, 1, 0.36, 1],
+      duration: 0.36,
+      ease: SIKLO_EASE,
     },
   },
 };
 
 export const heroSubtitleVariants: Variants = {
   hidden: {
-    opacity: 0,
-    y: 15,
+    opacity: 1,
+    y: 6,
   },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.45,
-      ease: [0.22, 1, 0.36, 1],
+      duration: 0.34,
+      ease: SIKLO_EASE,
     },
   },
 };
 
 export const heroCtaVariants: Variants = {
   hidden: {
-    opacity: 0,
-    y: 15,
+    opacity: 1,
+    y: 6,
   },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.45,
-      ease: [0.22, 1, 0.36, 1],
+      duration: 0.34,
+      ease: SIKLO_EASE,
     },
   },
 };
 
 export const floatCardTopLeft: Variants = {
-  hidden: { opacity: 0, scale: 0.4, x: 120, y: 80 },
+  hidden: { opacity: 1, y: 8 },
   visible: {
-    opacity: 0.9,
-    scale: 1,
-    x: 0,
+    opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 85, damping: 14, delay: 0.1 },
+    transition: { duration: 0.36, ease: SIKLO_EASE, delay: 0.04 },
   },
 };
 
 export const floatCardTopRight: Variants = {
-  hidden: { opacity: 0, scale: 0.4, x: -120, y: 80 },
+  hidden: { opacity: 1, y: 8 },
   visible: {
-    opacity: 0.9,
-    scale: 1,
-    x: 0,
+    opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 85, damping: 14, delay: 0.15 },
+    transition: { duration: 0.36, ease: SIKLO_EASE, delay: 0.08 },
   },
 };
 
 export const floatCardMidLeft: Variants = {
-  hidden: { opacity: 0, scale: 0.4, x: 140, y: 0 },
+  hidden: { opacity: 1, y: 8 },
   visible: {
-    opacity: 0.9,
-    scale: 1,
-    x: 0,
+    opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 85, damping: 14, delay: 0.2 },
+    transition: { duration: 0.36, ease: SIKLO_EASE, delay: 0.12 },
   },
 };
 
 export const floatCardMidRight: Variants = {
-  hidden: { opacity: 0, scale: 0.4, x: -140, y: 0 },
+  hidden: { opacity: 1, y: 8 },
   visible: {
-    opacity: 0.9,
-    scale: 1,
-    x: 0,
+    opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 85, damping: 14, delay: 0.25 },
+    transition: { duration: 0.36, ease: SIKLO_EASE, delay: 0.16 },
   },
 };
 
 export const floatCardBtmLeft: Variants = {
-  hidden: { opacity: 0, scale: 0.4, x: 120, y: -80 },
+  hidden: { opacity: 1, y: 8 },
   visible: {
-    opacity: 0.9,
-    scale: 1,
-    x: 0,
+    opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 85, damping: 14, delay: 0.3 },
+    transition: { duration: 0.36, ease: SIKLO_EASE, delay: 0.2 },
   },
 };
 
 export const floatCardBtmRight: Variants = {
-  hidden: { opacity: 0, scale: 0.4, x: -120, y: -80 },
+  hidden: { opacity: 1, y: 8 },
   visible: {
-    opacity: 0.9,
-    scale: 1,
-    x: 0,
+    opacity: 1,
     y: 0,
-    transition: { type: "spring", stiffness: 85, damping: 14, delay: 0.35 },
+    transition: { duration: 0.36, ease: SIKLO_EASE, delay: 0.24 },
   },
 };

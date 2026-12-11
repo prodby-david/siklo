@@ -1,4 +1,3 @@
-import { Award, Coins, ShieldCheck } from "lucide-react";
 import type { GroupRoundsSummaryCardsProps } from "@/features/groups/types/showcase.types";
 
 export default function GroupRoundsSummaryCards({
@@ -15,70 +14,65 @@ export default function GroupRoundsSummaryCards({
   verifiedPaymentsCount,
 }: GroupRoundsSummaryCardsProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-      <div className="p-3.5 rounded-2xl border border-neutral-border/70 bg-neutral-subtext/3 flex flex-col justify-between gap-1.5">
-        <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider flex items-center gap-1">
-          <Coins className="w-3 h-3 text-brand-accent" /> Round Concept
+    <div className="grid grid-cols-1 divide-y divide-neutral-border/80 rounded-sm border border-neutral-border/80 bg-surface-sunken/45 sm:grid-cols-3 sm:divide-x sm:divide-y-0 md:grid-cols-1 md:divide-x-0 md:divide-y lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+      <div className="flex min-w-0 flex-col justify-between gap-1.5 p-4">
+        <span className="text-xs font-medium text-neutral-subtext">
+          Pool Per Round
         </span>
-        <p className="text-xs font-semibold text-foreground leading-snug">
-          Each round is 1 rotation where all {maxMembers} members contribute ₱
-          {contributionAmount.toLocaleString()} for 1 recipient.
+        <p className="siklo-metric truncate text-lg text-foreground">
+          <span className="siklo-currency text-neutral-subtext">₱</span>
+          {poolTotal.toLocaleString()}
         </p>
-        <span className="text-[10px] text-neutral-subtext">
-          Pool total: ₱{poolTotal.toLocaleString()} per round
+        <span className="text-xs text-neutral-subtext siklo-tabular">
+          ₱{contributionAmount.toLocaleString()} × {maxMembers} members
         </span>
       </div>
 
-      <div className="p-3.5 rounded-2xl border border-neutral-border/70 bg-neutral-subtext/3 flex flex-col justify-between gap-1.5">
-        <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider flex items-center gap-1">
-          <Award className="w-3 h-3 text-brand-accent" /> Current Round
-          Recipient
+      <div className="flex min-w-0 flex-col justify-between gap-1.5 p-4">
+        <span className="text-xs font-medium text-neutral-subtext">
+          Current Recipient
         </span>
-        <p className="text-sm font-extrabold text-foreground truncate">
-          {hasStarted ? activeBeneficiaryName : "Pending Cycle Start"}
+        <p className="truncate text-base font-bold leading-snug tracking-tight text-foreground">
+          {hasStarted ? activeBeneficiaryName : "Pending Start"}
         </p>
-        <span className="text-[10px] text-brand-accent font-bold">
-          {hasStarted
-            ? `Turn #${currentTurn} Beneficiary`
-            : "Waiting for organizer"}
+        <span className="text-xs text-neutral-subtext siklo-tabular">
+          {hasStarted ? `Turn #${currentTurn}` : "Awaiting organizer"}
         </span>
       </div>
 
-      <div className="p-3.5 rounded-2xl border border-neutral-border/70 bg-neutral-subtext/3 flex flex-col justify-between gap-1.5">
-        <span className="text-[10px] font-bold text-neutral-subtext uppercase tracking-wider flex items-center gap-1">
-          <ShieldCheck className="w-3 h-3 text-brand-accent" /> Payout Stage
+      <div className="flex min-w-0 flex-col justify-between gap-1.5 p-4">
+        <span className="text-xs font-medium text-neutral-subtext">
+          Payout Stage
         </span>
         <div>
           {isCycleDone ? (
-            <span className="text-xs font-extrabold text-success">
-              Completed
-            </span>
+            <span className="text-sm font-bold text-success">Completed</span>
           ) : isRoundReceived ? (
-            <span className="text-xs font-extrabold text-success">
-              Payout Confirmed Received
+            <span className="text-sm font-bold text-success">
+              Confirmed Received
             </span>
           ) : isRoundDisbursed ? (
-            <span className="text-xs font-extrabold text-winner-payout">
+            <span className="text-sm font-bold text-winner-payout">
               Payout Disbursed
             </span>
           ) : isRoundAllPaid ? (
-            <span className="text-xs font-extrabold text-success">
-              Ready for Payout Release
+            <span className="text-sm font-bold text-success">
+              Ready to Release
             </span>
           ) : hasStarted ? (
-            <span className="text-xs font-extrabold text-warning">
+            <span className="text-sm font-bold text-warning">
               Collecting Contributions
             </span>
           ) : (
-            <span className="text-xs font-extrabold text-neutral-subtext">
-              Waiting for Start
+            <span className="text-sm font-bold text-neutral-subtext">
+              Not Started
             </span>
           )}
         </div>
-        <span className="text-[10px] text-neutral-subtext">
+        <span className="text-xs text-neutral-subtext siklo-tabular">
           {hasStarted
-            ? `${verifiedPaymentsCount} of ${maxMembers} contributions completed`
-            : "0 members contributed"}
+            ? `${verifiedPaymentsCount} / ${maxMembers} paid`
+            : "0 contributions yet"}
         </span>
       </div>
     </div>
