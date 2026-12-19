@@ -3,16 +3,20 @@ FROM node:24-alpine AS base
 FROM base AS builder
 
 ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_WEBSOCKET_URL=""
 ARG BUILD_STANDALONE=true
 
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_WEBSOCKET_URL=$NEXT_PUBLIC_WEBSOCKET_URL
 ENV BUILD_STANDALONE=$BUILD_STANDALONE
 
 RUN corepack enable
 
 WORKDIR /builder
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+
+COPY apps/api/package.json ./apps/api/
 
 COPY apps/web/package.json ./apps/web/
 

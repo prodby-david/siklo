@@ -16,7 +16,6 @@ src/generated/
 
 # typescript
 *.tsbuildinfo
-docs
 
 # nestjs
 coverage

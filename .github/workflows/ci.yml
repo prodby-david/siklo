@@ -29,6 +29,9 @@ jobs:
       - name: Build Shared Schemas
         run: pnpm shared:build
 
+      - name: Run Shared Schemas Tests
+        run: pnpm --filter shared-schemas test
+
       - name: Generate Prisma Client
         run: pnpm --filter api exec prisma generate
 
@@ -39,10 +42,61 @@ jobs:
         run: pnpm web:build
 
       - name: Lint Backend (NestJS)
-        run: pnpm api:lint
+        run: pnpm --filter api exec eslint "src/**/*.ts" "test/**/*.ts"
 
       - name: Run Backend Unit Tests (Jest)
         run: pnpm --filter api test
 
+      - name: Run Backend E2E Tests (Supertest)
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://siklo:softwaredev@127.0.0.1:5432/siklo_test
+          DIRECT_URL: postgresql://siklo:softwaredev@127.0.0.1:5432/siklo_test
+          JWT_ACCESS_TOKEN: ci-e2e-jwt-secret-key-minimum-32-chars
+          FRONTEND_URL: http://localhost:3000
+          REDIS_URL: redis://127.0.0.1:6379
+        run: pnpm --filter api test:e2e
+
       - name: Build Backend (NestJS)
         run: pnpm api:build
+
+  migration-check:
+    name: Verify Prisma Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: siklo
+          POSTGRES_PASSWORD: softwaredev
+          POSTGRES_DB: siklo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U siklo -d siklo_ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://siklo:softwaredev@127.0.0.1:5432/siklo_ci
+      DIRECT_URL: postgresql://siklo:softwaredev@127.0.0.1:5432/siklo_ci
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate and deploy Prisma migrations
+        run: |
+          pnpm --filter api exec prisma validate
+          pnpm --filter api exec prisma migrate deploy
