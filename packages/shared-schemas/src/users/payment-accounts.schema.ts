@@ -7,21 +7,28 @@ const accountName = z
   .optional()
   .or(z.literal(""));
 
-const accountNumber = z
+const eWalletNumber = z
   .string()
   .trim()
-  .regex(/^\d{7,15}$/, "Account number must be 7 to 15 digits")
+  .regex(/^09\d{9}$/, "Mobile number must be 11 digits starting with 09")
+  .optional()
+  .or(z.literal(""));
+
+const bankAccountNumber = z
+  .string()
+  .trim()
+  .regex(/^\d{7,15}$/, "Bank account number must be 7 to 15 digits")
   .optional()
   .or(z.literal(""));
 
 export const paymentAccountDetailsSchema = z
   .object({
     gcashName: accountName,
-    gcashNumber: accountNumber,
+    gcashNumber: eWalletNumber,
     mayaName: accountName,
-    mayaNumber: accountNumber,
+    mayaNumber: eWalletNumber,
     bankName: accountName,
-    bankAccountNumber: accountNumber,
+    bankAccountNumber,
   })
   .superRefine((accounts, ctx) => {
     const hasUsableAccount = [

@@ -11,7 +11,7 @@ export type BillingCycle = (typeof BILLING_CYCLES)[number];
 export const BILLING_CYCLE_LABELS: Record<BillingCycle, string> = {
   DAILY: "Daily",
   WEEKLY: "Weekly",
-  BIMONTHLY: "Bi-weekly",
+  BIMONTHLY: "Every 15 Days",
   MONTHLY: "Monthly",
   QUARTERLY: "Quarterly",
 };

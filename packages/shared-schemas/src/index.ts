@@ -17,23 +17,21 @@ export {
 
 export {
   createGroupBaseSchema,
-  createGroupFullSchema,
   createGroupSchema,
-  type CreateGroupBaseDTO,
-  type CreateGroupFullDTO,
   type CreateGroupDTO,
 } from "./groups/create-group.schema.js";
 export {
-  joinGroupSchema,
   type JoinGroupDTO,
   joinGroupBodySchema,
   type JoinGroupBodyDTO,
 } from "./groups/join-group.schema.js";
 export {
   updateGroupSchema,
+  groupStatusQuerySchema,
   sendAnnouncementSchema,
   selectSlotSchema,
   type UpdateGroupDTO,
+  type GroupStatusQuery,
   type SendAnnouncementDTO,
   type SelectSlotDTO,
 } from "./groups/update-group.schema.js";
@@ -41,24 +39,20 @@ export {
   submitPaymentSchema,
   paymentSubmissionFormSchema,
   rejectPaymentSchema,
-  updateMemberPaymentPreferenceSchema,
-  markMemberPaidSchema,
-  markMemberRejectedSchema,
   type SubmitPaymentDTO,
   type PaymentSubmissionFormDTO,
   type RejectPaymentDTO,
-  type UpdateMemberPaymentPreferenceDTO,
-  type MarkMemberPaidDTO,
-  type MarkMemberRejectedDTO,
 } from "./groups/payment.schema.js";
 export {
-  requestAdvancePayoutSchema,
   disbursePayoutSchema,
   confirmPayoutReceiptSchema,
-  type RequestAdvancePayoutDTO,
   type DisbursePayoutDTO,
   type ConfirmPayoutReceiptDTO,
 } from "./groups/payout.schema.js";
+export {
+  chatRequestSchema,
+  type ChatRequestDTO,
+} from "./ai/chat-message.schema.js";
 
 export {
   BILLING_CYCLES,
@@ -74,39 +68,50 @@ export {
 } from "./enums/payout-sequence.js";
 export {
   PAYMENT_METHODS,
-  PAYMENT_METHOD_LABELS,
-  paymentMethodSchema,
   type PaymentMethodType,
 } from "./enums/payment-method.js";
-export {
-  NOTIFICATION_TYPES,
-  NOTIFICATION_TYPE_LABELS,
-  notificationTypeSchema,
-  type NotificationType,
-} from "./enums/notification-type.js";
+export { type NotificationType } from "./enums/notification-type.js";
 
 export {
-  notificationSchema,
-  markNotificationReadSchema,
-  createNotificationSchema,
   type CreateNotificationDTO,
   type NotificationDTO,
-  type MarkNotificationReadDTO,
 } from "./notifications/create-notification.schema.js";
 
-export { uuidSchema, optionalProofSchema } from "./common/identifier.schema.js";
+export { uuidSchema, safeAvatarUrlSchema } from "./common/identifier.schema.js";
+export {
+  calculateEffectiveDeadline,
+  calculateDaysOverdue,
+  calculateRoundedLatePenalty,
+  calculateRoundTargetDate,
+} from "./common/penalty-calculator.js";
+export {
+  hasUsablePaymentAccount,
+  hasPaymentAccountForMethod,
+  getMissingPaymentMethods,
+  getDefaultAllowedPaymentMethods,
+  type UsablePaymentMethod,
+} from "./common/has-usable-payment-account.js";
+export {
+  VERIFIED_PAYMENT_STATUS,
+  COMPLETED_ROUND_STATUSES,
+  computeGroupCompletion,
+  type GroupCompletionPayment,
+  type GroupCompletionRound,
+  type GroupCompletionMembership,
+  type GroupCompletionInput,
+  type GroupCompletionResult,
+} from "./common/group-completion.js";
 
 export {
-  inviteStatusSchema,
-  inviteSchema,
+  SUBSCRIPTION_PLAN_LIMITS,
+  SUBSCRIPTION_PLAN_LABELS,
+  GROUP_RULE_LIMITS,
+  resolveSubscriptionPlanKey,
+  type SubscriptionPlanKey,
+} from "./constants/subscription-plan.constants.js";
+
+export {
   createInviteSchema,
-  acceptInviteSchema,
   type InviteStatus,
   type CreateInviteDTO,
-  type AcceptInviteDTO,
-  type InviteDTO,
-  pendingInviteSchema,
-  pendingInvitesSchema,
-  type PendingInviteDTO,
-  type PendingInvitesDTO,
 } from "./users/invite-user.schema.js";

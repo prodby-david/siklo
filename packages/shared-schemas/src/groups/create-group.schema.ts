@@ -2,40 +2,65 @@ import { z } from "zod";
 import { BILLING_CYCLES } from "../enums/billing-cycle.js";
 import { PAYOUT_SEQUENCES } from "../enums/payout-sequence.js";
 import { PAYMENT_METHODS } from "../enums/payment-method.js";
+import { GROUP_RULE_LIMITS } from "../constants/subscription-plan.constants.js";
 
 export const createGroupBaseSchema = z.object({
   name: z
     .string({ message: "Group name is required" })
+    .trim()
     .min(3, "Group name must be at least 3 characters long")
     .max(50, "Group name cannot exceed 50 characters"),
-  description: z.string().optional(),
+  description: z
+    .string()
+    .trim()
+    .max(500, "Description cannot exceed 500 characters")
+    .optional(),
   contributionAmount: z.coerce
     .number({ message: "Contribution amount is required" })
+    .int("Contribution amount must be a whole number")
     .min(50, "Contribution amount must be at least ₱50")
     .max(10000, "Contribution amount cannot exceed ₱10,000"),
   cycleDuration: z.coerce
     .number({ message: "Cycle duration is required" })
-    .min(1, "Cycle duration must be at least 1 cycle"),
+    .int("Cycle duration must be a whole number")
+    .min(1, "Cycle duration must be at least 1 cycle")
+    .max(
+      GROUP_RULE_LIMITS.maxCyclesPerGroup,
+      `Cycle duration cannot exceed ${GROUP_RULE_LIMITS.maxCyclesPerGroup} cycles`,
+    ),
   billingCycle: z.enum(BILLING_CYCLES, {
     message: "Please select a valid billing cycle",
   }),
   payoutSequence: z.enum(PAYOUT_SEQUENCES, {
     message: "Please select a valid payout sequence",
   }),
-  startDate: z.coerce.date().optional(),
   maxMembers: z.coerce
     .number({ message: "Member capacity is required" })
-    .min(3, "Member capacity must be at least 3 members")
+    .int("Member capacity must be a whole number")
+    .min(
+      GROUP_RULE_LIMITS.minMembersPerGroup,
+      `Member capacity must be at least ${GROUP_RULE_LIMITS.minMembersPerGroup} members`,
+    )
     .max(50, "Member capacity cannot exceed 50 members"),
   allowedPaymentMethods: z
     .array(z.enum(PAYMENT_METHODS), {
       message: "Please select valid payment methods",
     })
     .min(1, "Please select at least 1 allowed payment method for members")
+    .max(
+      PAYMENT_METHODS.length,
+      `You can select at most ${PAYMENT_METHODS.length} payment methods`,
+    )
+    .transform((methods) => Array.from(new Set(methods)))
     .default(["CASH"]),
-  paymentDetails: z.string().optional(),
+  paymentDetails: z
+    .string()
+    .trim()
+    .max(500, "Payment details cannot exceed 500 characters")
+    .optional(),
   gracePeriodDays: z.coerce
     .number()
+    .int("Grace period must be a whole number")
     .min(0, "Grace period cannot be negative")
     .max(7, "Grace period is capped at 7 days maximum")
     .default(0),
@@ -54,45 +79,31 @@ export const createGroupBaseSchema = z.object({
     .default(0),
 });
 
-export const createGroupFullSchema = createGroupBaseSchema
-  .extend({
-    inviteCode: z.string().length(12),
-    organizerId: z.string(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.isOrganizerParticipating && (data.organizerFeeAmount || 0) > 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Participating organizers cannot charge a one-time fee",
-        path: ["organizerFeeAmount"],
-      });
-    }
-    if (!data.isOrganizerParticipating && (!data.organizerFeeAmount || data.organizerFeeAmount <= 0)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Organizer fee is required when you do not participate in the cycle",
-        path: ["organizerFeeAmount"],
-      });
-    }
-  });
-
-export const createGroupSchema = createGroupBaseSchema.superRefine((data, ctx) => {
+function validateOrganizerFee(
+  data: { isOrganizerParticipating: boolean; organizerFeeAmount: number },
+  ctx: z.RefinementCtx,
+) {
   if (data.isOrganizerParticipating && (data.organizerFeeAmount || 0) > 0) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: "Participating organizers cannot charge a one-time fee",
       path: ["organizerFeeAmount"],
     });
   }
-  if (!data.isOrganizerParticipating && (!data.organizerFeeAmount || data.organizerFeeAmount <= 0)) {
+  if (
+    !data.isOrganizerParticipating &&
+    (!data.organizerFeeAmount || data.organizerFeeAmount <= 0)
+  ) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Organizer fee is required when you do not participate in the cycle",
+      code: "custom",
+      message:
+        "Organizer fee is required when you do not participate in the cycle",
       path: ["organizerFeeAmount"],
     });
   }
-});
+}
 
-export type CreateGroupBaseDTO = z.infer<typeof createGroupBaseSchema>;
-export type CreateGroupFullDTO = z.infer<typeof createGroupFullSchema>;
+export const createGroupSchema =
+  createGroupBaseSchema.superRefine(validateOrganizerFee);
+
 export type CreateGroupDTO = z.infer<typeof createGroupSchema>;

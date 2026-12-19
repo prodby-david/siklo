@@ -1,14 +1,15 @@
 import { z } from "zod";
 
+const passwordFieldSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(72, "Password must be at most 72 characters");
+
 export const changePasswordSchema = z
   .object({
-    currentPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters"),
-    newPassword: z.string().min(8, "Password must be at least 8 characters"),
-    confirmNewPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters"),
+    currentPassword: passwordFieldSchema,
+    newPassword: passwordFieldSchema,
+    confirmNewPassword: passwordFieldSchema,
   })
   .refine((data) => data.currentPassword !== data.newPassword, {
     message: "New password must be different from current password",
