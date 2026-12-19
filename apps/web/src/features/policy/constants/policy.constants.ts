@@ -15,7 +15,7 @@ export const privacySections: PolicySection[] = [
     paragraphs: [
       "Account Data: When you sign up, we collect personal information such as your name, email address, and profile picture to identify you within your group.",
       "Paluwagan Group Data: We store group settings, member lists, total contribution amounts, payout schedules, and payout turns created by the group administrator.",
-      "Ledger Information: We keep records of payment statuses (such as paid, pending, or late) and cycle payout distribution details as recorded by you or your group administrator.",
+      "Ledger Information: We keep records of payment and payout statuses—including Payment Submitted (pending), Payment Verified, Rejected, Payout Recorded (disbursed), and Payout Confirmed (received)—along with receipt references and cycle payout distribution details as recorded by you or your group organizer.",
       "Technical Data: We collect standard logs, including IP addresses, browser types, and device configurations, to monitor app health and security."
     ]
   },
@@ -24,7 +24,7 @@ export const privacySections: PolicySection[] = [
     title: "3. How We Use Your Information",
     paragraphs: [
       "To provide, operate, and maintain the ledger synchronization features of our application.",
-      "To send transactional notifications, updates, and payment alerts related to your Paluwagan cycles.",
+      "To deliver real-time in-app ledger notifications and activity updates related to your Paluwagan cycles.",
       "To identify and resolve technical issues, prevent fraudulent activities, and maintain system stability."
     ]
   },
@@ -49,8 +49,8 @@ export const privacySections: PolicySection[] = [
     id: "account-deletion",
     title: "6. Your Rights and Deletion",
     paragraphs: [
-      "You have the right to access and update your account details at any time through your profile page.",
-      "You can request account deletion. Upon deletion, your personal information will be anonymized, but group ledger histories may be preserved for transparency to other members."
+      "You have the right to access and update your account details at any time through your Settings Profile tab.",
+      "You can request account deletion by emailing support@siklo.ph from your registered email address. Upon deletion, your personal information will be anonymized, while group ledger histories may be preserved for transparency to other members."
     ]
   }
 ];

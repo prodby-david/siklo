@@ -16,9 +16,3 @@ export const PAYMENT_METHOD_ICONS: Record<string, { label: string; icon: typeof 
   BANK_TRANSFER: { label: "Bank Transfer", icon: Building2 },
   CASH: { label: "Cash on Hand", icon: Banknote },
 };
-
-export const GROUP_QUERY_KEYS = {
-  GROUP_DETAILS: "group",
-  GROUP_ACTIVITIES: "activities",
-  GROUPS_LIST: "groups",
-} as const;

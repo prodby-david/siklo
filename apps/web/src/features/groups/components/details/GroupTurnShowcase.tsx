@@ -8,28 +8,34 @@ import type { GroupTurnShowcaseProps } from "../../types/showcase.types";
 import { useGroupTurnShowcaseController } from "../../hooks/useGroupTurnShowcaseController";
 
 export default function GroupTurnShowcase({
-  groupId,
-  organizerId = "",
-  startDate,
-  maxMembers,
-  contributionAmount,
-  billingCycle,
-  cycleDuration,
-  payoutSequence,
-  memberships,
+  group,
   isOrganizer,
   hasStarted = false,
   currentUserId,
-  isCycleDone = false,
-  payments = [],
-  rounds = [],
-  allowedPaymentMethods,
-  paymentDetails,
-  gracePeriodDays,
-  latePenaltyAmount,
-  organizerFeeAmount = 0,
-  inviteCode,
+  currentUserAvatarUrl,
+  turnState,
 }: GroupTurnShowcaseProps) {
+  const {
+    id: groupId,
+    organizerId = "",
+    startDate,
+    maxMembers,
+    contributionAmount,
+    billingCycle,
+    cycleDuration,
+    payoutSequence,
+    memberships,
+    payments = [],
+    rounds = [],
+    allowedPaymentMethods,
+    paymentDetails,
+    gracePeriodDays,
+    latePenaltyAmount,
+    organizerFeeAmount = 0,
+    isOrganizerParticipating,
+    inviteCode,
+  } = group;
+
   const {
     selectedTurn,
     setSelectedTurn,
@@ -57,6 +63,7 @@ export default function GroupTurnShowcase({
     activeRejectedUserIds,
     currentCycle,
     currentTurn,
+    isCycleDone,
     isSelectingSlot,
     isRemovingMember,
     isDisbursingPayout,
@@ -79,7 +86,13 @@ export default function GroupTurnShowcase({
     payments,
     rounds,
     organizerFeeAmount,
+    turnState,
   });
+
+  const activeMemberCount =
+    hasStarted && sortedMemberships.length > 0
+      ? sortedMemberships.length
+      : maxMembers;
 
   return (
     <div className="relative w-full space-y-5 overflow-hidden rounded-sm border border-neutral-border bg-card p-5 sm:p-6">
@@ -117,7 +130,7 @@ export default function GroupTurnShowcase({
           onSelectTurn={setSelectedTurn}
         />
 
-        {hasStarted ? (
+        <div className="flex min-w-0 flex-col gap-5 xl:col-span-7">
           <TurnDetailPanel
             selectedTurn={selectedTurn}
             selectedMemberName={selectedMemberName}
@@ -132,10 +145,13 @@ export default function GroupTurnShowcase({
               id: groupId,
               contributionAmount,
               maxMembers,
+              cycleDuration,
+              activeMemberCount,
               billingCycle,
               startDate,
               payoutSequence,
               organizerId,
+              isOrganizerParticipating,
               allowedPaymentMethods,
               paymentDetails,
               gracePeriodDays,
@@ -143,6 +159,7 @@ export default function GroupTurnShowcase({
               organizerFeeAmount,
               rounds,
               payments,
+              memberships: sortedMemberships,
             }}
             isOrganizer={isOrganizer}
             isCurrentTurn={selectedTurn === currentTurn}
@@ -151,6 +168,7 @@ export default function GroupTurnShowcase({
             currentTurn={currentTurn}
             hasStarted={hasStarted}
             currentUserId={currentUserId}
+            currentUserAvatarUrl={currentUserAvatarUrl}
             hasSelectedMemberPaidOrganizerFee={hasSelectedMemberPaidOrganizerFee}
             hasCurrentMemberPaidOrganizerFee={hasCurrentMemberPaidOrganizerFee}
             onSelectSlot={handleSelectSlot}
@@ -165,8 +183,8 @@ export default function GroupTurnShowcase({
             onConfirmPayoutReceipt={handleConfirmPayoutReceipt}
             isConfirmingPayoutReceipt={isConfirmingPayoutReceipt}
           />
-        ) : (
-          <div className="min-w-0 xl:col-span-7">
+
+          {!hasStarted && (
             <OrganizerInviteSection
               groupId={groupId}
               inviteCode={inviteCode}
@@ -174,8 +192,8 @@ export default function GroupTurnShowcase({
               membershipsCount={sortedMemberships.length}
               isOrganizer={isOrganizer}
             />
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

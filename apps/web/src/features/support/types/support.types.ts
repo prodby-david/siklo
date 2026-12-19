@@ -1,24 +1,5 @@
-export type SupportSection = "concerns" | "inquiry" | "channels";
+import type { HelpCategoryId } from "@/features/help-support/types/help.types";
 
-export type ConcernCategory =
-  | "all"
-  | "contributions"
-  | "payouts"
-  | "invites"
-  | "account";
+export type SupportSection = "concerns" | "channels";
 
-export interface ConcernItem {
-  id: string;
-  category: ConcernCategory;
-  question: string;
-  answer: string;
-  actionHint?: string;
-}
-
-export interface SupportInquiryFormState {
-  fullName: string;
-  email: string;
-  category: ConcernCategory;
-  groupName: string;
-  details: string;
-}
+export type SupportFilterCategory = "all" | HelpCategoryId;

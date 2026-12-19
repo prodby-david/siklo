@@ -14,9 +14,11 @@ export interface SidebarSection {
 
 export interface SidebarContextType {
   isCollapsed: boolean;
-  toggleCollapse: () => void;
   expandSidebar: () => void;
   collapseSidebar: () => void;
+  isNotificationOpen: boolean;
+  openNotifications: () => void;
+  closeNotifications: () => void;
 }
 
 export interface SidebarUnreadBadgeProps {
@@ -24,14 +26,9 @@ export interface SidebarUnreadBadgeProps {
   isNotificationOpen: boolean;
 }
 
-export interface SidebarCollapsedDotProps {
-  unreadCount: number;
-}
-
 export interface SidebarNavItemProps {
   item: NavItem;
   pathname: string;
-  isCollapsed: boolean;
   unreadCount: number;
   isNotificationOpen: boolean;
   onOpenNotifications: () => void;

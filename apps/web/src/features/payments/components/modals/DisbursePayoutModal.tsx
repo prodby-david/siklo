@@ -18,14 +18,15 @@ import {
 import {
   disbursePayoutSchema,
   DisbursePayoutDTO,
+  hasPaymentAccountForMethod,
   PaymentAccountDetailsDTO,
 } from "@siklo/shared-schemas";
 import PaymentMethodSelector from "../elements/PaymentMethodSelector";
 import PaymentReceiptUploader from "../elements/PaymentReceiptUploader";
 import PayoutRecipientAccounts from "../elements/PayoutRecipientAccounts";
+import PaymentErrorAlert from "../elements/PaymentErrorAlert";
 import Loader from "@/shared/components/loader/Loader";
 import { toast } from "sonner";
-import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
 import useReceiptImageUpload from "../../hooks/useReceiptImageUpload";
 import type {
   DisbursePayoutModalProps,
@@ -35,16 +36,7 @@ import type {
 function getDefaultDisbursementMethod(
   availableMethods: PaymentMethod[],
   recipientAccounts?: PaymentAccountDetailsDTO | null,
-  preferredMethod?: string | null,
 ): PaymentMethod {
-  const matchedPreferred = availableMethods.find(
-    (method) =>
-      method === preferredMethod &&
-      (method === "CASH" ||
-        hasPaymentAccountForMethod(recipientAccounts, method)),
-  );
-  if (matchedPreferred) return matchedPreferred;
-
   const matchedDigital = availableMethods.find(
     (method) =>
       method !== "CASH" &&
@@ -63,8 +55,6 @@ export default function DisbursePayoutModal({
   roundId,
   recipientName,
   recipientPaymentAccounts,
-  recipientPaymentMethod,
-  recipientAccountDetails,
   allowedMethods,
   turnNumber,
   poolTotal,
@@ -76,7 +66,6 @@ export default function DisbursePayoutModal({
   const defaultPaymentMethod = getDefaultDisbursementMethod(
     availableMethods,
     recipientPaymentAccounts,
-    recipientPaymentMethod,
   );
 
   const {
@@ -102,6 +91,7 @@ export default function DisbursePayoutModal({
 
   const {
     previewImage,
+    errorMessage: uploadError,
     handleImageUpload,
     handleClearImage,
   } = useReceiptImageUpload({
@@ -117,9 +107,12 @@ export default function DisbursePayoutModal({
   };
 
   const handleFormSubmit = async (data: DisbursePayoutDTO) => {
-    await onDisburse(data);
-    handleClearImage();
-    onClose();
+    try {
+      await onDisburse(data);
+      handleClearImage();
+      onClose();
+    } catch {
+    }
   };
 
   return (
@@ -168,8 +161,6 @@ export default function DisbursePayoutModal({
 
           <PayoutRecipientAccounts
             paymentAccounts={recipientPaymentAccounts}
-            preferredPaymentMethod={recipientPaymentMethod}
-            legacyAccountDetails={recipientAccountDetails}
             allowedMethods={allowedMethods}
           />
 
@@ -235,6 +226,7 @@ export default function DisbursePayoutModal({
                   {errors.proofUrl.message}
                 </p>
               )}
+              <PaymentErrorAlert message={uploadError} />
             </div>
 
             <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border pt-3 sm:flex-row sm:justify-end">

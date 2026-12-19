@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { CreateGroupData } from "../validator/create-group.validator";
+import type { CreateGroupDTO } from "@siklo/shared-schemas";
 import { createGroup } from "../api/createGroup";
 
 export default function useCreateGroup() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CreateGroupData) => createGroup(data),
+    mutationFn: (data: CreateGroupDTO) => createGroup(data),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["groups"] }),

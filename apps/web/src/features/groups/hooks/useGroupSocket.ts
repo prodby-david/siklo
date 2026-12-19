@@ -1,52 +1,50 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { io } from "socket.io-client";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { url } from "@/shared/config/url";
-import { ACTIVITY_QUERY_KEY } from "../constants/activity.constants";
-import { PAYMENT_QUERY_KEYS } from "@/features/payments/constants/payment.constants";
+import { invalidatePaymentQueries } from "@/features/payments/utils/invalidatePaymentQueries";
+import { useSocket } from "@/shared/providers/SocketProvider";
 
 export default function useGroupSocket(groupId: string) {
   const queryClient = useQueryClient();
-  const [isConnected, setIsConnected] = useState(false);
+  const { socket, isConnected } = useSocket();
+  const hasConnectedOnceRef = useRef(false);
 
   useEffect(() => {
-    if (!groupId) return;
-
-    const socket = io(url.websocket, {
-      withCredentials: true,
-      transports: ["websocket"],
-    });
+    if (!socket || !groupId) return;
 
     const refreshGroup = () => {
-      void queryClient.invalidateQueries({
-        queryKey: [ACTIVITY_QUERY_KEY, groupId],
+      void invalidatePaymentQueries(queryClient, {
+        groupId,
+        includePendingPayments: true,
       });
-      void queryClient.invalidateQueries({ queryKey: ["groups"] });
-      void queryClient.invalidateQueries({
-        queryKey: [PAYMENT_QUERY_KEYS.PENDING_PAYMENTS],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["nearest-due"] });
     };
 
-    socket.on("connect", () => {
-      setIsConnected(true);
+    const handleConnect = () => {
       socket.emit("join-group", groupId);
-      refreshGroup();
-    });
+      if (hasConnectedOnceRef.current) {
+        refreshGroup();
+      }
+      hasConnectedOnceRef.current = true;
+    };
 
-    socket.on("disconnect", () => {
-      setIsConnected(false);
-    });
-
+    socket.on("connect", handleConnect);
     socket.on("activity.created", refreshGroup);
 
-    return () => {
-      socket.disconnect();
-      setIsConnected(false);
-    };
-  }, [groupId, queryClient]);
+    if (socket.connected) {
+      socket.emit("join-group", groupId);
+      hasConnectedOnceRef.current = true;
+    }
 
-  return { isConnected };
+    return () => {
+      hasConnectedOnceRef.current = false;
+      socket.off("connect", handleConnect);
+      socket.off("activity.created", refreshGroup);
+      if (socket.connected) {
+        socket.emit("leave-group", groupId);
+      }
+    };
+  }, [socket, groupId, queryClient]);
+
+  return { isConnected: Boolean(groupId) && isConnected };
 }

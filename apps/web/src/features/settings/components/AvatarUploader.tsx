@@ -48,6 +48,17 @@ export default function AvatarUploader({
     e.target.value = "";
   };
 
+  const handleApplyCrop = (croppedDataUrl: string) => {
+    if (croppedDataUrl.length > 2_000_000) {
+      toast.error(
+        "Cropped profile image is too large. Please choose a smaller image.",
+      );
+      return;
+    }
+
+    onAvatarChange(croppedDataUrl);
+  };
+
   const handleRemove = () => {
     onAvatarChange(null);
   };
@@ -62,7 +73,6 @@ export default function AvatarUploader({
           <UserAvatar
             src={currentAvatarUrl}
             name={name}
-            seed={name}
             alt={name || "Profile avatar"}
             className="h-20 w-20 border-2 border-brand-accent/40 transition-transform duration-200 group-hover:scale-105"
           />
@@ -124,7 +134,7 @@ export default function AvatarUploader({
             setIsCropModalOpen(false);
             setRawImageSrc(null);
           }}
-          onApplyCrop={onAvatarChange}
+          onApplyCrop={handleApplyCrop}
         />
       )}
     </>

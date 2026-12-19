@@ -1,5 +1,5 @@
+import { computeGroupCompletion } from "@siklo/shared-schemas";
 import { Membership, PaymentRecord, GroupRound } from "../types/group.types";
-import { ApiActivity } from "../types/group-activity.types";
 
 export interface GroupTurnStateResult {
   paidUserIdsByTurn: Record<string, Set<string>>;
@@ -9,7 +9,7 @@ export interface GroupTurnStateResult {
   readyForPayoutTurns: Set<string>;
   disbursedTurns: Set<string>;
   confirmedTurns: Set<string>;
-  completedDisbursementDates: Record<number, Date>;
+  completedDisbursementDates: Record<string, Date>;
   currentCycle: number;
   currentTurn: number;
   isCycleDone: boolean;
@@ -19,7 +19,6 @@ export function calculateGroupTurnState(
   memberships: Membership[] = [],
   rounds: GroupRound[] = [],
   payments: PaymentRecord[] = [],
-  activities: ApiActivity[] = [],
   cycleDuration: number = 1,
   hasStarted: boolean = false,
   organizerId?: string,
@@ -35,7 +34,7 @@ export function calculateGroupTurnState(
   const paidOrganizerFeeUserIds = new Set<string>();
   const disbursedSet = new Set<string>();
   const confirmedSet = new Set<string>();
-  const disbursementDates: Record<number, Date> = {};
+  const disbursementDates: Record<string, Date> = {};
 
   for (let c = 1; c <= cycleDuration; c++) {
     for (let t = 1; t <= Math.max(totalMembers, 1); t++) {
@@ -57,7 +56,11 @@ export function calculateGroupTurnState(
           if (!p.userId) return;
           if (p.status === "VERIFIED") {
             paidMap[key].add(p.userId);
-            if ((p.organizerFeeAmount || 0) > 0) {
+            if (
+              organizerFeeAmount > 0
+                ? (p.organizerFeeAmount || 0) >= organizerFeeAmount
+                : (p.organizerFeeAmount || 0) > 0
+            ) {
               paidOrganizerFeeUserIds.add(p.userId);
             }
           } else if (p.status === "PENDING") {
@@ -68,16 +71,16 @@ export function calculateGroupTurnState(
         });
       }
 
-      if (rnd.status === "RECEIVED" || rnd.status === "PAID") {
+      if (rnd.status === "RECEIVED") {
         disbursedSet.add(key);
         confirmedSet.add(key);
         if (rnd.targetDate) {
-          disbursementDates[rnd.roundNumber] = new Date(rnd.targetDate);
+          disbursementDates[key] = new Date(rnd.targetDate);
         }
       } else if (rnd.status === "DISBURSED") {
         disbursedSet.add(key);
         if (rnd.targetDate) {
-          disbursementDates[rnd.roundNumber] = new Date(rnd.targetDate);
+          disbursementDates[key] = new Date(rnd.targetDate);
         }
       }
     });
@@ -98,7 +101,11 @@ export function calculateGroupTurnState(
 
       if (p.status === "VERIFIED") {
         paidMap[key].add(p.userId);
-        if ((p.organizerFeeAmount || 0) > 0) {
+        if (
+          organizerFeeAmount > 0
+            ? (p.organizerFeeAmount || 0) >= organizerFeeAmount
+            : (p.organizerFeeAmount || 0) > 0
+        ) {
           paidOrganizerFeeUserIds.add(p.userId);
         }
       } else if (p.status === "PENDING") {
@@ -109,51 +116,37 @@ export function calculateGroupTurnState(
     });
   }
 
-  if (activities && activities.length > 0) {
-    activities.forEach((act: ApiActivity) => {
-      const desc = act.description || "";
-      const cycleMatch = desc.match(/\(Cycle (\d+)\)/);
-      const turnMatch = desc.match(/Turn #(\d+)/) || desc.match(/Round #(\d+)/);
-      const cycleNum = cycleMatch ? parseInt(cycleMatch[1], 10) : 1;
-      const turnNum = turnMatch ? parseInt(turnMatch[1], 10) : 1;
-      const key = `${cycleNum}-${turnNum}`;
-
-      if (!paidMap[key]) paidMap[key] = new Set<string>();
-
-      if (act.activity === "PAYMENT_VERIFIED") {
-        if (act.userId) {
-          paidMap[key].add(act.userId);
-        }
-        const matchedMember = sortedMemberships.find(
-          (m) =>
-            desc.includes(m.user.name) ||
-            desc.includes(`Turn #${m.position}`) ||
-            desc.includes(`Round #${m.position}`),
-        );
-        if (matchedMember) {
-          paidMap[key].add(matchedMember.userId);
-        }
-      }
-
-      if (act.activity === "PAYOUT_RECEIVED") {
-        disbursedSet.add(key);
-        confirmedSet.add(key);
-        if (act.createdAt) {
-          disbursementDates[turnNum] = new Date(act.createdAt);
-        }
-      } else if (act.activity === "PAYOUT_DISBURSED") {
-        disbursedSet.add(key);
-        if (act.createdAt) {
-          disbursementDates[turnNum] = new Date(act.createdAt);
-        }
-      }
-    });
-  }
-
   const readyForPayoutSet = new Set<string>();
   let activeCycle = 1;
   let activeTurn = 1;
-  let allFinished = false;
+  const seenPaymentIds = new Set<string>();
+  const combinedPayments: PaymentRecord[] = [];
+  for (const payment of payments ?? []) {
+    if (payment.id) {
+      if (seenPaymentIds.has(payment.id)) continue;
+      seenPaymentIds.add(payment.id);
+    }
+    combinedPayments.push(payment);
+  }
+  for (const rnd of rounds ?? []) {
+    for (const payment of rnd.payments ?? []) {
+      if (payment.id) {
+        if (seenPaymentIds.has(payment.id)) continue;
+        seenPaymentIds.add(payment.id);
+      }
+      combinedPayments.push(payment);
+    }
+  }
+
+  const allFinished = computeGroupCompletion({
+    startDate: hasStarted ? "1970-01-01T00:00:00.000Z" : null,
+    organizerId,
+    organizerFeeAmount,
+    memberships,
+    cycleDuration,
+    payments: combinedPayments,
+    rounds,
+  }).isComplete;
 
   if (totalMembers > 0) {
     for (let c = 1; c <= cycleDuration; c++) {
@@ -205,20 +198,6 @@ export function calculateGroupTurnState(
     } else {
       activeCycle = cycleDuration;
       activeTurn = totalMembers;
-
-      const nonOrganizerMembers = sortedMemberships.filter(
-        (m) => m.userId !== organizerId,
-      );
-      const areOrganizerFeesPaid =
-        organizerFeeAmount <= 0 ||
-        nonOrganizerMembers.every((m) =>
-          paidOrganizerFeeUserIds.has(m.userId),
-        );
-
-      allFinished =
-        hasStarted &&
-        confirmedSet.size >= totalMembers * cycleDuration &&
-        areOrganizerFeesPaid;
     }
   }
 

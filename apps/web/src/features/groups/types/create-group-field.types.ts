@@ -6,24 +6,23 @@ import type {
   UseFormWatch,
   UseFormTrigger,
 } from "react-hook-form";
-import type { PaymentAccountDetailsDTO } from "@siklo/shared-schemas";
 import type {
-  CreateGroupData,
-  CreateGroupInput,
-} from "../validator/create-group.validator";
+  CreateGroupDTO,
+  PaymentAccountDetailsDTO,
+} from "@siklo/shared-schemas";
 import type { PaymentMethodKey } from "./group.types";
 
 export interface CreateGroupFormFieldsProps {
-  register?: UseFormRegister<CreateGroupInput | CreateGroupData>;
-  errors?: FieldErrors<CreateGroupInput | CreateGroupData>;
+  register: UseFormRegister<CreateGroupDTO>;
+  errors: FieldErrors<CreateGroupDTO>;
   payoutSequence?: string;
   selectedBillingCycle?: string;
-  setValue?: UseFormSetValue<CreateGroupInput | CreateGroupData>;
-  watch?: UseFormWatch<CreateGroupInput | CreateGroupData>;
-  control?: Control<CreateGroupInput | CreateGroupData>;
-  trigger?: UseFormTrigger<CreateGroupInput | CreateGroupData>;
-  isPending?: boolean;
-  onSubmit?: (e?: React.BaseSyntheticEvent) => Promise<void> | void;
+  setValue: UseFormSetValue<CreateGroupDTO>;
+  watch: UseFormWatch<CreateGroupDTO>;
+  control: Control<CreateGroupDTO>;
+  trigger?: UseFormTrigger<CreateGroupDTO>;
+  isPending: boolean;
+  onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void> | void;
 }
 
 export interface PayoutSequenceSelectorProps {
@@ -33,11 +32,11 @@ export interface PayoutSequenceSelectorProps {
 }
 
 export interface OrganizerParticipationSelectorProps {
-  control: Control<CreateGroupData>;
+  control: Control<CreateGroupDTO>;
   isPending: boolean;
-  register: UseFormRegister<CreateGroupData>;
-  setValue: UseFormSetValue<CreateGroupData>;
-  errors: FieldErrors<CreateGroupData>;
+  register: UseFormRegister<CreateGroupDTO>;
+  setValue: UseFormSetValue<CreateGroupDTO>;
+  errors: FieldErrors<CreateGroupDTO>;
 }
 
 export interface OrganizerParticipationOptionProps {
@@ -49,9 +48,9 @@ export interface OrganizerParticipationOptionProps {
 }
 
 export interface OrganizerFeeFieldProps {
-  register: UseFormRegister<CreateGroupData>;
-  setValue: UseFormSetValue<CreateGroupData>;
-  errors: FieldErrors<CreateGroupData>;
+  register: UseFormRegister<CreateGroupDTO>;
+  setValue: UseFormSetValue<CreateGroupDTO>;
+  errors: FieldErrors<CreateGroupDTO>;
   isPending: boolean;
 }
 
@@ -63,8 +62,8 @@ export interface GroupPaymentMethodSelectorProps {
 }
 
 export interface CreateGroupScheduleFieldsProps {
-  register: UseFormRegister<CreateGroupData>;
-  errors: FieldErrors<CreateGroupData>;
+  register: UseFormRegister<CreateGroupDTO>;
+  errors: FieldErrors<CreateGroupDTO>;
   selectedPayoutSequence: string;
   selectedBillingCycle: string;
   isPending: boolean;
@@ -75,9 +74,9 @@ export interface CreateGroupScheduleFieldsProps {
 }
 
 export interface CreateGroupBasicsFieldsProps {
-  register: UseFormRegister<CreateGroupData>;
-  setValue: UseFormSetValue<CreateGroupData>;
-  errors: FieldErrors<CreateGroupData>;
+  register: UseFormRegister<CreateGroupDTO>;
+  setValue: UseFormSetValue<CreateGroupDTO>;
+  errors: FieldErrors<CreateGroupDTO>;
   isPending: boolean;
 }
 

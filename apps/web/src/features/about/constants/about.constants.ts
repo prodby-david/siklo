@@ -3,6 +3,7 @@ import {
   TrustItem,
   CoreValueItem,
   PaluwaganTermItem,
+  SafetyStandardItem,
 } from "../types/about.types";
 
 export const defaultAboutItems: AboutItem[] = [
@@ -31,7 +32,7 @@ export const trustItems: TrustItem[] = [
     id: "visibility",
     title: "100% Shared Visibility",
     description:
-      "Every member gets read-only access to the group ledger, removing the risk of altered numbers or hidden secrets.",
+      "Every member shares live ledger visibility into payment proofs, organizer verifications, and beneficiary payout confirmations, removing hidden records.",
   },
   {
     id: "math",
@@ -49,13 +50,13 @@ export const trustItems: TrustItem[] = [
     id: "no-fees",
     title: "No Middleman Fees",
     description:
-      "Siklo does not touch or hold any money. The tool is 100% free to use to coordinate your groups' cycles.",
+      "Siklo never holds money and charges zero platform cuts on payout pools. Start free on the Starter plan, with any optional one-time fee set by a non-participating organizer disclosed upfront before joining.",
   },
   {
     id: "private-access",
     title: "Private Invite Access",
     description:
-      "Every savings circle is strictly private. Members join securely via unique group invite codes, keeping your records confidential.",
+      "Every savings circle is strictly private. Members join securely through unique 12-character invite codes or direct email invites, keeping your group records confidential.",
   },
 ];
 
@@ -80,8 +81,8 @@ export const coreValues: CoreValueItem[] = [
     id: "security",
     title: "Community Protection",
     description:
-      "Built specifically to preserve trust in Filipino saving circles without holding your money or charging middleman fees.",
-    highlightText: "Zero Fee Guarantee",
+      "Built specifically to preserve trust in Filipino saving circles without holding your money or taking platform cuts.",
+    highlightText: "Zero Platform Cuts",
     iconName: "ShieldCheck",
   },
 ];
@@ -114,7 +115,7 @@ export const paluwaganTermsList: PaluwaganTermItem[] = [
     badge: "Combined Pool",
     iconName: "PhilippinePeso",
     description:
-      "The total amount of money collected from all members for that turn, given directly to the scheduled member.",
+      "The total amount of money collected by the group organizer outside Siklo from all members for that turn and distributed directly to the scheduled beneficiary.",
     example: "₱1,000 from 5 members makes a ₱5,000 payout pool.",
   },
   {
@@ -124,7 +125,7 @@ export const paluwaganTermsList: PaluwaganTermItem[] = [
     badge: "Payment Frequency",
     iconName: "CalendarDays",
     description:
-      "How often members need to send their payments. This can be daily, weekly, twice a month (15th and 30th), or monthly.",
+      "How often members need to send their payments. This can be daily, weekly, every 15 days (bi-monthly), monthly, or quarterly.",
     example: "If weekly, members pay once every week.",
   },
   {
@@ -134,7 +135,7 @@ export const paluwaganTermsList: PaluwaganTermItem[] = [
     badge: "Recipient",
     iconName: "UserCheck",
     description:
-      "The member assigned to receive the full pooled money for the current active turn.",
+      "The member assigned to receive the full pooled payout for the active turn, who confirms receipt as Payout Confirmed in Siklo to seal the turn.",
     example: "If you have Slot #3, you are the beneficiary on Turn #3.",
   },
   {
@@ -144,7 +145,29 @@ export const paluwaganTermsList: PaluwaganTermItem[] = [
     badge: "Circle Leader",
     iconName: "Crown",
     description:
-      "The trusted person who creates the group, checks members' payment receipts, and sends out the pooled money to each recipient.",
-    example: "The organizer verifies proofs and advances the turns.",
+      "The trusted person who creates the group, verifies members' payment receipts as Payment Verified, and distributes and logs the pooled payout to each recipient as Payout Recorded.",
+    example:
+      "The organizer verifies proofs and records disbursements on the shared ledger.",
+  },
+];
+
+export const safetyStandards: SafetyStandardItem[] = [
+  {
+    id: "non-custodial-flow",
+    title: "Non-Custodial Organizer-Mediated Flow",
+    description:
+      "Siklo never holds, receives, or transfers money. Members transfer contributions directly to the group organizer outside Siklo via GCash, Maya, bank transfer, or cash, and once verified, the organizer distributes the pooled payout directly to the beneficiary.",
+  },
+  {
+    id: "activity-log",
+    title: "Real-Time Activity Log",
+    description:
+      "Every Payment Submitted, Payment Verified, Payout Recorded, Payout Confirmed, and group announcement generates a timestamped entry in the activity feed so every circle member sees the exact same record history.",
+  },
+  {
+    id: "cycle-governance",
+    title: "Locked Turn Governance & Clear Roles",
+    description:
+      "Once a Paluwagan cycle starts, turn positions and payout dates are locked to prevent arbitrary changes. Clear responsibilities separate organizer duties (verifying proofs, recording payouts, posting announcements) from member duties (submitting proofs, confirming payout receipt, viewing the shared ledger).",
   },
 ];

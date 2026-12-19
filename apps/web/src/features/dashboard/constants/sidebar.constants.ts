@@ -39,9 +39,3 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
     items: SYSTEM_NAV_ITEMS,
   },
 ];
-
-export const NAV_ITEMS: NavItem[] = [
-  ...MAIN_NAV_ITEMS,
-  ...CUSTOMER_SERVICE_NAV_ITEMS,
-  ...SYSTEM_NAV_ITEMS,
-];

@@ -2,8 +2,6 @@ import { api } from "@/shared/lib/axios";
 
 export interface NearestDuePayload {
   nextContributionAmount: number;
-  nearestGroupName?: string;
-  nearestGroupId?: string;
   dueGroupName?: string;
   dueGroupId?: string;
   nearestDueDate: string | null;

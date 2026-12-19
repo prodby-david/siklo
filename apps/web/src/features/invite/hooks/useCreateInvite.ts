@@ -11,10 +11,7 @@ export default function useCreateInvite(groupId: string) {
     mutationFn: (data: CreateInviteDTO) => createInvite(data),
     onSuccess: async () => {
       toast.success("Invitation sent successfully!");
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["group", groupId] }),
-        queryClient.invalidateQueries({ queryKey: ["invites", groupId] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
     },
     onError: (error: unknown) => {
       toast.error(getApiErrorMessage(error, "Failed to send invitation"));

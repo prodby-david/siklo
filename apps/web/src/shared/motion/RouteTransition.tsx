@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { isProtectedRoutePath } from "@/shared/utils/isProtectedRoutePath";
 import { SIKLO_EASE } from "./sikloMotion";
@@ -33,16 +33,14 @@ export default function RouteTransition({
       : 0.26;
 
   return (
-    <AnimatePresence initial={false}>
-      <motion.div
-        key={transitionKey}
-        initial={{ opacity: 0, y: yOffset }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration, ease: SIKLO_EASE }}
-        className={className}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      key={transitionKey}
+      initial={{ opacity: 0, y: yOffset }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration, ease: SIKLO_EASE }}
+      className={className}
+    >
+      {children}
+    </motion.div>
   );
 }

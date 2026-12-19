@@ -1,6 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
+import {
+  useCallback,
+  useRef,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
 import { useReducedMotion } from "framer-motion";
 import { cn } from "@/shared/lib/utils";
 import type { OpticalSurfaceProps, OpticalSurfaceTone } from "./overdrive.types";
@@ -26,7 +31,8 @@ const BORDER_GRADIENTS: Record<OpticalSurfaceTone, string> = {
 const BORDER_MASK_STYLE: CSSProperties = {
   padding: "1px",
   mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
-  WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+  WebkitMask:
+    "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
   maskComposite: "exclude",
   WebkitMaskComposite: "xor",
 };
@@ -46,18 +52,11 @@ export function OpticalSurface({
 }: OpticalSurfaceProps) {
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
   const rafRef = useRef<number | null>(null);
   const coordsRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const isInteractive = !disabled && !prefersReducedMotion;
-
-  useEffect(() => {
-    return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-      }
-    };
-  }, []);
 
   const flushCoordinates = useCallback(() => {
     rafRef.current = null;
@@ -74,6 +73,7 @@ export function OpticalSurface({
       const node = containerRef.current;
       if (!node) return;
       const rect = node.getBoundingClientRect();
+      rectRef.current = rect;
       coordsRef.current = {
         x: event.clientX - rect.left,
         y: event.clientY - rect.top,
@@ -82,7 +82,7 @@ export function OpticalSurface({
       node.style.setProperty("--my", `${coordsRef.current.y}px`);
       node.style.setProperty("--optical-active", "1");
     },
-    [isInteractive, onPointerEnter]
+    [isInteractive, onPointerEnter],
   );
 
   const handlePointerMove = useCallback(
@@ -91,7 +91,7 @@ export function OpticalSurface({
       if (!isInteractive || event.pointerType !== "mouse") return;
       const node = containerRef.current;
       if (!node) return;
-      const rect = node.getBoundingClientRect();
+      const rect = rectRef.current ?? (rectRef.current = node.getBoundingClientRect());
       coordsRef.current = {
         x: event.clientX - rect.left,
         y: event.clientY - rect.top,
@@ -100,12 +100,13 @@ export function OpticalSurface({
         rafRef.current = requestAnimationFrame(flushCoordinates);
       }
     },
-    [flushCoordinates, isInteractive, onPointerMove]
+    [flushCoordinates, isInteractive, onPointerMove],
   );
 
   const handlePointerLeave = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       onPointerLeave?.(event);
+      rectRef.current = null;
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -114,7 +115,7 @@ export function OpticalSurface({
       if (!node) return;
       node.style.setProperty("--optical-active", "0");
     },
-    [onPointerLeave]
+    [onPointerLeave],
   );
 
   const surfaceStyle = {

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ChevronRight, Crown, CheckCircle2 } from "lucide-react";
+import { resolveSubscriptionPlanKey } from "@siklo/shared-schemas";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
 import UserAvatar from "@/shared/components/avatar/UserAvatar";
+import { getPlanDisplayLabel } from "@/shared/utils/subscriptionPlan.utils";
 
 interface SidebarUserProfileProps {
   onNavigate?: () => void;
@@ -12,7 +14,8 @@ export default function SidebarUserProfile({ onNavigate }: SidebarUserProfilePro
 
   const displayName = user?.name || "Member";
   const displayEmail = user?.email || "";
-  const plan = user?.subscriptionPlan || "FREE";
+  const plan = resolveSubscriptionPlanKey(user?.subscriptionPlan);
+  const planLabel = getPlanDisplayLabel(plan);
 
   return (
     <Link
@@ -24,7 +27,6 @@ export default function SidebarUserProfile({ onNavigate }: SidebarUserProfilePro
         <UserAvatar
           src={user?.avatarUrl}
           name={displayName}
-          seed={user?.id || displayName}
           size="md"
           className="border border-brand-accent/30"
         />
@@ -45,7 +47,7 @@ export default function SidebarUserProfile({ onNavigate }: SidebarUserProfilePro
             >
               {plan === "PREMIUM" && <Crown className="w-2.5 h-2.5" />}
               {plan === "PRO" && <CheckCircle2 className="w-2.5 h-2.5" />}
-              <span>{plan === "FREE" ? "STARTER" : plan}</span>
+              <span>{planLabel}</span>
             </span>
             <span className="text-[11px] text-neutral-subtext truncate min-w-0">
               {isLoading ? "Loading..." : displayEmail || "Active Saver"}

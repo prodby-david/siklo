@@ -29,8 +29,8 @@ export const INVITE_STATUS_CONFIG: Record<
     icon: XCircle,
     badgeClass: "bg-danger-bg/80 text-danger",
   },
-  EXPIRED: {
-    label: "Expired",
+  CANCELLED: {
+    label: "Cancelled",
     icon: AlertCircle,
     badgeClass: "bg-surface-sunken text-neutral-subtext",
   },

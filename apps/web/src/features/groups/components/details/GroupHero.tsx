@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BILLING_CYCLE_LABELS } from "../../constants/billing-cycle.constants";
+import { BILLING_CYCLE_LABELS } from "@siklo/shared-schemas";
 import { GroupHeroProps } from "../../types/group.types";
 import PaymentSubmissionModal from "@/features/payments/components/modals/PaymentSubmissionModal";
 import EditGroupModal from "../modals/EditGroupModal";
@@ -37,8 +37,10 @@ export default function GroupHero({
   payoutSequence = "MANUAL",
   isCurrentUserPaid = false,
   isCurrentUserPending = false,
+  isCurrentUserRejected = false,
   currentTurn = 1,
   nextPayoutee,
+  targetDueDate,
 }: GroupHeroProps) {
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -83,6 +85,7 @@ export default function GroupHero({
               isOrganizerParticipating={isOrganizerParticipating}
               isCurrentUserPaid={isCurrentUserPaid}
               isCurrentUserPending={isCurrentUserPending}
+              isCurrentUserRejected={isCurrentUserRejected}
               roundId={roundId}
               isUserMember={isUserMember}
               currentTurn={currentTurn}
@@ -115,7 +118,7 @@ export default function GroupHero({
           organizerFeeAmount={organizerFeeAmount}
           isOrganizer={isOrganizer}
           hasAlreadyPaidOrganizerFee={hasAlreadyPaidOrganizerFee}
-          targetDueDate={nextPayoutee?.payoutDate}
+          targetDueDate={targetDueDate ?? nextPayoutee?.payoutDate}
           gracePeriodDays={gracePeriodDays}
           latePenaltyRate={latePenaltyAmount}
           allowedMethods={allowedMethods}

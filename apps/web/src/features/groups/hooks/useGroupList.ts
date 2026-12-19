@@ -7,7 +7,7 @@ import { calculateGroupCounts, filterGroupsByStatus } from "../utils/groupFilter
 
 export function useGroupList() {
   const [filter, setFilter] = useState<GroupFilterStatus>("ALL");
-  const { data: allGroups = [], isLoading } = useGetGroup("ALL");
+  const { data: allGroups = [], isLoading } = useGetGroup();
 
   const counts = useMemo(
     () => calculateGroupCounts(allGroups as ExtendedGroup[]),

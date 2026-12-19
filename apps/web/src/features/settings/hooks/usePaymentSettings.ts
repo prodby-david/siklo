@@ -3,16 +3,21 @@
 import { useState, FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import axios from "axios";
+import {
+  paymentAccountDetailsSchema,
+  type PaymentAccountDetailsDTO,
+} from "@siklo/shared-schemas";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 import { updatePaymentSettings } from "../api/updatePaymentSettings";
-import type { PaymentAccountDetailsDTO } from "@siklo/shared-schemas";
 
 export function usePaymentSettings() {
   const queryClient = useQueryClient();
   const { data: user, isLoading: isUserLoading } = useGetCurrentName();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [customData, setCustomData] = useState<Partial<PaymentAccountDetailsDTO>>({});
+  const [customData, setCustomData] = useState<
+    Partial<PaymentAccountDetailsDTO>
+  >({});
 
   const userAccounts = user?.paymentAccounts as
     | PaymentAccountDetailsDTO
@@ -36,7 +41,7 @@ export function usePaymentSettings() {
     if (field === "gcashNumber" || field === "mayaNumber") {
       sanitizedValue = value.replace(/\D/g, "").slice(0, 11);
     } else if (field === "bankAccountNumber") {
-      sanitizedValue = value.replace(/\D/g, "").slice(0, 20);
+      sanitizedValue = value.replace(/\D/g, "").slice(0, 15);
     }
 
     setCustomData((prev) => ({
@@ -47,10 +52,20 @@ export function usePaymentSettings() {
 
   const handleSubmit = async (e: FormEvent, onSuccess?: () => void) => {
     e.preventDefault();
+
+    const parsed = paymentAccountDetailsSchema.safeParse(formData);
+    if (!parsed.success) {
+      toast.error(
+        parsed.error.issues[0]?.message ||
+          "Please check your payment account details.",
+      );
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      await updatePaymentSettings(formData);
+      await updatePaymentSettings(parsed.data);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["current-name"] }),
         queryClient.invalidateQueries({ queryKey: ["groups"] }),
@@ -59,13 +74,9 @@ export function usePaymentSettings() {
       toast.success("Payment accounts updated successfully");
       onSuccess?.();
     } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        const message =
-          error.response?.data?.message || "Failed to update payment accounts";
-        toast.error(message);
-        return;
-      }
-      toast.error((error as Error).message);
+      toast.error(
+        getApiErrorMessage(error, "Failed to update payment accounts"),
+      );
     } finally {
       setIsSubmitting(false);
     }

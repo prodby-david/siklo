@@ -1,11 +1,11 @@
 import { useState, useCallback, useMemo } from "react";
-import useGetGroupActivities from "./useGetGroupActivities";
 import { Membership, PaymentRecord, GroupRound } from "../types/group.types";
-import { ApiActivity } from "../types/group-activity.types";
-import { calculateGroupTurnState } from "../utils/groupTurnCalculator";
+import {
+  calculateGroupTurnState,
+  type GroupTurnStateResult,
+} from "../utils/groupTurnCalculator";
 
 export function useGroupTurnShowcaseState(
-  groupId: string,
   memberships: Membership[] = [],
   organizerId: string,
   startDate?: string | Date | null,
@@ -13,9 +13,9 @@ export function useGroupTurnShowcaseState(
   payments: PaymentRecord[] = [],
   rounds: GroupRound[] = [],
   organizerFeeAmount: number = 0,
+  currentUserId?: string,
+  precomputedTurnState?: GroupTurnStateResult,
 ) {
-  const { data: activities = [] } = useGetGroupActivities(groupId);
-
   const hasStarted = !!startDate;
 
   const sortedMemberships = useMemo(() => {
@@ -35,18 +35,21 @@ export function useGroupTurnShowcaseState(
     currentTurn,
     isCycleDone,
   } = useMemo(() => {
+    if (precomputedTurnState) {
+      return precomputedTurnState;
+    }
+
     return calculateGroupTurnState(
       memberships,
       rounds,
       payments,
-      activities as ApiActivity[],
       cycleDuration,
       hasStarted,
       organizerId,
       organizerFeeAmount,
     );
   }, [
-    activities,
+    precomputedTurnState,
     payments,
     rounds,
     memberships,
@@ -56,10 +59,51 @@ export function useGroupTurnShowcaseState(
     organizerFeeAmount,
   ]);
 
+  const defaultTurn = useMemo(() => {
+    if (!hasStarted || isCycleDone) {
+      return currentTurn;
+    }
+
+    if (currentUserId) {
+      const disbursedForUser = [...rounds]
+        .filter(
+          (r) =>
+            r.cycleNumber === currentCycle &&
+            r.status === "DISBURSED" &&
+            r.recipientId === currentUserId,
+        )
+        .sort((a, b) => a.roundNumber - b.roundNumber);
+
+      if (disbursedForUser.length > 0) {
+        return disbursedForUser[0].roundNumber;
+      }
+
+      if (currentUserId === organizerId) {
+        for (let t = 1; t <= sortedMemberships.length; t++) {
+          if (readyForPayoutTurns.has(`${currentCycle}-${t}`)) {
+            return t;
+          }
+        }
+      }
+    }
+
+    return currentTurn;
+  }, [
+    hasStarted,
+    isCycleDone,
+    currentTurn,
+    currentCycle,
+    currentUserId,
+    organizerId,
+    rounds,
+    sortedMemberships.length,
+    readyForPayoutTurns,
+  ]);
+
   const [selectedTurnOverride, setSelectedTurnOverride] = useState<
     number | null
   >(null);
-  const selectedTurn = selectedTurnOverride ?? currentTurn;
+  const selectedTurn = selectedTurnOverride ?? defaultTurn;
 
   const activeKey = `${currentCycle}-${selectedTurn}`;
 

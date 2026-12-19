@@ -1,19 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/shared/lib/axios";
+import axios from "axios";
+import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
 
 export function useAuthGuard() {
   const router = useRouter();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { data, isPending, isError, error, refetch } = useGetCurrentName();
+
+  const isUnauthorized =
+    isError && axios.isAxiosError(error) && error.response?.status === 401;
 
   useEffect(() => {
-    api
-      .get("/users/me")
-      .then(() => setIsAuthenticated(true))
-      .catch(() => router.push("/signin"));
-  }, [router]);
+    if (isUnauthorized) {
+      router.replace("/signin");
+    }
+  }, [isUnauthorized, router]);
 
-  return { isAuthenticated };
+  return {
+    isAuthenticated: Boolean(data),
+    isPending,
+    isError,
+    isUnauthorized,
+    refetch,
+  };
 }

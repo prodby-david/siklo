@@ -51,12 +51,12 @@ export default function ShowcaseTurnCard({
         <div className="flex items-center gap-1.5">
           {isPaid && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Paid
+              <CheckCircle2 className="h-3.5 w-3.5" /> Payout Confirmed
             </span>
           )}
           {isCurrent && (
             <span className="inline-flex items-center gap-1 rounded-sm bg-brand-accent-soft px-2.5 py-0.5 text-xs font-semibold text-brand-accent">
-              <Award className="h-3.5 w-3.5" /> Receiving now
+              <Award className="h-3.5 w-3.5" /> Active Turn
             </span>
           )}
           {!isPaid && !isCurrent && (

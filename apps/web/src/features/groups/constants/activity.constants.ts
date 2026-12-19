@@ -33,6 +33,11 @@ export const ACTIVITY_TYPE_CONFIG: Record<string, ActivityConfig> = {
     iconColor: "text-success bg-success-bg border-success/20",
     label: "Payment Completed",
   },
+  PAYMENT_REJECTED: {
+    icon: XCircle,
+    iconColor: "text-danger bg-danger-bg border-danger/20",
+    label: "Payment Rejected",
+  },
   PAYOUT_DISBURSED: {
     icon: Wallet,
     iconColor: "text-winner-payout bg-winner-payout-bg border-winner-payout/20",

@@ -1,7 +1,7 @@
 export interface SimulationConfig {
   contributionAmount: number;
   membersCount: number;
-  payoutScheme: "draw-lots" | "seniority" | "custom";
+  payoutScheme: "draw-lots" | "seniority";
 }
 
 export interface SimulatorMember {

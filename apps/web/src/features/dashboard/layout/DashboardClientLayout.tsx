@@ -2,11 +2,19 @@
 
 import DashboardSidebar from "@/features/dashboard/components/sidebar/DashboardSidebar";
 import DashboardMobileHeader from "@/features/dashboard/components/sidebar/DashboardMobileHeader";
-import { SidebarProvider } from "@/features/dashboard/components/sidebar/SidebarContext";
+import {
+  SidebarProvider,
+  useSidebarContext,
+} from "@/features/dashboard/components/sidebar/SidebarContext";
+import NotificationSheet from "@/features/notifications/components/NotificationSheet";
 import { useNotificationSocket } from "@/features/notifications/hooks/useNotificationSocket";
 import { RouteTransition } from "@/shared/motion";
+import { SocketProvider } from "@/shared/providers/SocketProvider";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
+  useNotificationSocket();
+  const { isNotificationOpen, closeNotifications } = useSidebarContext();
+
   return (
     <div className="bg-background min-h-screen flex flex-col font-sans">
       <DashboardMobileHeader />
@@ -16,6 +24,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           <RouteTransition scope="workspace">{children}</RouteTransition>
         </div>
       </div>
+      <NotificationSheet
+        isOpen={isNotificationOpen}
+        onClose={closeNotifications}
+      />
     </div>
   );
 }
@@ -25,11 +37,11 @@ export default function DashboardClientLayout({
 }: {
   children: React.ReactNode;
 }) {
-  useNotificationSocket();
-
   return (
-    <SidebarProvider>
-      <DashboardLayoutContent>{children}</DashboardLayoutContent>
-    </SidebarProvider>
+    <SocketProvider>
+      <SidebarProvider>
+        <DashboardLayoutContent>{children}</DashboardLayoutContent>
+      </SidebarProvider>
+    </SocketProvider>
   );
 }

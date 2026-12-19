@@ -11,6 +11,7 @@ interface UseGroupRoundsStatusParams {
   payments?: PaymentRecord[];
   maxMembers: number;
   contributionAmount: number | string;
+  hasStarted?: boolean;
 }
 
 export function useGroupRoundsStatus({
@@ -23,9 +24,12 @@ export function useGroupRoundsStatus({
   payments = [],
   maxMembers,
   contributionAmount,
+  hasStarted = false,
 }: UseGroupRoundsStatusParams) {
+  const effectiveMemberCount =
+    hasStarted && memberships.length > 0 ? memberships.length : maxMembers;
   const contributionNum = Number(contributionAmount) || 0;
-  const poolTotal = contributionNum * maxMembers;
+  const poolTotal = contributionNum * effectiveMemberCount;
   const organizerFeeNum = organizerFeeAmount || 0;
 
   const currentRound = useMemo(
@@ -53,10 +57,13 @@ export function useGroupRoundsStatus({
     return uniqueUserIds.size;
   }, [currentRound, payments]);
 
-  const progressPercent = Math.min(
-    100,
-    Math.round((verifiedPaymentsCount / maxMembers) * 100),
-  );
+  const progressPercent =
+    effectiveMemberCount > 0
+      ? Math.min(
+          100,
+          Math.round((verifiedPaymentsCount / effectiveMemberCount) * 100),
+        )
+      : 0;
 
   const nonOrganizerMembers = useMemo(
     () => memberships.filter((m) => m.userId !== organizerId),
@@ -67,7 +74,7 @@ export function useGroupRoundsStatus({
     if (organizerFeeNum <= 0) return 0;
     const paidIds = new Set<string>();
     payments.forEach((p) => {
-      if (p.status === "VERIFIED" && (p.organizerFeeAmount || 0) > 0) {
+      if (p.status === "VERIFIED" && (p.organizerFeeAmount || 0) >= organizerFeeNum) {
         paidIds.add(p.userId);
       }
     });
@@ -86,9 +93,11 @@ export function useGroupRoundsStatus({
 
   const isRoundDisbursed = currentRound?.status === "DISBURSED";
   const isRoundReceived = currentRound?.status === "RECEIVED";
-  const isRoundAllPaid = verifiedPaymentsCount >= maxMembers;
+  const isRoundAllPaid =
+    effectiveMemberCount > 0 && verifiedPaymentsCount >= effectiveMemberCount;
 
   return {
+    effectiveMemberCount,
     contributionNum,
     poolTotal,
     organizerFeeNum,

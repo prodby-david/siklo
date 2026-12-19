@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import type { GroupFilterStatus } from "@/features/groups/types/group.types";
 import CycleCards from "../components/cards/CycleCards";
 
 export default function ActiveCycleSection() {
-  const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
+  const [selectedStatus, setSelectedStatus] =
+    useState<GroupFilterStatus>("ALL");
 
   return (
     <div className="flex flex-col gap-4">

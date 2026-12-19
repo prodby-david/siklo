@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { toast } from "sonner";
-import type { PaymentAccountDetailsDTO } from "@siklo/shared-schemas";
+import {
+  hasPaymentAccountForMethod,
+  type PaymentAccountDetailsDTO,
+} from "@siklo/shared-schemas";
 import { MotionPanelSwap, MotionTabIndicator } from "@/shared/motion";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
-import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
 import type { CreateGroupFormFieldsProps } from "@/features/groups/types/create-group-field.types";
 import type { PaymentMethodKey } from "@/features/groups/types/group.types";
 import useCreateGroupFormFields from "../../hooks/useCreateGroupFormFields";

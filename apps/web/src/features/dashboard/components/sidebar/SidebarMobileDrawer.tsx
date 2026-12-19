@@ -66,7 +66,6 @@ export default function SidebarMobileDrawer({
                           key={item.id}
                           item={item}
                           pathname={pathname}
-                          isCollapsed={false}
                           unreadCount={unreadCount}
                           isNotificationOpen={false}
                           onOpenNotifications={onOpenNotifications}

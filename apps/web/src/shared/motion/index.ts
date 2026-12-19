@@ -1,5 +1,4 @@
 export {
-  SIKLO_DURATION,
   SIKLO_EASE,
   SIKLO_EASE_EXIT,
   SIKLO_SPRING,
@@ -9,10 +8,6 @@ export {
   sikloBackdropVariants,
   sikloCollapseVariants,
   sikloDrawerLeftVariants,
-  sikloFadeRiseVariants,
-  sikloModalVariants,
-  sikloPanelSwitchVariants,
-  sikloSettleVariants,
   sikloSheetRightVariants,
   sikloStaggerContainerVariants,
   sikloStaggerItemVariants,
@@ -26,7 +21,6 @@ export {
   MotionPanelSwap,
   MotionTabIndicator,
   RevealSection,
-  SettleIn,
   StaggerReveal,
   StaggerRevealItem,
 } from "./MotionPrimitives";

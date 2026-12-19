@@ -5,7 +5,7 @@ export default function InvitesHeader() {
         Group Invitations
       </h1>
       <p className="text-xs sm:text-sm text-neutral-subtext">
-        Manage circles you&apos;ve been invited to join and track sent invites.
+        Review and respond to savings circle invitations.
       </p>
     </div>
   );

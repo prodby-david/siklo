@@ -1,38 +1,26 @@
 "use client";
 
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { CycleMilestoneSeal } from "@/shared/components/delight";
 
 interface GroupCycleActionBannerProps {
   hasStarted: boolean;
   isCycleDone: boolean;
-  isOrganizer: boolean;
-  isUserMember: boolean;
-  isCurrentUserPaid: boolean;
-  isCurrentUserPending: boolean;
   currentCycle: number;
   currentTurn: number;
   cycleDuration: number;
   maxMembers: number;
   membershipsCount: number;
-  contributionAmount: number;
-  totalPayout: number;
-  onOpenPay?: () => void;
 }
 
 export default function GroupCycleActionBanner({
   hasStarted,
   isCycleDone,
-  isUserMember,
-  isCurrentUserPaid,
-  isCurrentUserPending,
   currentCycle,
   currentTurn,
   cycleDuration,
   maxMembers,
   membershipsCount,
-  contributionAmount,
-  onOpenPay,
 }: GroupCycleActionBannerProps) {
   const isGatheringDone = membershipsCount >= maxMembers || hasStarted;
 
@@ -107,17 +95,6 @@ export default function GroupCycleActionBanner({
           </span>
         </div>
       </div>
-
-      {hasStarted && isUserMember && !isCycleDone && !isCurrentUserPaid && !isCurrentUserPending && onOpenPay && (
-        <button
-          type="button"
-          onClick={onOpenPay}
-          className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-sm bg-brand-accent px-3.5 text-xs font-bold text-brand-accent-foreground siklo-tabular transition-[background-color,transform] duration-150 hover:bg-brand-accent-hover active:scale-[0.98]"
-        >
-          <span>Pay ₱{contributionAmount.toLocaleString()}</span>
-          <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-        </button>
-      )}
     </div>
   );
 }

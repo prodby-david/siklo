@@ -21,7 +21,13 @@ export default function GroupCardItem({ group }: GroupCardItemProps) {
 
   const isCycleDone = group.isCycleDone ?? false;
   const contributionNum = Number(group.contributionAmount || 0);
-  const totalPool = contributionNum * group.maxMembers;
+  const activeMembersCount =
+    group._count?.memberships ?? group.memberships?.length ?? 0;
+  const effectiveMembers =
+    group.startDate && activeMembersCount > 0
+      ? activeMembersCount
+      : group.maxMembers;
+  const totalPool = contributionNum * effectiveMembers;
 
   return (
     <div

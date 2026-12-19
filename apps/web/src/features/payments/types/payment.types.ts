@@ -12,8 +12,6 @@ export interface PaymentMethodMeta {
   icon: LucideIcon;
 }
 
-export type { PaymentSubmissionInput } from "../validator/payment-submission.validator";
-
 export interface IncomingPaymentItem {
   id: string;
   groupId: string;
@@ -123,8 +121,6 @@ export interface DisbursePayoutModalProps {
   cycleNumber?: number;
   recipientName: string;
   recipientPaymentAccounts?: PaymentAccountDetailsDTO | null;
-  recipientPaymentMethod?: string | null;
-  recipientAccountDetails?: string | null;
   allowedMethods?: PaymentMethod[];
   turnNumber: number;
   poolTotal: number;
@@ -141,6 +137,8 @@ export interface ConfirmPayoutReceiptModalProps {
   turnNumber: number;
   poolTotal: number;
   isOrganizerRecipient?: boolean;
+  disbursementReferenceNumber?: string | null;
+  disbursementProofUrl?: string | null;
   onConfirmReceipt: (data: ConfirmPayoutReceiptDTO) => Promise<void>;
   isConfirming?: boolean;
 }

@@ -1,5 +1,7 @@
-import { BILLING_CYCLE_LABELS } from "@/features/groups/constants/billing-cycle.constants";
-import { PAYOUT_SEQUENCE_LABELS } from "@/features/groups/constants/payout-sequence.constants";
+import {
+  BILLING_CYCLE_LABELS,
+  PAYOUT_SEQUENCE_LABELS,
+} from "@siklo/shared-schemas";
 import { Clock, AlertTriangle, Crown } from "lucide-react";
 import { CreateGroupPreviewProps } from "@/features/groups/types/group.types";
 import { OdometerNumber, OpticalSurface } from "@/shared/components/overdrive";

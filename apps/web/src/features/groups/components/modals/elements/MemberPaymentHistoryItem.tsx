@@ -91,12 +91,28 @@ export default function MemberPaymentHistoryItem({
         </button>
       )}
 
-      {isRejected && payment.rejectionReason && (
-        <div className="space-y-0.5 rounded-sm border border-danger-border bg-danger-bg p-3 text-xs">
-          <span className="block text-[10px] font-extrabold uppercase tracking-wider text-danger">
-            Rejection Reason
-          </span>
-          <p className="text-xs leading-relaxed text-foreground/85">{payment.rejectionReason}</p>
+      {isRejected && (payment.rejectionReason || payment.rejectionProofUrl) && (
+        <div className="space-y-2 rounded-sm border border-danger-border bg-danger-bg p-3 text-xs">
+          {payment.rejectionReason && (
+            <div className="space-y-0.5">
+              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-danger">
+                Rejection Reason
+              </span>
+              <p className="text-xs leading-relaxed text-foreground/85">
+                {payment.rejectionReason}
+              </p>
+            </div>
+          )}
+          {payment.rejectionProofUrl && onViewReceipt && (
+            <button
+              type="button"
+              onClick={() => onViewReceipt(payment.rejectionProofUrl!)}
+              className="flex w-fit cursor-pointer items-center gap-1.5 rounded-sm border border-danger-border bg-card px-3 py-1.5 text-xs font-semibold text-danger transition-colors hover:opacity-85"
+            >
+              <FileImage className="h-3.5 w-3.5" />
+              <span>View Rejection Proof</span>
+            </button>
+          )}
         </div>
       )}
     </div>

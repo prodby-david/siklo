@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
@@ -17,23 +20,58 @@ export default function DesktopNavigation({
   activeMenu,
   onActiveMenuChange,
 }: DesktopNavigationProps) {
+  const navRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!activeMenu) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        onActiveMenuChange(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onActiveMenuChange(null);
+      }
+    };
+
+    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeMenu, onActiveMenuChange]);
+
   return (
-    <nav className="hidden items-center gap-1 md:flex">
+    <nav ref={navRef} className="hidden items-center gap-1 md:flex">
       {NAV_LINKS.map((navLink) => {
         const isActive = navLink.href === pathname;
         const hasSubItems = Boolean(navLink.subItems?.length);
-        const isHovered = activeMenu === navLink.name;
+        const isOpen = activeMenu === navLink.name;
 
         return (
           <div
             key={navLink.name}
             className="relative py-2"
-            onMouseLeave={() => onActiveMenuChange(null)}
+            onMouseEnter={() =>
+              hasSubItems && onActiveMenuChange(navLink.name)
+            }
+            onMouseLeave={() => hasSubItems && onActiveMenuChange(null)}
+            onFocus={() => hasSubItems && onActiveMenuChange(navLink.name)}
+            onBlur={(event) => {
+              if (
+                hasSubItems &&
+                !event.currentTarget.contains(event.relatedTarget as Node | null)
+              ) {
+                onActiveMenuChange(null);
+              }
+            }}
           >
-            <Link
-              href={navLink.href}
-              onMouseEnter={() => onActiveMenuChange(navLink.name)}
-              className={`relative inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm tracking-[-0.01em] transition-colors duration-150 ${
+            <div
+              className={`relative inline-flex items-center rounded-sm transition-colors duration-150 ${
                 isActive
                   ? "font-semibold text-brand-accent"
                   : "font-medium text-foreground/75 hover:bg-surface-sunken/70 hover:text-foreground"
@@ -45,18 +83,37 @@ export default function DesktopNavigation({
                   className="pointer-events-none absolute inset-0 rounded-sm bg-brand-accent-soft/75"
                 />
               )}
-              <span className="relative z-10">{navLink.name}</span>
+              <Link
+                href={navLink.href}
+                onClick={() => onActiveMenuChange(null)}
+                className={`relative z-10 py-1.5 text-sm tracking-[-0.01em] ${
+                  hasSubItems ? "pl-3 pr-1" : "px-3"
+                }`}
+              >
+                {navLink.name}
+              </Link>
               {hasSubItems && (
-                <ChevronDown
-                  className={`relative z-10 h-3.5 w-3.5 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                    isHovered ? "rotate-180 text-brand-accent" : "opacity-75"
-                  }`}
-                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    onActiveMenuChange(isOpen ? null : navLink.name)
+                  }
+                  aria-label={`Toggle ${navLink.name} menu`}
+                  aria-expanded={isOpen}
+                  aria-haspopup="menu"
+                  className="relative z-10 flex cursor-pointer items-center py-2 pr-2.5 pl-0.5"
+                >
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      isOpen ? "rotate-180 text-brand-accent" : "opacity-75"
+                    }`}
+                  />
+                </button>
               )}
-            </Link>
+            </div>
 
             <AnimatePresence>
-              {hasSubItems && isHovered && (
+              {hasSubItems && isOpen && (
                 <motion.div
                   initial={{ opacity: 0, y: 6, scale: 0.985 }}
                   animate={{

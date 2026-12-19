@@ -1,5 +1,5 @@
 import { PhilippinePeso, Users, Clock, Coins } from "lucide-react";
-import { BILLING_CYCLE_LABELS } from "../../constants/billing-cycle.constants";
+import { BILLING_CYCLE_LABELS } from "@siklo/shared-schemas";
 import { GroupStatsGridProps } from "../../types/group.types";
 import { OdometerNumber, OpticalSurface } from "@/shared/components/overdrive";
 

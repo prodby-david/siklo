@@ -2,12 +2,16 @@
 
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { User, Mail, Phone, X, Save } from "lucide-react";
+import { User, Mail, Phone, Lock, X, Save } from "lucide-react";
 import {
   sikloBackdropVariants,
   sikloSheetRightVariants,
 } from "@/shared/motion";
-import { Input, ContactNumberInput } from "@/shared/components/inputs";
+import {
+  Input,
+  ContactNumberInput,
+  PasswordInput,
+} from "@/shared/components/inputs";
 import { Button } from "@/shared/components/ui/button";
 import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
 import { ProfileEditSheetProps } from "../types/settings.types";
@@ -20,6 +24,7 @@ export default function ProfileEditSheet({
   register,
   errors,
   isSubmitting,
+  isEmailChanged,
   avatarUrl,
   userName,
   onAvatarChange,
@@ -91,7 +96,7 @@ export default function ProfileEditSheet({
                   labelText="Full Name"
                   placeholder="Juan Dela Cruz"
                   icon={<User className="w-4 h-4 text-neutral-subtext" />}
-                  {...register("name")}
+                  register={register}
                   errors={errors}
                   disabled={isSubmitting}
                 />
@@ -102,17 +107,30 @@ export default function ProfileEditSheet({
                   placeholder="juan@example.com"
                   type="email"
                   icon={<Mail className="w-4 h-4 text-neutral-subtext" />}
-                  {...register("email")}
+                  register={register}
                   errors={errors}
                   disabled={isSubmitting}
                 />
 
+                {isEmailChanged && (
+                  <PasswordInput
+                    label="currentPassword"
+                    labelText="Current Password (required to change email)"
+                    placeholder="Enter your current password"
+                    icon={<Lock className="w-4 h-4 text-neutral-subtext" />}
+                    register={register}
+                    errors={errors}
+                    disabled={isSubmitting}
+                  />
+                )}
+
                 <ContactNumberInput
                   label="contactNumber"
-                  labelText="Phone Number (Optional)"
-                  placeholder="912 345 6789"
+                  labelText="Contact Number"
+                  placeholder="09123456789"
+                  maxLength={11}
                   icon={<Phone className="w-4 h-4 text-neutral-subtext" />}
-                  {...register("contactNumber")}
+                  register={register}
                   errors={errors}
                   disabled={isSubmitting}
                 />

@@ -1,7 +1,7 @@
 import { api } from "@/shared/lib/axios";
-import { CreateGroupData } from "../validator/create-group.validator";
+import type { CreateGroupDTO } from "@siklo/shared-schemas";
 
-export const createGroup = async (data: CreateGroupData) => {
+export const createGroup = async (data: CreateGroupDTO) => {
   const res = await api.post("/groups", data);
   return res.data;
 };

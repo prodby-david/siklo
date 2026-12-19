@@ -54,14 +54,15 @@ export const NAV_LINKS: NavLinkItem[] = [
       {
         id: "about-transparency",
         name: "Guaranteed Transparency",
-        description: "100% shared visibility and zero middleman fees.",
+        description: "Shared visibility and zero platform cuts on payout pools.",
         href: "/about#transparency",
         icon: Eye,
       },
       {
         id: "about-safety",
         name: "Safety & Governance",
-        description: "Direct transfers and immutable activity audit logs.",
+        description:
+          "Organizer-verified ledger, 4-stage tracking, and live activity logs.",
         href: "/about#safety-standards",
         icon: ShieldCheck,
       },
@@ -74,7 +75,8 @@ export const NAV_LINKS: NavLinkItem[] = [
       {
         id: "how-steps",
         name: "3-Step Guide",
-        description: "Create circle, track payments, receive payout pot.",
+        description:
+          "4-stage contribution verification and payout confirmation guide.",
         href: "/how-it-works#how-it-works-steps",
         icon: ListOrdered,
       },

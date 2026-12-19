@@ -1,4 +1,12 @@
-import { Eye, Calculator, Globe, HandCoins, Lock } from "lucide-react";
+import {
+  Eye,
+  Calculator,
+  Globe,
+  HandCoins,
+  Lock,
+  ShieldCheck,
+  FileText,
+} from "lucide-react";
 
 export default function getIcon(
   id: string,
@@ -15,7 +23,12 @@ export default function getIcon(
     case "no-fees":
       return <HandCoins className={className} />;
     case "private-access":
+    case "cycle-governance":
       return <Lock className={className} />;
+    case "non-custodial-flow":
+      return <ShieldCheck className={className} />;
+    case "activity-log":
+      return <FileText className={className} />;
     default:
       return null;
   }

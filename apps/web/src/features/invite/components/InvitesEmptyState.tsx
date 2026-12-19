@@ -1,37 +1,29 @@
-import SendInviteButton from "@/shared/components/buttons/SendInviteButton";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { EmptyCycleMotif } from "@/shared/components/delight";
-import type { InvitesEmptyStateProps } from "../types/invite.types";
 
-export default function InvitesEmptyState({ type }: InvitesEmptyStateProps = {}) {
-  const isReceived = type === "received";
-  const isSent = type === "sent";
-
-  const title = isReceived
-    ? "No Received Invitations"
-    : isSent
-      ? "No Sent Invitations"
-      : "No Invitations Yet";
-
-  const description = isReceived
-    ? "You don't have any group invitations at the moment. When circle organizers invite you to join, they will appear here."
-    : isSent
-      ? "You haven't sent any invitations to other users yet. When you invite friends to your savings circles, you can track them here."
-      : "You don't have any sent or received invitations at the moment. Invites will appear here once you send or receive one.";
-
+export default function InvitesEmptyState() {
   return (
     <div className="flex flex-col items-center justify-center p-10 sm:p-14 rounded-sm border border-dashed border-neutral-border bg-card text-center gap-4">
       <EmptyCycleMotif variant="invites" size="md" />
 
       <div className="space-y-1.5">
         <h3 className="text-base sm:text-lg siklo-display text-foreground">
-          {title}
+          No Pending Invitations
         </h3>
         <p className="text-[13px] sm:text-sm text-neutral-subtext max-w-[46ch] leading-relaxed text-pretty">
-          {description}
+          You don&apos;t have any group invitations at the moment. When circle
+          organizers invite you to join, they will appear here.
         </p>
       </div>
 
-      {!isReceived && <SendInviteButton />}
+      <Link
+        href="/group"
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-sm bg-brand-accent px-5 text-xs font-bold text-brand-accent-foreground shadow-accent transition-colors hover:bg-brand-accent-hover"
+      >
+        <span>Go to My Groups</span>
+        <ArrowRight className="h-3.5 w-3.5" />
+      </Link>
     </div>
   );
 }

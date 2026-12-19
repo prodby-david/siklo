@@ -16,7 +16,7 @@ export default function CycleCards({ statusFilter = "ALL" }: CycleCardsProps) {
   }
 
   if (data.length === 0) {
-    return <EmptyGroupState />;
+    return <EmptyGroupState filter={statusFilter} />;
   }
 
   return (

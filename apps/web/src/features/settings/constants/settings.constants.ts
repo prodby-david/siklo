@@ -1,20 +1,13 @@
 import {
   User,
   Lock,
-  Bell,
   CreditCard,
   Wallet,
   Landmark,
   ShieldCheck,
   Building2,
-  Mail,
-  Phone,
-  BellRing,
 } from "lucide-react";
-import type {
-  NotificationPreferenceKey,
-  SettingsTab,
-} from "../types/settings.types";
+import type { SettingsTab } from "../types/settings.types";
 import type { PaymentAccountSectionConfig } from "../types/payment-settings.types";
 
 export const SETTINGS_TABS: SettingsTab[] = [
@@ -27,11 +20,6 @@ export const SETTINGS_TABS: SettingsTab[] = [
     id: "security",
     label: "Login & Security",
     icon: Lock,
-  },
-  {
-    id: "notifications",
-    label: "Notifications",
-    icon: Bell,
   },
   {
     id: "payments",
@@ -96,41 +84,12 @@ export const PAYMENT_ACCOUNT_SECTIONS: PaymentAccountSectionConfig[] = [
       },
       {
         name: "bankAccountNumber",
-        label: "Bank Account Number",
+        label: "Bank Account Number (7-15 digits)",
         placeholder: "e.g. 123456789012",
-        maxLength: 20,
+        maxLength: 15,
         inputMode: "numeric",
         icon: CreditCard,
       },
     ],
-  },
-];
-
-export const NOTIFICATION_PREFERENCE_OPTIONS: Array<{
-  key: NotificationPreferenceKey;
-  title: string;
-  description: string;
-  icon: typeof Mail;
-}> = [
-  {
-    key: "emailAlerts",
-    title: "Email Notifications",
-    description:
-      "Receive contribution invoices, rotation schedule updates, and payment receipts.",
-    icon: Mail,
-  },
-  {
-    key: "smsAlerts",
-    title: "SMS Alerts",
-    description:
-      "Receive instant payout availability notifications and urgent cycle payment reminders.",
-    icon: Phone,
-  },
-  {
-    key: "pushAlerts",
-    title: "Push Notifications",
-    description:
-      "Get notifications on your dashboard when it is your rotation payout round.",
-    icon: BellRing,
   },
 ];

@@ -6,8 +6,8 @@ export interface DefaultAvatarArtProps {
 
 export interface UserAvatarProps {
   src?: string | null;
+  avatarUrl?: string | null;
   name?: string | null;
-  seed?: string | null;
   size?: UserAvatarSize;
   className?: string;
   alt?: string;

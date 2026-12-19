@@ -2,10 +2,17 @@
 
 import { useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
-import { X, ZoomIn, ZoomOut } from "lucide-react";
+import { ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
 import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
 import { cropImage } from "../utils/cropImage";
 
 interface AvatarCropModalProps {
@@ -26,11 +33,9 @@ export default function AvatarCropModal({
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [isCropping, setIsCropping] = useState(false);
 
-  if (!isOpen) return null;
-
   const handleCropComplete = (
     _croppedArea: Area,
-    croppedAreaPixels: Area
+    croppedAreaPixels: Area,
   ) => {
     setCroppedAreaPixels(croppedAreaPixels);
   };
@@ -51,27 +56,28 @@ export default function AvatarCropModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-sm bg-surface-elevated shadow-elevated dark:border dark:border-neutral-border-strong/70 p-5 space-y-4 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-extrabold text-foreground">Adjust photo</h3>
-            <p className="text-xs text-neutral-subtext">
-              Drag and zoom to frame your picture
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isCropping}
-            className="w-8 h-8 rounded-sm flex items-center justify-center text-neutral-subtext hover:text-foreground bg-surface-sunken border border-neutral-border transition-colors cursor-pointer disabled:opacity-50"
-            aria-label="Close modal"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !isCropping) {
+          onClose();
+        }
+      }}
+    >
+      <DialogContent
+        showCloseButton={!isCropping}
+        className="space-y-4 overflow-hidden p-5 sm:max-w-sm"
+      >
+        <DialogHeader className="pr-6 text-left">
+          <DialogTitle className="text-sm font-extrabold text-foreground">
+            Adjust photo
+          </DialogTitle>
+          <DialogDescription className="text-xs text-neutral-subtext">
+            Drag and zoom to frame your picture
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="relative w-full aspect-square rounded-sm overflow-hidden bg-surface-inverse border border-neutral-border">
+        <div className="relative aspect-square w-full overflow-hidden rounded-sm border border-neutral-border bg-surface-inverse">
           <Cropper
             image={imageSrc}
             crop={crop}
@@ -86,7 +92,7 @@ export default function AvatarCropModal({
         </div>
 
         <div className="flex items-center gap-3 px-1">
-          <ZoomOut className="w-4 h-4 text-neutral-subtext shrink-0" />
+          <ZoomOut className="h-4 w-4 shrink-0 text-neutral-subtext" />
           <input
             type="range"
             min={1}
@@ -94,18 +100,18 @@ export default function AvatarCropModal({
             step={0.05}
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-sunken rounded-sm appearance-none cursor-pointer accent-brand-accent"
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-sm bg-surface-sunken accent-brand-accent"
             aria-label="Zoom photo"
           />
-          <ZoomIn className="w-4 h-4 text-neutral-subtext shrink-0" />
+          <ZoomIn className="h-4 w-4 shrink-0 text-neutral-subtext" />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-border">
+        <div className="flex items-center justify-end gap-2 border-t border-neutral-border pt-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isCropping}
-            className="px-4 py-2 rounded-sm text-xs font-bold text-neutral-subtext hover:text-foreground hover:bg-surface-sunken transition-colors cursor-pointer disabled:opacity-50"
+            className="cursor-pointer rounded-sm px-4 py-2 text-xs font-bold text-neutral-subtext transition-colors hover:bg-surface-sunken hover:text-foreground disabled:opacity-50"
           >
             Cancel
           </button>
@@ -124,7 +130,7 @@ export default function AvatarCropModal({
             />
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

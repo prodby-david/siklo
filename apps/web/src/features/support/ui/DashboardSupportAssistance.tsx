@@ -1,14 +1,23 @@
 "use client";
 
-import { Search, Layers, HelpCircle } from "lucide-react";
+import { Layers, Search } from "lucide-react";
 import { MotionPanelSwap, MotionTabIndicator } from "@/shared/motion";
+import { helpCategories } from "@/features/help-support/constants/help.constants";
+import HelpFaqAccordion from "@/features/help-support/components/HelpFaqAccordion";
+import HelpDirectContactCard from "@/features/help-support/components/HelpDirectContactCard";
 import { useSupportAssistance } from "../hooks/useSupportAssistance";
-import { CONCERN_CATEGORIES } from "../constants/support.constants";
+import type { SupportFilterCategory } from "../types/support.types";
 import SupportHeader from "../components/SupportHeader";
 import SupportSectionPills from "../components/SupportSectionPills";
-import SupportConcernCard from "../components/SupportConcernCard";
-import SupportInquiryForm from "../components/SupportInquiryForm";
-import SupportChannelsCard from "../components/SupportChannelsCard";
+import SupportContactCard from "@/shared/components/support/SupportContactCard";
+
+const CATEGORY_TABS: { id: SupportFilterCategory; label: string }[] = [
+  { id: "all", label: "All Topics" },
+  ...helpCategories.map((category) => ({
+    id: category.id,
+    label: category.name,
+  })),
+];
 
 export default function DashboardSupportAssistance() {
   const {
@@ -18,20 +27,15 @@ export default function DashboardSupportAssistance() {
     setActiveCategory,
     searchQuery,
     setSearchQuery,
-    expandedConcernId,
-    toggleExpand,
     filteredConcerns,
-    formState,
-    handleFormFieldChange,
-    handleSubmitInquiry,
-    isSubmitting,
+    userEmail,
   } = useSupportAssistance();
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <SupportHeader />
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
         <SupportSectionPills
           activeSection={activeSection}
           onSelectSection={setActiveSection}
@@ -39,33 +43,34 @@ export default function DashboardSupportAssistance() {
 
         {activeSection === "concerns" && (
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-subtext" />
+            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-neutral-subtext" />
             <input
               type="text"
+              aria-label="Search help topics"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search help topics..."
-              className="w-full h-10 pl-9 pr-3 text-xs rounded-sm bg-card border border-neutral-border text-foreground placeholder:text-neutral-subtext focus:border-brand-accent focus:outline-none transition-colors"
+              className="h-10 w-full rounded-sm border border-neutral-border bg-card pr-3 pl-9 text-xs text-foreground transition-colors placeholder:text-neutral-subtext focus:border-brand-accent focus:outline-none"
             />
           </div>
         )}
       </div>
 
       <MotionPanelSwap panelKey={activeSection}>
-        {activeSection === "concerns" && (
+        {activeSection === "concerns" ? (
           <div className="space-y-6">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-              {CONCERN_CATEGORIES.map((cat) => {
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+              {CATEGORY_TABS.map((cat) => {
                 const isActive = activeCategory === cat.id;
                 return (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() => setActiveCategory(cat.id)}
-                    className={`relative inline-flex items-center gap-1 px-3 py-1.5 rounded-sm text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`relative inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors ${
                       isActive
                         ? "text-brand-accent"
-                        : "text-neutral-subtext hover:text-foreground hover:bg-surface-sunken"
+                        : "text-neutral-subtext hover:bg-surface-sunken hover:text-foreground"
                     }`}
                   >
                     {isActive && (
@@ -80,74 +85,48 @@ export default function DashboardSupportAssistance() {
               })}
             </div>
 
-            {filteredConcerns.length === 0 ? (
-              <div className="rounded-sm border border-dashed border-neutral-border bg-card p-10 text-center space-y-3">
-                <div className="w-10 h-10 rounded-sm bg-surface-sunken border border-neutral-border text-neutral-subtext mx-auto flex items-center justify-center">
-                  <HelpCircle className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-extrabold text-foreground">
-                    No matching concerns found
-                  </h3>
-                  <p className="text-xs text-neutral-subtext max-w-sm mx-auto leading-relaxed">
-                    Try searching with different keywords or submit a direct concern to our care team.
-                  </p>
-                </div>
+            <HelpFaqAccordion
+              items={filteredConcerns}
+              emptyAction={
                 <button
                   type="button"
                   onClick={() => {
                     setSearchQuery("");
                     setActiveCategory("all");
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-bold bg-surface-sunken border border-neutral-border text-foreground hover:border-brand-accent transition-colors cursor-pointer"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-neutral-border bg-surface-sunken px-4 py-2 text-xs font-bold text-foreground transition-colors hover:border-brand-accent"
                 >
-                  <Layers className="w-3.5 h-3.5" />
+                  <Layers className="h-3.5 w-3.5" />
                   <span>Reset Filters</span>
                 </button>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {filteredConcerns.map((item) => (
-                  <SupportConcernCard
-                    key={item.id}
-                    item={item}
-                    isExpanded={expandedConcernId === item.id}
-                    onToggle={() => toggleExpand(item.id)}
-                  />
-                ))}
-              </div>
-            )}
+              }
+            />
 
-            <div className="siklo-surface-anchor rounded-sm border border-surface-inverse-border p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="siklo-surface-anchor flex flex-col items-start justify-between gap-4 rounded-sm border border-surface-inverse-border p-6 sm:flex-row sm:items-center">
               <div className="min-w-0 space-y-1.5">
-                <h4 className="text-base sm:text-lg siklo-display text-surface-inverse-foreground">
+                <h4 className="siklo-display text-base text-surface-inverse-foreground sm:text-lg">
                   Did not find the answer to your specific issue?
                 </h4>
-                <p className="text-[13px] sm:text-sm text-surface-inverse-muted leading-relaxed tracking-[0.005em] max-w-[58ch] text-pretty">
-                  Send a message directly with your circle details and our customer care team will assist you.
+                <p className="max-w-[58ch] text-pretty text-[13px] leading-relaxed tracking-[0.005em] text-surface-inverse-muted sm:text-sm">
+                  Reach our customer care team directly via email with your
+                  circle details and screenshots.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setActiveSection("inquiry")}
-                className="px-5 py-2.5 rounded-sm bg-brand-accent text-brand-accent-foreground text-xs font-bold shadow-accent hover:bg-brand-accent-hover transition-colors cursor-pointer shrink-0"
+                onClick={() => setActiveSection("channels")}
+                className="shrink-0 cursor-pointer rounded-sm bg-brand-accent px-5 py-2.5 text-xs font-bold text-brand-accent-foreground shadow-accent transition-colors hover:bg-brand-accent-hover"
               >
-                Submit Your Concern
+                Contact Support
               </button>
             </div>
           </div>
+        ) : (
+          <div className="space-y-6">
+            <HelpDirectContactCard registeredEmail={userEmail} />
+            <SupportContactCard variant="grid" />
+          </div>
         )}
-
-        {activeSection === "inquiry" && (
-          <SupportInquiryForm
-            formState={formState}
-            onChangeField={handleFormFieldChange}
-            onSubmit={handleSubmitInquiry}
-            isSubmitting={isSubmitting}
-          />
-        )}
-
-        {activeSection === "channels" && <SupportChannelsCard />}
       </MotionPanelSwap>
     </div>
   );

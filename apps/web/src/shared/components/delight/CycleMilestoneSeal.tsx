@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/shared/lib/utils";
+import { SIKLO_EASE } from "@/shared/motion";
 
 export interface CycleMilestoneSealProps {
   size?: number;
@@ -10,8 +11,6 @@ export interface CycleMilestoneSealProps {
   animate?: boolean;
   className?: string;
 }
-
-const SEAL_EASE = [0.16, 1, 0.3, 1] as const;
 
 const TONE_CLASS_MAP: Record<NonNullable<CycleMilestoneSealProps["tone"]>, string> = {
   teal: "text-teal-400",
@@ -59,7 +58,7 @@ export default function CycleMilestoneSeal({
         transform="rotate(-90 16 16)"
         initial={shouldAnimate ? { pathLength: 0.15, opacity: 0.5 } : false}
         animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ duration: 0.42, ease: SEAL_EASE }}
+        transition={{ duration: 0.42, ease: SIKLO_EASE }}
       />
 
       <motion.path
@@ -70,7 +69,7 @@ export default function CycleMilestoneSeal({
         strokeLinejoin="round"
         initial={shouldAnimate ? { pathLength: 0, opacity: 0.4 } : false}
         animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ duration: 0.28, delay: shouldAnimate ? 0.14 : 0, ease: SEAL_EASE }}
+        transition={{ duration: 0.28, delay: shouldAnimate ? 0.14 : 0, ease: SIKLO_EASE }}
       />
 
       {variant === "complete" && (
@@ -80,7 +79,7 @@ export default function CycleMilestoneSeal({
           strokeLinecap="round"
           initial={shouldAnimate ? { opacity: 0, scale: 0.88 } : false}
           animate={{ opacity: 0.72, scale: 1 }}
-          transition={{ duration: 0.24, delay: shouldAnimate ? 0.24 : 0, ease: SEAL_EASE }}
+          transition={{ duration: 0.24, delay: shouldAnimate ? 0.24 : 0, ease: SIKLO_EASE }}
           style={{ transformOrigin: "16px 16px" }}
         >
           <line x1="16" y1="1.25" x2="16" y2="3" />

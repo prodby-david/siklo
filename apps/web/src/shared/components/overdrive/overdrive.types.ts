@@ -31,13 +31,7 @@ export interface CycleProgressRingProps {
   segments?: number;
   tone?: CycleProgressRingTone;
   label?: string;
-  showTip?: boolean;
   animateOnMount?: boolean;
   className?: string;
   children?: ReactNode;
-}
-
-export interface PerspectiveStageProps extends ComponentPropsWithoutRef<"div"> {
-  maxTilt?: number;
-  disabled?: boolean;
 }

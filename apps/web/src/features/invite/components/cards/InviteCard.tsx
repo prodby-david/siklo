@@ -1,97 +1,18 @@
 "use client";
 
-import {
-  Check,
-  X,
-  RefreshCw,
-  Ban,
-} from "lucide-react";
+import { Check, X } from "lucide-react";
 import InviteStatusBadge from "../InviteStatusBadge";
 import formatDate from "@/shared/utils/formatDate";
 import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
 import { Button } from "@/shared/components/ui/button";
-import type { InviteCardProps } from "../../types/invite.types";
+import type { ReceivedInviteCardProps } from "../../types/invite.types";
 
-export default function InviteCard(props: InviteCardProps) {
-  if (props.type === "sent") {
-    const { invite, onRevoke, onResend, isProcessing = false } = props;
-    const isPending = invite.status === "PENDING";
-
-    return (
-      <div className="rounded-sm border border-neutral-border bg-card p-5 hover:border-neutral-border-strong transition-colors duration-150 flex flex-col justify-between gap-4">
-        <div className="space-y-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="text-base font-bold tracking-tight text-foreground truncate">
-                {invite.groupName}
-              </h3>
-              <p className="text-xs text-neutral-subtext truncate mt-0.5">
-                Sent to{" "}
-                <strong className="font-semibold text-foreground">
-                  {invite.recipientName || invite.recipientEmail}
-                </strong>
-              </p>
-            </div>
-            <InviteStatusBadge status={invite.status} />
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-neutral-border/80">
-            <div className="flex items-center gap-2">
-              {invite.inviteCode && (
-                <span className="rounded-sm bg-surface-sunken px-2.5 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-foreground">
-                  {invite.inviteCode}
-                </span>
-              )}
-            </div>
-            <span className="text-xs text-neutral-subtext">
-              Sent {formatDate(invite.sentAt)}
-            </span>
-          </div>
-        </div>
-
-        {(onRevoke || onResend) && isPending && (
-          <div className="flex items-center gap-2.5 pt-3 border-t border-neutral-border/80">
-            {onRevoke && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onRevoke(invite.id)}
-                disabled={isProcessing}
-                className="flex-1 text-xs text-neutral-subtext hover:border-danger-border hover:bg-danger-bg hover:text-danger"
-              >
-                <ActionStateLabel
-                  state={isProcessing ? "loading" : "idle"}
-                  idleLabel="Revoke"
-                  loadingLabel="Revoking..."
-                  idleIcon={<Ban className="w-3.5 h-3.5" />}
-                />
-              </Button>
-            )}
-            {onResend && (
-              <Button
-                type="button"
-                variant="brand"
-                size="sm"
-                onClick={() => onResend(invite.id)}
-                disabled={isProcessing}
-                className="flex-1 text-xs shadow-none"
-              >
-                <ActionStateLabel
-                  state={isProcessing ? "loading" : "idle"}
-                  idleLabel="Resend"
-                  loadingLabel="Sending..."
-                  idleIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                />
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  const { invite, onAccept, onDecline, isProcessing = false } = props;
+export default function InviteCard({
+  invite,
+  onAccept,
+  onDecline,
+  isProcessing = false,
+}: ReceivedInviteCardProps) {
   const groupName =
     invite.groupName ?? invite.group?.name ?? "Savings Circle";
   const contributionAmount =

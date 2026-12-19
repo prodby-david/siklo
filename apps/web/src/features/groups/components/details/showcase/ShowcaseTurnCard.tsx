@@ -73,7 +73,6 @@ export default function ShowcaseTurnCard({
           <UserAvatar
             src={avatarUrl}
             name={memberName}
-            seed={membership.userId || memberName}
             size="md"
             className={`border ${
               isCurrentActive

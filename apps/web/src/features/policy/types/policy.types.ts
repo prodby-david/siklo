@@ -13,9 +13,6 @@ export interface PolicyTableOfContentsProps {
 }
 
 export interface PolicyToolbarProps {
-  searchQuery?: string;
-  onSearchChange?: (value: string) => void;
-  onPrint?: () => void;
   onShare: () => void;
 }
 
@@ -27,6 +24,4 @@ export interface PolicyTabSwitcherProps {
 export interface PolicyContentProps {
   activeTab: PolicyTab;
   sections: PolicySection[];
-  searchQuery: string;
-  onClearSearch: () => void;
 }

@@ -12,8 +12,8 @@ export default function useAcceptInvite() {
       toast.success("Invitation accepted successfully!");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["pending-invites"] }),
-        queryClient.invalidateQueries({ queryKey: ["user-groups"] }),
         queryClient.invalidateQueries({ queryKey: ["groups"] }),
+        queryClient.invalidateQueries({ queryKey: ["nearest-due"] }),
       ]);
     },
     onError: (error: unknown) => {

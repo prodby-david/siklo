@@ -92,6 +92,17 @@ export default function TurnActionPanel({
     }
 
     if (!selectedMembership) {
+      if (isOrganizer && group.isOrganizerParticipating === false) {
+        return (
+          <div className="border-t border-neutral-border/70 pt-4">
+            <TurnActionWaitingState
+              icon={<Lock className="h-3.5 w-3.5" />}
+              message={`Slot #${selectedTurn} is open for members (Facilitator mode)`}
+            />
+          </div>
+        );
+      }
+
       return (
         <div className="border-t border-neutral-border/70 pt-4">
           <button
@@ -154,6 +165,8 @@ export default function TurnActionPanel({
             turnNumber={selectedTurn}
             poolTotal={poolTotal}
             isOrganizerRecipient={isOrganizerRecipient}
+            disbursementReferenceNumber={payoutRound.disbursementReferenceNumber}
+            disbursementProofUrl={payoutRound.disbursementProofUrl}
             isConfirming={isConfirmingPayoutReceipt}
             onConfirmReceipt={async ({ notes }) => {
               await onConfirmPayoutReceipt({ notes });
@@ -201,15 +214,14 @@ export default function TurnActionPanel({
     );
   }
 
-  if (!isCurrentTurn || isSelectedPaid || isSelectedPending) {
-    return null;
-  }
-
   const canSubmitContribution =
-    isUserSlotOwner ||
-    (!isOrganizer && selectedMembership?.userId === currentUserId);
+    !isSelectedPaid &&
+    !isSelectedPending &&
+    currentRound?.status === "PENDING" &&
+    (isUserSlotOwner ||
+      (!isOrganizer && selectedMembership?.userId === currentUserId));
 
-  if (canSubmitContribution) {
+  if (!isSelectedTurnDisbursed && canSubmitContribution) {
     return (
       <div className="border-t border-neutral-border/70 pt-4">
         <SubmitContributionAction
@@ -226,7 +238,13 @@ export default function TurnActionPanel({
     );
   }
 
-  if (isSelectedRejected) {
+  if (
+    isSelectedTurnReceived ||
+    !isCurrentTurn ||
+    isSelectedPaid ||
+    isSelectedPending ||
+    isSelectedRejected
+  ) {
     return null;
   }
 

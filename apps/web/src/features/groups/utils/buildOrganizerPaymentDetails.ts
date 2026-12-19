@@ -25,7 +25,7 @@ export default function buildOrganizerPaymentDetails(
     accounts?.bankAccountNumber
   ) {
     paymentDetails.push(
-      `${accounts.bankName || "Bank"}: ${accounts.bankAccountNumber} (${accounts.gcashName || accounts.mayaName || "Organizer"})`,
+      `${accounts.bankName || "Bank"}: ${accounts.bankAccountNumber}`,
     );
   }
 

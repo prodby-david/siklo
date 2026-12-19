@@ -1,4 +1,4 @@
-import { PolicyTableOfContentsProps } from "../types/policy.types";
+import type { PolicyTableOfContentsProps } from "../types/policy.types";
 
 export default function PolicyTableOfContents({
   sections,
@@ -7,7 +7,7 @@ export default function PolicyTableOfContents({
 }: PolicyTableOfContentsProps) {
   return (
     <aside className="relative z-10 hidden lg:col-span-3 lg:block">
-      <div className="sticky top-24 max-h-[calc(100dvh-7.5rem)] overflow-y-auto rounded-sm border border-neutral-border bg-card p-5 no-scrollbar">
+      <div className="no-scrollbar sticky top-24 max-h-[calc(100dvh-7.5rem)] overflow-y-auto rounded-sm border border-neutral-border bg-card p-5">
         <h2 className="siklo-label mb-4 text-neutral-subtext">
           Table of Contents
         </h2>
@@ -29,11 +29,6 @@ export default function PolicyTableOfContents({
               </button>
             );
           })}
-          {sections.length === 0 && (
-            <p className="px-3 py-2 text-xs italic text-neutral-subtext">
-              No sections match search
-            </p>
-          )}
         </nav>
       </div>
     </aside>

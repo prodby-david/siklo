@@ -7,18 +7,22 @@ const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
 
-  const toggleCollapse = () => setIsCollapsed((prev) => !prev);
   const expandSidebar = () => setIsCollapsed(false);
   const collapseSidebar = () => setIsCollapsed(true);
+  const openNotifications = () => setIsNotificationOpen(true);
+  const closeNotifications = () => setIsNotificationOpen(false);
 
   return (
     <SidebarContext.Provider
       value={{
         isCollapsed,
-        toggleCollapse,
         expandSidebar,
         collapseSidebar,
+        isNotificationOpen,
+        openNotifications,
+        closeNotifications,
       }}
     >
       {children}

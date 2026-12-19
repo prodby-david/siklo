@@ -3,14 +3,21 @@
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import axios from "axios";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 import useGetGroupById from "./useGetGroupById";
 import useStartGroupCycle from "./useStartGroupCycle";
 import useDeleteGroup from "./useDeleteGroup";
 import useGroupSocket from "./useGroupSocket";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
-import { calculateGroupTurnState } from "../utils/groupTurnCalculator";
-import { calculateCycleDetails } from "../utils/groupCalculations";
+import {
+  calculateGroupTurnState,
+  type GroupTurnStateResult,
+} from "../utils/groupTurnCalculator";
+import {
+  calculateCycleDetails,
+  calculateGroupTimeline,
+  getPayoutDate,
+} from "../utils/groupCalculations";
 import type { GroupRound, Membership, PaymentRecord } from "../types/group.types";
 
 export function useGroupPageController() {
@@ -26,7 +33,8 @@ export function useGroupPageController() {
 
   const { data, isLoading } = useGetGroupById(groupId);
   const { isConnected } = useGroupSocket(data?.id ?? "");
-  const { data: currentUser } = useGetCurrentName();
+  const { data: currentUser, isLoading: isCurrentUserLoading } =
+    useGetCurrentName();
   const currentUserId = currentUser?.id;
 
   const { mutateAsync: startCycle, isPending: isStarting } =
@@ -39,55 +47,77 @@ export function useGroupPageController() {
   const isOrganizer = Boolean(
     currentUserId && data?.organizerId && currentUserId === data.organizerId,
   );
-  const isMembersFull =
-    (data?.memberships?.length ?? 0) >= (data?.maxMembers ?? 0);
+  const hasMinimumMembersToStart = (data?.memberships?.length ?? 0) >= 3;
+  const hasSparseFreeChoosingSlots = useMemo(() => {
+    if (hasStarted || data?.payoutSequence !== "FREECHOOSING") {
+      return false;
+    }
 
-  const {
-    isCycleDone,
-    currentCycle,
-    currentTurn,
-    isCurrentUserPaid,
-    isCurrentUserPending,
-  } = useMemo(() => {
+    const assignedPositions = (data?.memberships ?? [])
+      .map((member: Membership) => member.position)
+      .filter((position: number) => position > 0);
+    if (assignedPositions.length === 0) {
+      return false;
+    }
+
+    return Math.max(...assignedPositions) > assignedPositions.length;
+  }, [hasStarted, data?.payoutSequence, data?.memberships]);
+  const activeMemberCount =
+    hasStarted && (data?.memberships?.length ?? 0) > 0
+      ? data.memberships.length
+      : data?.maxMembers ?? 0;
+
+  const turnState = useMemo<GroupTurnStateResult>(() => {
     if (!data?.memberships) {
       return {
-        isCycleDone: false,
+        paidUserIdsByTurn: {},
+        pendingUserIdsByTurn: {},
+        rejectedUserIdsByTurn: {},
+        paidOrganizerFeeUserIds: new Set<string>(),
+        readyForPayoutTurns: new Set<string>(),
+        disbursedTurns: new Set<string>(),
+        confirmedTurns: new Set<string>(),
+        completedDisbursementDates: {},
         currentCycle: 1,
         currentTurn: 1,
-        isCurrentUserPaid: false,
-        isCurrentUserPending: false,
+        isCycleDone: false,
       };
     }
 
-    const state = calculateGroupTurnState(
+    return calculateGroupTurnState(
       data.memberships,
       data.rounds ?? [],
       data.payments ?? [],
-      [],
       data.cycleDuration || 1,
       hasStarted,
       data.organizerId,
       data.organizerFeeAmount || 0,
     );
+  }, [data, hasStarted]);
 
-    const activeKey = `${state.currentCycle}-${state.currentTurn}`;
-    const currentMemberPaid =
-      currentUserId && !state.isCycleDone
-        ? Boolean(state.paidUserIdsByTurn[activeKey]?.has(currentUserId))
-        : false;
-    const currentMemberPending =
-      currentUserId && !state.isCycleDone
-        ? Boolean(state.pendingUserIdsByTurn[activeKey]?.has(currentUserId))
-        : false;
+  const {
+    isCycleDone,
+    currentCycle,
+    currentTurn,
+    completedDisbursementDates,
+  } = turnState;
 
-    return {
-      isCycleDone: state.isCycleDone,
-      currentCycle: state.currentCycle,
-      currentTurn: state.currentTurn,
-      isCurrentUserPaid: currentMemberPaid,
-      isCurrentUserPending: currentMemberPending,
-    };
-  }, [data, hasStarted, currentUserId]);
+  const activeKey = `${currentCycle}-${currentTurn}`;
+  const isCurrentUserPaid = Boolean(
+    currentUserId &&
+      !isCycleDone &&
+      turnState.paidUserIdsByTurn[activeKey]?.has(currentUserId),
+  );
+  const isCurrentUserPending = Boolean(
+    currentUserId &&
+      !isCycleDone &&
+      turnState.pendingUserIdsByTurn[activeKey]?.has(currentUserId),
+  );
+  const isCurrentUserRejected = Boolean(
+    currentUserId &&
+      !isCycleDone &&
+      turnState.rejectedUserIdsByTurn[activeKey]?.has(currentUserId),
+  );
 
   const handleStartCycle = async () => {
     if (!data?.id) return;
@@ -95,12 +125,7 @@ export function useGroupPageController() {
       await startCycle(data.id);
       toast.success("Group cycle started successfully!");
     } catch (err: unknown) {
-      const message = axios.isAxiosError(err)
-        ? err.response?.data?.message || err.message
-        : err instanceof Error
-          ? err.message
-          : "Failed to start cycle";
-      toast.error(message);
+      toast.error(getApiErrorMessage(err, "Failed to start cycle"));
     }
   };
 
@@ -111,12 +136,7 @@ export function useGroupPageController() {
       toast.success("Group deleted successfully");
       router.push("/group");
     } catch (err: unknown) {
-      const message = axios.isAxiosError(err)
-        ? err.response?.data?.message || err.message
-        : err instanceof Error
-          ? err.message
-          : "Failed to delete group";
-      toast.error(message);
+      toast.error(getApiErrorMessage(err, "Failed to delete group"));
     }
   };
 
@@ -130,34 +150,64 @@ export function useGroupPageController() {
 
   const timeline = useMemo(() => {
     if (!data) return null;
+    if (data.startDate) {
+      const groupTimeline = calculateGroupTimeline({
+        contributionAmount: data.contributionAmount || 0,
+        maxMembers: activeMemberCount,
+        cycleDuration: data.cycleDuration || 1,
+        billingCycle: data.billingCycle || "MONTHLY",
+        startDate: data.startDate,
+      });
+      return {
+        ...groupTimeline,
+        startDate: new Date(data.startDate),
+      };
+    }
+
     const details = calculateCycleDetails(
       data.contributionAmount || 0,
       data.maxMembers || 0,
       data.cycleDuration || 1,
       data.billingCycle || "MONTHLY",
     );
-
-    const startDateObj = data.startDate ? new Date(data.startDate) : new Date();
-    const endDateObj = new Date(
-      startDateObj.getTime() + (details.totalDays || 0) * 24 * 60 * 60 * 1000,
-    );
-
     return {
       ...details,
-      startDate: startDateObj,
-      endDate: endDateObj,
+      startDate: null,
+      endDate: null,
     };
-  }, [data]);
+  }, [data, activeMemberCount]);
 
-  const currentRoundId = useMemo(
+  const currentRound = useMemo(
     () =>
       data?.rounds?.find(
         (round: GroupRound) =>
           round.cycleNumber === currentCycle &&
           round.roundNumber === currentTurn,
-      )?.id,
+      ),
     [data?.rounds, currentCycle, currentTurn],
   );
+
+  const currentRoundId = currentRound?.id;
+
+  const currentRoundTargetDate = useMemo(() => {
+    if (!data) return null;
+    if (currentRound?.targetDate) return currentRound.targetDate;
+    return getPayoutDate(
+      data.startDate,
+      currentTurn,
+      data.billingCycle || "MONTHLY",
+      completedDisbursementDates,
+      currentCycle,
+      activeMemberCount,
+    );
+  }, [
+    data,
+    currentRound?.targetDate,
+    currentTurn,
+    completedDisbursementDates,
+    currentCycle,
+    activeMemberCount,
+  ]);
 
   const currentMembership = useMemo(
     () =>
@@ -167,6 +217,7 @@ export function useGroupPageController() {
     [data?.memberships, currentUserId],
   );
 
+  const organizerFeeNum = data?.organizerFeeAmount || 0;
   const hasAlreadyPaidOrganizerFee = useMemo(
     () =>
       Boolean(
@@ -175,10 +226,12 @@ export function useGroupPageController() {
             (p: PaymentRecord) =>
               p.userId === currentUserId &&
               p.status === "VERIFIED" &&
-              (p.organizerFeeAmount || 0) > 0,
+              (organizerFeeNum > 0
+                ? (p.organizerFeeAmount || 0) >= organizerFeeNum
+                : (p.organizerFeeAmount || 0) > 0),
           ),
       ),
-    [currentUserId, data?.payments],
+    [currentUserId, data?.payments, organizerFeeNum],
   );
 
   return {
@@ -188,21 +241,28 @@ export function useGroupPageController() {
     isConnected,
     handleCopyInviteCode,
     timeline,
+    turnState,
     isOrganizer,
     hasStarted,
-    isMembersFull,
+    hasMinimumMembersToStart,
+    hasSparseFreeChoosingSlots,
+    activeMemberCount,
     isCycleDone,
     currentCycle,
     currentTurn,
     currentRoundId,
+    currentRoundTargetDate,
     currentMembership,
     hasAlreadyPaidOrganizerFee,
     isCurrentUserPaid,
     isCurrentUserPending,
+    isCurrentUserRejected,
     handleStartCycle,
     isStarting,
     handleDeleteGroup,
     isDeleting,
+    currentUser,
+    isCurrentUserLoading,
     currentUserId,
   };
 }

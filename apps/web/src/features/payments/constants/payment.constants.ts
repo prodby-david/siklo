@@ -24,5 +24,4 @@ export const PAYMENT_METHOD_META: Record<PaymentMethod, PaymentMethodMeta> = {
 
 export const PAYMENT_QUERY_KEYS = {
   PENDING_PAYMENTS: "pending-payments",
-  PAYMENT_DETAILS: "payment-details",
 } as const;

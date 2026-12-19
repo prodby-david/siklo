@@ -8,8 +8,7 @@ import GroupStatsGrid from "../components/details/GroupStatsGrid";
 import GroupCycleActionBanner from "../components/details/showcase/GroupCycleActionBanner";
 import DigitalPayoutNoticeBanner from "../components/details/DigitalPayoutNoticeBanner";
 import { RevealSection } from "@/shared/motion";
-import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
-import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
+import { hasPaymentAccountForMethod } from "@siklo/shared-schemas";
 import GroupInfoCard from "../components/details/GroupInfoCard";
 import UnstartedCyclePreparationGuide from "../components/details/UnstartedCyclePreparationGuide";
 import GroupActivityLogs from "../components/details/GroupActivityLogs";
@@ -28,25 +27,30 @@ export default function GroupDetailsUI() {
     copied,
     handleCopyInviteCode,
     timeline,
+    turnState,
     isOrganizer,
     hasStarted,
-    isMembersFull,
+    hasMinimumMembersToStart,
+    hasSparseFreeChoosingSlots,
+    activeMemberCount,
     isCycleDone,
     currentCycle,
     currentTurn,
     currentRoundId,
+    currentRoundTargetDate,
     currentMembership,
     hasAlreadyPaidOrganizerFee,
     isCurrentUserPaid,
     isCurrentUserPending,
+    isCurrentUserRejected,
     handleStartCycle,
     isStarting,
     handleDeleteGroup,
     isDeleting,
+    currentUser,
+    isCurrentUserLoading,
     currentUserId,
   } = useGroupPageController();
-  const { data: currentUser, isLoading: isCurrentUserLoading } =
-    useGetCurrentName();
 
   if (isLoading) {
     return <GroupPageLoadingState />;
@@ -63,8 +67,7 @@ export default function GroupDetailsUI() {
     !isDigitalOnlyCircle ||
     allowedMethods.some((method: string) =>
       hasPaymentAccountForMethod(currentUser?.paymentAccounts, method),
-    ) ||
-    Boolean(currentMembership?.paymentAccountDetails?.trim());
+    );
   const shouldShowDigitalPayoutNotice =
     Boolean(currentMembership) &&
     !isCycleDone &&
@@ -105,15 +108,15 @@ export default function GroupDetailsUI() {
           hasAlreadyPaidOrganizerFee={hasAlreadyPaidOrganizerFee}
           gracePeriodDays={data.gracePeriodDays}
           latePenaltyAmount={data.latePenaltyAmount}
-          currentMemberMethod={currentMembership?.preferredPaymentMethod}
-          currentMemberAccountDetails={currentMembership?.paymentAccountDetails}
           maxMembers={data.maxMembers}
           payoutSequence={data.payoutSequence}
           isCurrentUserPaid={isCurrentUserPaid}
           isCurrentUserPending={isCurrentUserPending}
+          isCurrentUserRejected={isCurrentUserRejected}
           currentTurn={currentTurn}
           roundId={currentRoundId}
           nextPayoutee={data.nextPayoutee}
+          targetDueDate={currentRoundTargetDate}
         />
 
         {isCycleDone && (
@@ -128,17 +131,11 @@ export default function GroupDetailsUI() {
         <GroupCycleActionBanner
           hasStarted={hasStarted}
           isCycleDone={isCycleDone}
-          isOrganizer={isOrganizer}
-          isUserMember={Boolean(currentMembership)}
-          isCurrentUserPaid={isCurrentUserPaid}
-          isCurrentUserPending={isCurrentUserPending}
           currentCycle={currentCycle}
           currentTurn={currentTurn}
           cycleDuration={data.cycleDuration}
-          maxMembers={data.maxMembers}
+          maxMembers={activeMemberCount}
           membershipsCount={data._count?.memberships ?? 0}
-          contributionAmount={data.contributionAmount}
-          totalPayout={timeline.totalPayout}
         />
 
         {shouldShowDigitalPayoutNotice && (
@@ -146,28 +143,12 @@ export default function GroupDetailsUI() {
         )}
 
         <GroupTurnShowcase
-          groupId={data.id}
-          name={data.name}
-          memberships={data.memberships}
-          organizerId={data.organizerId}
-          contributionAmount={data.contributionAmount}
-          maxMembers={data.maxMembers}
-          cycleDuration={data.cycleDuration}
-          billingCycle={data.billingCycle}
-          payoutSequence={data.payoutSequence}
-          startDate={data.startDate}
+          group={data}
           isOrganizer={isOrganizer}
           hasStarted={hasStarted}
           currentUserId={currentUserId}
-          isCycleDone={isCycleDone}
-          payments={data.payments}
-          rounds={data.rounds}
-          allowedPaymentMethods={data.allowedPaymentMethods}
-          paymentDetails={data.paymentDetails}
-          gracePeriodDays={data.gracePeriodDays}
-          latePenaltyAmount={data.latePenaltyAmount}
-          organizerFeeAmount={data.organizerFeeAmount}
-          inviteCode={data.inviteCode}
+          currentUserAvatarUrl={currentUser?.avatarUrl}
+          turnState={turnState}
         />
 
         {hasStarted && isOrganizer && (
@@ -180,7 +161,7 @@ export default function GroupDetailsUI() {
         <RevealSection>
           <GroupStatsGrid
             contributionAmount={data.contributionAmount}
-            maxMembers={data.maxMembers}
+            maxMembers={activeMemberCount}
             cycleDuration={data.cycleDuration}
             billingCycle={data.billingCycle}
             membershipsCount={data._count?.memberships ?? 0}
@@ -196,7 +177,7 @@ export default function GroupDetailsUI() {
             isCycleDone={isCycleDone}
             currentCycle={currentCycle}
             currentTurn={currentTurn}
-            maxMembers={data.maxMembers}
+            maxMembers={activeMemberCount}
             cycleDuration={data.cycleDuration}
             contributionAmount={data.contributionAmount}
             organizerId={data.organizerId}
@@ -250,9 +231,11 @@ export default function GroupDetailsUI() {
               hasStarted={hasStarted}
               onStartCycle={handleStartCycle}
               isStarting={isStarting}
-              isMembersFull={isMembersFull}
+              hasMinimumMembersToStart={hasMinimumMembersToStart}
+              hasSparseFreeChoosingSlots={hasSparseFreeChoosingSlots}
               onDeleteGroup={handleDeleteGroup}
               isDeleting={isDeleting}
+              memberships={data.memberships}
               membershipsCount={data._count?.memberships ?? 0}
               isCycleDone={isCycleDone}
               allowedMethods={data.allowedPaymentMethods}

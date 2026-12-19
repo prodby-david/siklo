@@ -1,24 +1,31 @@
-import { HelpCategory, FaqItem } from "../types/help.types";
+import type { HelpCategory, HelpCategoryId, HelpFaqItem } from "../types/help.types";
 
 export type FilteredFaqResult = {
   categoryName: string;
-  categoryId: string;
-  item: FaqItem;
+  categoryId: HelpCategoryId;
+  item: HelpFaqItem;
 };
 
 export function searchHelpFaq(
   categories: HelpCategory[],
-  query: string
+  query: string,
+  categoryId: HelpCategoryId | "all" = "all",
 ): FilteredFaqResult[] {
-  if (!query) return [];
-  const lowerQuery = query.toLowerCase();
+  const normalizedQuery = query.trim().toLowerCase();
+  const scopedCategories =
+    categoryId === "all"
+      ? categories
+      : categories.filter((category) => category.id === categoryId);
+
   const results: FilteredFaqResult[] = [];
 
-  for (const category of categories) {
+  for (const category of scopedCategories) {
     for (const item of category.items) {
       if (
-        item.question.toLowerCase().includes(lowerQuery) ||
-        item.answer.toLowerCase().includes(lowerQuery)
+        !normalizedQuery ||
+        item.question.toLowerCase().includes(normalizedQuery) ||
+        item.answer.toLowerCase().includes(normalizedQuery) ||
+        item.actionHint?.toLowerCase().includes(normalizedQuery)
       ) {
         results.push({
           categoryName: category.name,

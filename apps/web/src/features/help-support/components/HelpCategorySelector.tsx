@@ -1,23 +1,7 @@
 "use client";
 
-import {
-  HelpCircle,
-  ShieldCheck,
-  CreditCard,
-  UserCheck,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
 import { MotionTabIndicator } from "@/shared/motion";
 import type { HelpCategorySelectorProps } from "../types/help.types";
-
-const ICON_MAP: Record<string, LucideIcon> = {
-  ShieldCheck,
-  CreditCard,
-  UserCheck,
-  Zap,
-  HelpCircle,
-};
 
 export default function HelpCategorySelector({
   categories,
@@ -27,7 +11,7 @@ export default function HelpCategorySelector({
   return (
     <div className="mb-10 grid grid-cols-2 gap-4 md:grid-cols-4">
       {categories.map((category) => {
-        const IconComponent = ICON_MAP[category.icon] || HelpCircle;
+        const IconComponent = category.icon;
         const isActive = category.id === activeCategoryId;
 
         return (
@@ -35,7 +19,7 @@ export default function HelpCategorySelector({
             key={category.id}
             type="button"
             onClick={() => onSelectCategory(category.id)}
-            className={`relative flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-sm border p-5 text-center transition-[colors,transform] duration-150 active:scale-[0.99] ${
+            className={`relative flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-sm border p-5 text-center transition-[border-color,color,transform] duration-150 active:scale-[0.99] ${
               isActive
                 ? "border-transparent bg-card text-foreground"
                 : "border-neutral-border bg-card text-neutral-subtext hover:border-neutral-border-strong hover:text-foreground"

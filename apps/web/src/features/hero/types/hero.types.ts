@@ -14,7 +14,6 @@ export interface Member {
 export interface CycleStats {
   totalPool: number;
   activeMembersCount: number;
-  onTimeRate: number;
   nextPayoutAmount: number;
   nextPayoutDate: string;
 }
@@ -24,19 +23,8 @@ export interface HeroProps {
   subtitle?: string;
   primaryCtaText?: string;
   secondaryCtaText?: string;
-  onPrimaryCtaClick?: () => void;
-  onSecondaryCtaClick?: () => void;
   members?: Member[];
   stats?: CycleStats;
-}
-
-export interface ActivityItem {
-  id: string;
-  user: string;
-  action: string;
-  amount?: number;
-  time: string;
-  type: "payment" | "payout" | "system";
 }
 
 export interface ComparisonItem {
@@ -62,6 +50,8 @@ export interface ShowcaseTurnCardProps {
 
 export interface ShowcaseMemberDetailProps {
   member: Member;
+  totalMembers?: number;
+  totalPool?: number;
 }
 
 export interface TrackerItem {
@@ -69,16 +59,9 @@ export interface TrackerItem {
   icon: LucideIcon;
   label: string;
   value: (stats: CycleStats) => string;
-  accent: string;
-  startAngle: number;
 }
 
 export interface FloatingTrackerVisualizerProps {
-  members?: Member[];
-  stats?: CycleStats;
-}
-
-export interface CycleVisualizerProps {
   members?: Member[];
   stats?: CycleStats;
 }

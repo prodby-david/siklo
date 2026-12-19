@@ -1,13 +1,24 @@
-export type FaqItem = {
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+
+export type HelpCategoryId =
+  | "getting-started"
+  | "group-management"
+  | "payouts"
+  | "security";
+
+export type HelpFaqItem = {
+  id: string;
   question: string;
   answer: string;
+  actionHint?: string;
 };
 
 export type HelpCategory = {
-  id: string;
+  id: HelpCategoryId;
   name: string;
-  icon: string;
-  items: FaqItem[];
+  icon: LucideIcon;
+  items: HelpFaqItem[];
 };
 
 export interface HelpToolbarProps {
@@ -16,11 +27,12 @@ export interface HelpToolbarProps {
 }
 
 export interface HelpFaqAccordionProps {
-  items: FaqItem[];
+  items: HelpFaqItem[];
+  emptyAction?: ReactNode;
 }
 
 export interface HelpCategorySelectorProps {
   categories: HelpCategory[];
-  activeCategoryId: string;
-  onSelectCategory: (id: string) => void;
+  activeCategoryId: HelpCategoryId;
+  onSelectCategory: (id: HelpCategoryId) => void;
 }

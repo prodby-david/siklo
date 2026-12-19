@@ -25,6 +25,7 @@ export default function GroupRoundsStatusCard({
   memberships = [],
 }: GroupRoundsStatusCardProps) {
   const {
+    effectiveMemberCount,
     contributionNum,
     poolTotal,
     organizerFeeNum,
@@ -47,6 +48,7 @@ export default function GroupRoundsStatusCard({
     payments,
     maxMembers,
     contributionAmount,
+    hasStarted,
   });
 
   return (
@@ -75,7 +77,7 @@ export default function GroupRoundsStatusCard({
       </div>
 
       <GroupRoundsSummaryCards
-        maxMembers={maxMembers}
+        maxMembers={effectiveMemberCount}
         contributionAmount={contributionNum}
         poolTotal={poolTotal}
         hasStarted={hasStarted}
@@ -92,7 +94,7 @@ export default function GroupRoundsStatusCard({
         <GroupRoundsProgressBars
           currentTurn={currentTurn}
           verifiedPaymentsCount={verifiedPaymentsCount}
-          maxMembers={maxMembers}
+          maxMembers={effectiveMemberCount}
           progressPercent={progressPercent}
           organizerFeeAmount={organizerFeeNum}
           paidOrganizerFeeCount={paidOrganizerFeeCount}

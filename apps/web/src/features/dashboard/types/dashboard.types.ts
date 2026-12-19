@@ -25,7 +25,6 @@ export interface NextPayoutCardProps {
 
 export interface TotalSavingsCardProps {
   totalPayoutPool: number;
-  totalMonthlyContributions?: number;
   perTurnContribution?: number;
   primaryBillingCycle?: string;
   activeGroupsCount?: number;
@@ -53,7 +52,7 @@ export interface RotationAgendaItem {
   targetDate?: Date | string | null;
   turnNumber: number;
   maxMembers: number;
-  status: "PENDING" | "PAID" | "VERIFIED" | "DISBURSED";
+  status: "PENDING" | "AWAITING_REVIEW" | "PAID" | "VERIFIED" | "DISBURSED";
   billingCycle: string;
   isCurrentUserTurn: boolean;
 }
@@ -63,8 +62,6 @@ export interface SavingsFlowStats {
   totalContributionsPaid: number;
   activeCyclesCount: number;
   completedCyclesCount: number;
-  onTimeReliabilityPercent?: number;
-  hasHistory?: boolean;
 }
 
 export type SaverHealthStats = SavingsFlowStats;
@@ -97,7 +94,7 @@ export interface DashboardActivityFeedProps {
 }
 
 export interface CycleCardsProps {
-  statusFilter?: string;
+  statusFilter?: GroupFilterStatus;
 }
 
 export interface EmptyGroupStateProps {

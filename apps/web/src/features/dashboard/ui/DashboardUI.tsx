@@ -22,6 +22,7 @@ import {
 export default function DashboardUI() {
   const {
     firstName,
+    groups,
     isLoading,
     stats,
     alerts,
@@ -35,13 +36,13 @@ export default function DashboardUI() {
     return <DashboardSkeleton />;
   }
 
-  const hasActiveCircles = stats.activeGroupsCount > 0;
+  const hasGroups = groups.length > 0;
 
   return (
     <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
       <DashboardWelcomeBanner firstName={firstName} />
 
-      {!hasActiveCircles ? (
+      {!hasGroups ? (
         <DashboardOnboardingCard />
       ) : (
         <>
@@ -75,7 +76,6 @@ export default function DashboardUI() {
             <StaggerRevealItem className="min-w-0 xl:col-span-3">
               <TotalSavingsCard
                 totalPayoutPool={stats.totalPayoutPool}
-                totalMonthlyContributions={stats.totalMonthlyContributions}
                 perTurnContribution={stats.perTurnContribution}
                 primaryBillingCycle={stats.primaryBillingCycle}
                 activeGroupsCount={stats.activeGroupsCount}
@@ -102,4 +102,3 @@ export default function DashboardUI() {
     </div>
   );
 }
-

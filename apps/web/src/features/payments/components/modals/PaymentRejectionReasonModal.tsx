@@ -17,6 +17,7 @@ import PaymentReceiptUploader from "../elements/PaymentReceiptUploader";
 import PaymentErrorAlert from "../elements/PaymentErrorAlert";
 import Loader from "@/shared/components/loader/Loader";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 import useRejectPayment from "../../hooks/useRejectPayment";
 import useReceiptImageUpload from "../../hooks/useReceiptImageUpload";
 
@@ -46,6 +47,7 @@ export default function PaymentRejectionReasonModal({
 
   const {
     previewImage,
+    errorMessage: uploadError,
     handleImageUpload,
     handleClearImage,
   } = useReceiptImageUpload({
@@ -68,8 +70,13 @@ export default function PaymentRejectionReasonModal({
       handleClearImage();
       await onSuccess?.();
       onClose();
-    } catch {
-      setErrorMessage("Failed to reject payment. Please try again.");
+    } catch (error: unknown) {
+      setErrorMessage(
+        getApiErrorMessage(
+          error,
+          "Failed to reject payment. Please try again.",
+        ),
+      );
     }
   };
 
@@ -127,7 +134,7 @@ export default function PaymentRejectionReasonModal({
             isRejection={true}
           />
 
-          <PaymentErrorAlert message={errorMessage} />
+          <PaymentErrorAlert message={errorMessage || uploadError} />
 
           <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border pt-3 sm:flex-row">
             <button

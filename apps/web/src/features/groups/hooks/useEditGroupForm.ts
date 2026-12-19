@@ -4,15 +4,18 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { toast } from "sonner";
-import type {
-  BillingCycle,
-  PaymentAccountDetailsDTO,
-  PayoutSequence,
+import {
+  hasPaymentAccountForMethod,
+  updateGroupSchema,
+  type BillingCycle,
+  type PaymentAccountDetailsDTO,
+  type PayoutSequence,
 } from "@siklo/shared-schemas";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
-import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 import { updateGroup } from "../api/updateGroup";
 import { ACTIVITY_QUERY_KEY } from "../constants/activity.constants";
+import buildOrganizerPaymentDetails from "../utils/buildOrganizerPaymentDetails";
 import type {
   EditGroupFormField,
   EditGroupFormValues,
@@ -71,38 +74,43 @@ export default function useEditGroupForm({
       return;
     }
 
-    setValue(
-      "allowedPaymentMethods",
-      isSelected
-        ? values.allowedPaymentMethods.filter(
-            (selectedMethod) => selectedMethod !== method,
-          )
-        : [...values.allowedPaymentMethods, method],
-    );
-  };
+    const nextMethods = isSelected
+      ? values.allowedPaymentMethods.filter(
+          (selectedMethod) => selectedMethod !== method,
+        )
+      : [...values.allowedPaymentMethods, method];
 
-  const validateValues = () => {
-    if (!values.name.trim() || values.name.trim().length < 3) {
-      return "Group name must be at least 3 characters long";
-    }
-    if (values.contributionAmount < 50 || values.contributionAmount > 10000) {
-      return "Contribution amount must be between ₱50 and ₱10,000";
-    }
-    if (values.maxMembers < 3 || values.maxMembers > 15) {
-      return "Member capacity must be between 3 and 15 members";
-    }
-    if (values.allowedPaymentMethods.length === 0) {
-      return "Please select at least 1 allowed payment method";
-    }
-    return "";
+    setValues((currentValues) => ({
+      ...currentValues,
+      allowedPaymentMethods: nextMethods,
+      paymentDetails: buildOrganizerPaymentDetails(
+        nextMethods,
+        organizerAccounts,
+      ),
+    }));
   };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setErrorMessage("");
 
-    const validationMessage = validateValues();
-    if (validationMessage) {
+    const payload = {
+      name: values.name.trim(),
+      description: values.description.trim(),
+      contributionAmount: values.contributionAmount,
+      maxMembers: values.maxMembers,
+      gracePeriodDays: values.gracePeriodDays,
+      latePenaltyAmount: values.latePenaltyAmount,
+      allowedPaymentMethods: values.allowedPaymentMethods,
+      paymentDetails: values.paymentDetails.trim(),
+      billingCycle: values.billingCycle,
+      payoutSequence: values.payoutSequence,
+    };
+
+    const parsed = updateGroupSchema.safeParse(payload);
+    if (!parsed.success) {
+      const validationMessage =
+        parsed.error.issues[0]?.message || "Please check your group settings.";
       setErrorMessage(validationMessage);
       toast.error(validationMessage);
       return;
@@ -111,18 +119,7 @@ export default function useEditGroupForm({
     setIsSubmitting(true);
 
     try {
-      await updateGroup(groupId, {
-        name: values.name.trim(),
-        description: values.description.trim() || undefined,
-        contributionAmount: values.contributionAmount,
-        maxMembers: values.maxMembers,
-        gracePeriodDays: values.gracePeriodDays,
-        latePenaltyAmount: values.latePenaltyAmount,
-        allowedPaymentMethods: values.allowedPaymentMethods,
-        paymentDetails: values.paymentDetails.trim() || undefined,
-        billingCycle: values.billingCycle,
-        payoutSequence: values.payoutSequence,
-      });
+      await updateGroup(groupId, parsed.data);
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["groups"] }),
@@ -131,17 +128,15 @@ export default function useEditGroupForm({
         }),
         queryClient.invalidateQueries({ queryKey: ["nearest-due"] }),
       ]);
+      toast.success("Group settings updated successfully!");
       onClose();
     } catch (error: unknown) {
-      const responseMessage =
-        error && typeof error === "object" && "response" in error
-          ? (error as { response?: { data?: { message?: string } } }).response
-              ?.data?.message
-          : undefined;
-      setErrorMessage(
-        responseMessage ||
-          "Failed to update group settings. Please try again.",
+      const message = getApiErrorMessage(
+        error,
+        "Failed to update group settings. Please try again.",
       );
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

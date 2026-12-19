@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -10,7 +11,7 @@ import {
   DialogDescription,
 } from "@/shared/components/ui/dialog";
 import { Button } from "@/shared/components/ui/button";
-import { ShieldCheck } from "lucide-react";
+import { FileImage, ShieldCheck } from "lucide-react";
 import { CycleMilestoneSeal } from "@/shared/components/delight";
 import {
   confirmPayoutReceiptSchema,
@@ -19,6 +20,7 @@ import {
 import Loader from "@/shared/components/loader/Loader";
 import { toast } from "sonner";
 import type { ConfirmPayoutReceiptModalProps } from "../../types/payment.types";
+import ReceiptImagePreviewModal from "./ReceiptImagePreviewModal";
 
 export default function ConfirmPayoutReceiptModal({
   isOpen,
@@ -28,9 +30,12 @@ export default function ConfirmPayoutReceiptModal({
   turnNumber,
   poolTotal,
   isOrganizerRecipient = false,
+  disbursementReferenceNumber,
+  disbursementProofUrl,
   onConfirmReceipt,
   isConfirming = false,
 }: ConfirmPayoutReceiptModalProps) {
+  const [isProofPreviewOpen, setIsProofPreviewOpen] = useState(false);
   const {
     register,
     handleSubmit,
@@ -44,8 +49,11 @@ export default function ConfirmPayoutReceiptModal({
   });
 
   const handleFormSubmit = async (data: ConfirmPayoutReceiptDTO) => {
-    await onConfirmReceipt(data);
-    onClose();
+    try {
+      await onConfirmReceipt(data);
+      onClose();
+    } catch {
+    }
   };
 
   return (
@@ -103,6 +111,26 @@ export default function ConfirmPayoutReceiptModal({
             </div>
           </div>
 
+          {(disbursementReferenceNumber || disbursementProofUrl) && (
+            <div className="space-y-2 rounded-sm border border-neutral-border bg-surface-sunken/70 p-3 text-xs">
+              {disbursementReferenceNumber && (
+                <div className="font-mono text-[11px] font-semibold tracking-wider text-foreground siklo-tabular">
+                  Ref: {disbursementReferenceNumber}
+                </div>
+              )}
+              {disbursementProofUrl && (
+                <button
+                  type="button"
+                  onClick={() => setIsProofPreviewOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-neutral-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-brand-accent hover:text-brand-accent"
+                >
+                  <FileImage className="h-3.5 w-3.5 text-neutral-subtext" />
+                  <span>View Disbursement Proof</span>
+                </button>
+              )}
+            </div>
+          )}
+
           <form
             onSubmit={handleSubmit(handleFormSubmit, (formErrors) => {
               const firstError = Object.values(formErrors)[0]?.message;
@@ -156,6 +184,13 @@ export default function ConfirmPayoutReceiptModal({
           </form>
         </div>
       </DialogContent>
+
+      <ReceiptImagePreviewModal
+        isOpen={isProofPreviewOpen}
+        onClose={() => setIsProofPreviewOpen(false)}
+        imageUrl={disbursementProofUrl ?? null}
+        title="Disbursement Proof"
+      />
     </Dialog>
   );
 }

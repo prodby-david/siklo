@@ -1,16 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 import { MotionCollapse } from "@/shared/motion";
 import { EmptyCycleMotif } from "@/shared/components/delight";
 import type { HelpFaqAccordionProps } from "../types/help.types";
 
-export default function HelpFaqAccordion({ items }: HelpFaqAccordionProps) {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+export default function HelpFaqAccordion({
+  items,
+  emptyAction,
+}: HelpFaqAccordionProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
 
-  const toggleIndex = (index: number) => {
-    setOpenIndex(openIndex === index ? null : index);
+  const toggleItem = (id: string) => {
+    setOpenId((current) => (current === id ? null : id));
   };
 
   if (items.length === 0) {
@@ -22,24 +25,25 @@ export default function HelpFaqAccordion({ items }: HelpFaqAccordionProps) {
             No matching questions found
           </p>
           <p className="max-w-xs text-pretty text-xs leading-relaxed text-neutral-subtext">
-            Try a different keyword or switch back to All Categories to browse
-            every help topic.
+            Try a different keyword or switch categories to browse every help
+            topic.
           </p>
         </div>
+        {emptyAction}
       </div>
     );
   }
 
   return (
     <div className="relative z-10 divide-y divide-neutral-border overflow-hidden rounded-sm border border-neutral-border bg-card">
-      {items.map((item, index) => {
-        const isOpen = openIndex === index;
+      {items.map((item) => {
+        const isOpen = openId === item.id;
 
         return (
-          <div key={index} className="transition-colors">
+          <div key={item.id} className="transition-colors">
             <button
               type="button"
-              onClick={() => toggleIndex(index)}
+              onClick={() => toggleItem(item.id)}
               aria-expanded={isOpen}
               className={`flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left text-[15px] font-semibold leading-snug tracking-[-0.01em] transition-colors sm:px-6 sm:text-base ${
                 isOpen
@@ -56,10 +60,16 @@ export default function HelpFaqAccordion({ items }: HelpFaqAccordionProps) {
             </button>
 
             <MotionCollapse isOpen={isOpen}>
-              <div className="border-t border-neutral-border/70">
-                <div className="siklo-prose px-5 py-5 text-sm leading-[1.75] text-neutral-subtext sm:px-6 sm:text-[15px]">
+              <div className="border-t border-neutral-border/70 bg-surface-sunken/25 px-5 py-5 sm:px-6 space-y-3.5">
+                <p className="siklo-prose text-sm leading-[1.75] text-neutral-subtext sm:text-[15px]">
                   {item.answer}
-                </div>
+                </p>
+                {item.actionHint && (
+                  <div className="flex items-start gap-2.5 rounded-sm border border-neutral-border bg-card p-3 text-[13px] font-medium leading-relaxed text-foreground">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" />
+                    <span>{item.actionHint}</span>
+                  </div>
+                )}
               </div>
             </MotionCollapse>
           </div>

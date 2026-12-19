@@ -1,6 +1,19 @@
 import { useState } from "react";
-import { SimulationConfig, SimulationState, SimulatorMember } from "../types/simulator.types";
+import type {
+  SimulationConfig,
+  SimulationState,
+  SimulatorMember,
+} from "../types/simulator.types";
 import { DEFAULT_CONFIG, SIMULATED_NAMES } from "../constants/simulator.constants";
+
+function shuffleArray<T>(items: readonly T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
 
 export function usePaluwaganSimulator() {
   const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
@@ -13,7 +26,7 @@ export function usePaluwaganSimulator() {
 
   const updateConfig = <K extends keyof SimulationConfig>(
     key: K,
-    value: SimulationConfig[K]
+    value: SimulationConfig[K],
   ) => {
     setConfig((prev) => ({
       ...prev,
@@ -24,11 +37,14 @@ export function usePaluwaganSimulator() {
   const startSimulation = () => {
     const membersCount = config.membersCount;
     const names = SIMULATED_NAMES.slice(0, membersCount);
-    let rounds = Array.from({ length: membersCount }, (_, i) => i + 1);
-
-    if (config.payoutScheme === "draw-lots") {
-      rounds = [...rounds].sort(() => Math.random() - 0.5);
-    }
+    const sequentialRounds = Array.from(
+      { length: membersCount },
+      (_, i) => i + 1,
+    );
+    const rounds =
+      config.payoutScheme === "draw-lots"
+        ? shuffleArray(sequentialRounds)
+        : sequentialRounds;
 
     const initialMembers: SimulatorMember[] = names.map((name, index) => ({
       id: `member-${index}`,
@@ -59,8 +75,8 @@ export function usePaluwaganSimulator() {
       const newStatus = isRecipient
         ? ("received" as const)
         : member.status === "received"
-        ? ("received" as const)
-        : ("paid" as const);
+          ? ("received" as const)
+          : ("paid" as const);
 
       return {
         ...member,

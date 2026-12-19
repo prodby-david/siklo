@@ -94,7 +94,7 @@ export default function UnstartedCyclePreparationGuide({
           stepNumber={2}
           title="Turn Slot Selection"
           description={
-            payoutSequence === "MANUAL"
+            payoutSequence === "FREECHOOSING"
               ? "Members pick turn positions in the queue."
               : "Turn order assigns automatically at start."
           }
@@ -113,8 +113,8 @@ export default function UnstartedCyclePreparationGuide({
           title="Start Cycle"
           description={
             isOrganizer
-              ? "Click Start Cycle in Group Details once full."
-              : "Organizer starts the cycle once slots are filled."
+              ? "Click Start Cycle in Group Details once at least 3 members join."
+              : "Organizer starts the cycle once at least 3 members join."
           }
           icon={<ShieldAlert className="h-4 w-4 shrink-0 text-warning" />}
         />

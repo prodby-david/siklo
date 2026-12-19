@@ -3,10 +3,10 @@
 import { useState, useMemo } from "react";
 import { TurnDetailPanelProps } from "@/features/groups/types/showcase.types";
 import { getInitials } from "@/features/groups/utils/groupHelpers";
+import { calculateRoundedLatePenalty } from "@siklo/shared-schemas";
 import {
   calculateEffectiveDeadline,
   calculateDaysOverdue,
-  calculateLatePenalty,
 } from "@/features/payments/utils/payment.helper";
 import MemberPaymentHistoryModal from "@/features/groups/components/modals/MemberPaymentHistoryModal";
 import TurnDetailHeader from "./elements/TurnDetailHeader";
@@ -15,7 +15,6 @@ import TurnDetailMetrics from "./elements/TurnDetailMetrics";
 import TurnDetailHistoryBar from "./elements/TurnDetailHistoryBar";
 import TurnPaymentStatusPanel from "./TurnPaymentStatusPanel";
 import TurnActionPanel from "./TurnActionPanel";
-import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
 import { MotionPanelSwap } from "@/shared/motion";
 import { OpticalSurface } from "@/shared/components/overdrive";
 
@@ -37,6 +36,7 @@ export default function TurnDetailPanel({
   currentTurn,
   hasStarted = false,
   currentUserId,
+  currentUserAvatarUrl,
   hasSelectedMemberPaidOrganizerFee = false,
   hasCurrentMemberPaidOrganizerFee = false,
   onSelectSlot,
@@ -52,7 +52,8 @@ export default function TurnDetailPanel({
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
   const contributionNum = Number(group.contributionAmount) || 0;
-  const poolTotal = contributionNum * group.maxMembers;
+  const effectiveMembers = group.activeMemberCount ?? group.maxMembers;
+  const poolTotal = contributionNum * effectiveMembers;
   const isUserSlotOwner =
     Boolean(currentUserId && selectedMembership?.userId === currentUserId);
   const isSlotOrganizer =
@@ -128,17 +129,20 @@ export default function TurnDetailPanel({
     if (daysOverdue <= 0 || isSelectedPaid || latePenaltyRate <= 0) {
       return 0;
     }
-    return calculateLatePenalty(contributionNum, latePenaltyRate, daysOverdue);
+    return calculateRoundedLatePenalty(
+      contributionNum,
+      latePenaltyRate,
+      daysOverdue,
+    );
   }, [daysOverdue, isSelectedPaid, latePenaltyRate, contributionNum]);
 
   const paidPenalty = currentRoundPayment?.penaltyAmount ?? 0;
 
-  const { data: currentUser } = useGetCurrentName();
   const initials = getInitials(selectedMemberName);
   const feeAmount = group.organizerFeeAmount || 0;
   const avatarUrl =
     selectedMembership?.user?.avatarUrl ||
-    (isUserSlotOwner ? currentUser?.avatarUrl : undefined);
+    (isUserSlotOwner ? currentUserAvatarUrl : undefined);
 
   const isActiveHighlight = isCurrentBeneficiary && hasStarted && !isCycleDone;
 
@@ -147,7 +151,7 @@ export default function TurnDetailPanel({
       tone="surface"
       spotlightSize={400}
       borderHighlight={isActiveHighlight}
-      className={`flex min-w-0 flex-col justify-between gap-5 rounded-sm bg-card p-5 sm:p-6 xl:col-span-7 ${
+      className={`flex min-w-0 flex-col justify-between gap-5 rounded-sm bg-card p-5 sm:p-6 ${
         isActiveHighlight
           ? "border border-brand-accent/60"
           : "border border-neutral-border"
@@ -180,7 +184,7 @@ export default function TurnDetailPanel({
 
         <TurnDetailMetrics
           selectedTurn={selectedTurn}
-          maxMembers={group.maxMembers}
+          maxMembers={effectiveMembers}
           poolTotal={poolTotal}
           calculatedPayoutDate={calculatedPayoutDate}
           latePenaltyRate={latePenaltyRate}
@@ -211,6 +215,11 @@ export default function TurnDetailPanel({
           daysOverdue={daysOverdue}
           accruedPenalty={accruedPenalty}
           paidPenalty={paidPenalty}
+          disbursementReferenceNumber={
+            selectedRound?.disbursementReferenceNumber
+          }
+          disbursementProofUrl={selectedRound?.disbursementProofUrl}
+          receiptNotes={selectedRound?.receiptNotes}
         />
 
         {selectedMembership && (

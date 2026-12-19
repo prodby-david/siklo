@@ -18,7 +18,6 @@ const TONE_STYLES: Record<
     track: string;
     start: string;
     end: string;
-    tip: string;
     tick: string;
   }
 > = {
@@ -26,21 +25,18 @@ const TONE_STYLES: Record<
     track: "color-mix(in srgb, var(--neutral-border-strong) 45%, transparent)",
     start: "var(--brand-accent)",
     end: "#14b8a6",
-    tip: "var(--brand-accent)",
     tick: "color-mix(in srgb, var(--foreground) 18%, transparent)",
   },
   anchor: {
     track: "rgba(248, 250, 252, 0.14)",
     start: "#14b8a6",
     end: "#5eead4",
-    tip: "#99f6e4",
     tick: "rgba(248, 250, 252, 0.22)",
   },
   gold: {
     track: "color-mix(in srgb, var(--brand-gold) 22%, transparent)",
     start: "#d97706",
     end: "#fbbf24",
-    tip: "#fde68a",
     tick: "color-mix(in srgb, var(--brand-gold) 32%, transparent)",
   },
 };
@@ -52,7 +48,6 @@ export function CycleProgressRing({
   segments = 0,
   tone = "accent",
   label = "Cycle progress",
-  showTip = false,
   animateOnMount = false,
   className,
   children,
@@ -68,7 +63,6 @@ export function CycleProgressRing({
   const radius = Math.max(4, (size - strokeWidth) / 2);
   const circumference = 2 * Math.PI * radius;
   const targetOffset = circumference * (1 - clamped / 100);
-  const targetAngle = (clamped / 100) * 360;
   const palette = TONE_STYLES[tone];
 
   const tickMarks = useMemo(() => {
@@ -87,8 +81,6 @@ export function CycleProgressRing({
     });
   }, [center, radius, segments, strokeWidth]);
 
-  const shouldShowTip = Boolean(showTip && false && clamped > 2 && clamped < 100);
-
   return (
     <div
       role="progressbar"
@@ -96,7 +88,10 @@ export function CycleProgressRing({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped)}
-      className={cn("relative inline-flex shrink-0 items-center justify-center", className)}
+      className={cn(
+        "relative inline-flex shrink-0 items-center justify-center",
+        className,
+      )}
       style={{ width: size, height: size }}
     >
       <svg
@@ -158,39 +153,14 @@ export function CycleProgressRing({
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeDasharray={circumference}
-            initial={animateOnMount ? { strokeDashoffset: circumference } : false}
+            initial={
+              animateOnMount ? { strokeDashoffset: circumference } : false
+            }
             animate={{ strokeDashoffset: targetOffset }}
             transition={RING_SPRING}
             transform={`rotate(-90 ${center} ${center})`}
           />
         )}
-
-        {shouldShowTip &&
-          (prefersReducedMotion ? (
-            <g transform={`rotate(${targetAngle} ${center} ${center})`}>
-              <circle
-                cx={center}
-                cy={center - radius}
-                r={Math.max(2, strokeWidth * 0.36)}
-                fill={palette.tip}
-              />
-            </g>
-          ) : (
-            <motion.g
-              initial={animateOnMount ? { rotate: 0 } : false}
-              animate={{ rotate: targetAngle }}
-              transition={RING_SPRING}
-              style={{ originX: 0.5, originY: 0.5 }}
-            >
-              <rect x={0} y={0} width={size} height={size} fill="none" />
-              <circle
-                cx={center}
-                cy={center - radius}
-                r={Math.max(2, strokeWidth * 0.36)}
-                fill={palette.tip}
-              />
-            </motion.g>
-          ))}
       </svg>
 
       {children && (

@@ -1,18 +1,21 @@
 "use client";
 
+import { toast } from "sonner";
 import { useDisbursePayout } from "@/features/payments/hooks/useDisbursePayout";
 import { useConfirmPayoutReceipt } from "@/features/payments/hooks/useConfirmPayoutReceipt";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 import { useSelectSlot } from "./useSelectSlot";
 import { useRemoveMember } from "./useRemoveMember";
 import { useGroupTurnShowcaseState } from "./useGroupTurnShowcaseState";
 import { getPayoutDate } from "../utils/groupCalculations";
 import type { GroupRound, Membership, PaymentRecord } from "../types/group.types";
 import type { DisbursePayoutPayload } from "../types/showcase.types";
+import type { GroupTurnStateResult } from "../utils/groupTurnCalculator";
 
 interface UseGroupTurnShowcaseControllerParams {
   groupId: string;
   organizerId?: string;
-  startDate?: string | null;
+  startDate?: string | Date | null;
   maxMembers: number;
   contributionAmount: number | string;
   billingCycle: string;
@@ -23,6 +26,7 @@ interface UseGroupTurnShowcaseControllerParams {
   payments?: PaymentRecord[];
   rounds?: GroupRound[];
   organizerFeeAmount?: number;
+  turnState?: GroupTurnStateResult;
 }
 
 export function useGroupTurnShowcaseController({
@@ -34,10 +38,12 @@ export function useGroupTurnShowcaseController({
   billingCycle,
   cycleDuration,
   memberships,
+  hasStarted = false,
   currentUserId,
   payments = [],
   rounds = [],
   organizerFeeAmount = 0,
+  turnState,
 }: UseGroupTurnShowcaseControllerParams) {
   const { mutateAsync: selectSlot, isPending: isSelectingSlot } =
     useSelectSlot(groupId);
@@ -61,8 +67,8 @@ export function useGroupTurnShowcaseController({
     completedDisbursementDates,
     currentCycle,
     currentTurn,
+    isCycleDone,
   } = useGroupTurnShowcaseState(
-    groupId,
     memberships,
     organizerId || "",
     startDate,
@@ -70,11 +76,18 @@ export function useGroupTurnShowcaseController({
     payments,
     rounds,
     organizerFeeAmount,
+    currentUserId,
+    turnState,
   );
 
   const sortedMemberships = [...memberships].sort(
     (a, b) => a.position - b.position,
   );
+
+  const activeMemberCount =
+    hasStarted && sortedMemberships.length > 0
+      ? sortedMemberships.length
+      : maxMembers;
 
   const currentTurnKey = `${currentCycle}-${selectedTurn}`;
   const isRoundAllContributionsPaid =
@@ -86,19 +99,14 @@ export function useGroupTurnShowcaseController({
   );
   const isSelectedTurnReceived =
     matchedRound?.status === "RECEIVED" ||
-    matchedRound?.status === "PAID" ||
     confirmedTurns.has(currentTurnKey);
   const isSelectedTurnDisbursed =
     !isSelectedTurnReceived &&
     (matchedRound?.status === "DISBURSED" ||
       disbursedTurns.has(currentTurnKey));
   const isRoundDisbursed =
-    isSelectedTurnDisbursed ||
-    isSelectedTurnReceived ||
-    matchedRound?.status === "PAID";
-  const isRoundConfirmed =
-    isSelectedTurnReceived ||
-    matchedRound?.status === "PAID";
+    isSelectedTurnDisbursed || isSelectedTurnReceived;
+  const isRoundConfirmed = isSelectedTurnReceived;
 
   const selectedMembership = sortedMemberships.find(
     (m) => m.position === selectedTurn,
@@ -119,39 +127,65 @@ export function useGroupTurnShowcaseController({
     ? Boolean(activeRejectedUserIds?.has(selectedMemberUserId))
     : false;
 
-  const calculatedPayoutDate = getPayoutDate(
-    startDate,
-    selectedTurn,
-    billingCycle,
-    completedDisbursementDates,
-  );
+  const calculatedPayoutDate = matchedRound?.targetDate
+    ? new Date(matchedRound.targetDate)
+    : getPayoutDate(
+        startDate,
+        selectedTurn,
+        billingCycle,
+        completedDisbursementDates,
+        currentCycle,
+        activeMemberCount,
+      );
 
-  const totalPayoutNum = (Number(contributionAmount) || 0) * maxMembers;
+  const totalPayoutNum = (Number(contributionAmount) || 0) * activeMemberCount;
 
   const handleDisbursePayout = async (data: DisbursePayoutPayload) => {
     if (!matchedRound) return;
-    await disburse({
-      roundId: matchedRound.id,
-      paymentMethod: data.paymentMethod,
-      referenceNumber: data.referenceNumber || "",
-      proofUrl: data.proofUrl || "",
-    });
+    try {
+      await disburse({
+        roundId: matchedRound.id,
+        paymentMethod: data.paymentMethod,
+        referenceNumber: data.referenceNumber || "",
+        proofUrl: data.proofUrl || "",
+      });
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Failed to disburse payout"));
+      throw error;
+    }
   };
 
   const handleConfirmPayoutReceipt = async (data: { notes?: string }) => {
     if (!matchedRound) return;
-    await confirmReceipt({
-      roundId: matchedRound.id,
-      notes: data.notes,
-    });
+    try {
+      await confirmReceipt({
+        roundId: matchedRound.id,
+        notes: data.notes,
+      });
+    } catch (error: unknown) {
+      toast.error(
+        getApiErrorMessage(error, "Failed to confirm payout receipt"),
+      );
+      throw error;
+    }
   };
 
   const handleSelectSlot = async (position: number) => {
-    await selectSlot(position);
+    try {
+      await selectSlot(position);
+      toast.success(`Slot #${position} selected!`);
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Failed to select slot"));
+    }
   };
 
   const handleRemoveMember = async (memberUserId: string) => {
-    await removeMember(memberUserId);
+    try {
+      await removeMember(memberUserId);
+      toast.success("Member removed from group");
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Failed to remove member"));
+    }
   };
 
   const hasSelectedMemberPaidOrganizerFee = selectedMemberUserId
@@ -188,6 +222,7 @@ export function useGroupTurnShowcaseController({
     activeRejectedUserIds,
     currentCycle,
     currentTurn,
+    isCycleDone,
     isSelectingSlot,
     isRemovingMember,
     isDisbursingPayout,

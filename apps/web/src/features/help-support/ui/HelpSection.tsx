@@ -4,8 +4,8 @@ import { ArrowLeft, Search } from "lucide-react";
 import { MotionPanelSwap, RevealSection } from "@/shared/motion";
 import HelpCategorySelector from "../components/HelpCategorySelector";
 import HelpFaqAccordion from "../components/HelpFaqAccordion";
-import HelpContactForm from "../components/HelpContactForm";
-import HelpSupportSidebarCard from "../components/HelpSupportSidebarCard";
+import HelpDirectContactCard from "../components/HelpDirectContactCard";
+import SupportContactCard from "@/shared/components/support/SupportContactCard";
 import HelpToolbar from "../components/HelpToolbar";
 import { useHelpSection } from "../hooks/useHelpSection";
 
@@ -29,7 +29,7 @@ export default function HelpSection() {
           Help &amp; Support Center
         </h1>
         <p className="mx-auto max-w-[54ch] text-pretty text-sm font-medium leading-[1.65] text-neutral-subtext sm:text-base">
-          Find answers to frequently asked questions or contact support.
+          Find answers to frequently asked questions or reach support directly.
         </p>
       </div>
 
@@ -61,7 +61,7 @@ export default function HelpSection() {
                 No matching answers found
               </p>
               <p className="mt-1 text-sm text-neutral-subtext">
-                Try searching for other terms or submit a request below.
+                Try searching for other terms or email our support team below.
               </p>
             </div>
           )}
@@ -86,10 +86,10 @@ export default function HelpSection() {
       <RevealSection className="border-t border-neutral-border pt-12">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-7">
-            <HelpContactForm />
+            <HelpDirectContactCard />
           </div>
           <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
-            <HelpSupportSidebarCard />
+            <SupportContactCard variant="sidebar" />
           </div>
         </div>
       </RevealSection>

@@ -33,9 +33,9 @@ export default function PaluwaganFinalCtaSection() {
             </h2>
 
             <p className="relative z-10 max-w-[54ch] text-pretty text-sm font-normal leading-[1.68] tracking-[0.005em] text-surface-inverse-muted sm:text-base">
-              Start your transparent, automated savings circle today with zero
-              setup fees. Create your group, automate turn calculations, and
-              invite trusted members in minutes.
+              Start free on the Starter plan with zero platform cuts on
+              payouts. Create your group, configure turn rules, and invite
+              trusted members in minutes.
             </p>
 
             <div className="relative z-10 mt-1 flex w-full justify-center sm:w-auto [&>div]:w-full sm:[&>div]:w-auto [&>div>a]:w-full sm:[&>div>a]:w-auto">
@@ -49,11 +49,11 @@ export default function PaluwaganFinalCtaSection() {
             <div className="relative z-10 mt-2 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-surface-inverse-border pt-6">
               <div className="flex items-center gap-2 text-xs font-medium text-surface-inverse-muted sm:text-sm">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-teal-400/85" />
-                <span>100% Shared Transparency</span>
+                <span>Non-Custodial Shared Ledger</span>
               </div>
               <div className="flex items-center gap-2 text-xs font-medium text-surface-inverse-muted sm:text-sm">
                 <Wallet className="h-4 w-4 shrink-0 text-teal-400/85" />
-                <span>Mobile Wallet Friendly</span>
+                <span>E-Wallet, Bank &amp; Cash Proof</span>
               </div>
               <div className="flex items-center gap-2 text-xs font-medium text-surface-inverse-muted sm:text-sm">
                 <CalendarClock className="h-4 w-4 shrink-0 text-teal-400/85" />

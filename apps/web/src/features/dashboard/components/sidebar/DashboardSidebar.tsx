@@ -7,7 +7,6 @@ import { useSignOut } from "@/features/auth/signout/hooks/useSignOut";
 import SignOutModal from "@/features/auth/signout/components/SignOutModal";
 import ThemeToggle from "@/shared/components/theme/ThemeToggle";
 import { useSidebarContext } from "./SidebarContext";
-import NotificationSheet from "@/features/notifications/components/NotificationSheet";
 import { useFetchNotifications } from "@/features/notifications/hooks/useFetchNotifications";
 import { SIDEBAR_SECTIONS } from "../../constants/sidebar.constants";
 import SidebarBrandHeader from "./SidebarBrandHeader";
@@ -19,8 +18,12 @@ export default function DashboardSidebar() {
   const pathname = usePathname();
   const { mutateAsync: signOut, isPending: isSigningOut } = useSignOut();
   const { unreadCount } = useFetchNotifications();
-  const { isCollapsed, collapseSidebar } = useSidebarContext();
-  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const {
+    isCollapsed,
+    collapseSidebar,
+    isNotificationOpen,
+    openNotifications,
+  } = useSidebarContext();
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
 
   return (
@@ -41,10 +44,9 @@ export default function DashboardSidebar() {
                       key={item.id}
                       item={item}
                       pathname={pathname}
-                      isCollapsed={false}
                       unreadCount={unreadCount}
                       isNotificationOpen={isNotificationOpen}
-                      onOpenNotifications={() => setIsNotificationOpen(true)}
+                      onOpenNotifications={openNotifications}
                     />
                   ))}
                 </div>
@@ -73,21 +75,19 @@ export default function DashboardSidebar() {
         pathname={pathname}
         unreadCount={unreadCount}
         onClose={collapseSidebar}
-        onOpenNotifications={() => setIsNotificationOpen(true)}
+        onOpenNotifications={openNotifications}
         onSignOut={() => setIsSignOutModalOpen(true)}
-      />
-
-      <NotificationSheet
-        isOpen={isNotificationOpen}
-        onClose={() => setIsNotificationOpen(false)}
       />
 
       <SignOutModal
         isOpen={isSignOutModalOpen}
         onClose={() => setIsSignOutModalOpen(false)}
         onConfirm={async () => {
-          await signOut();
-          setIsSignOutModalOpen(false);
+          try {
+            await signOut();
+            setIsSignOutModalOpen(false);
+          } catch {
+          }
         }}
         isSigningOut={isSigningOut}
       />

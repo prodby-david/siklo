@@ -11,6 +11,7 @@ export default function HelpToolbar({
         <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-neutral-subtext" />
         <input
           type="text"
+          aria-label="Search help questions"
           placeholder="Search for answers (e.g. payout, turn, ledger...)"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Copy } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { SIKLO_EASE } from "@/shared/motion";
 
 export interface CopyMicroButtonProps {
   copied?: boolean;
@@ -20,8 +21,6 @@ export interface CopyMicroButtonProps {
   liveAnnouncement?: string;
   resetMs?: number;
 }
-
-const TRANSITION_EASE = [0.16, 1, 0.3, 1] as const;
 
 export default function CopyMicroButton({
   copied,
@@ -120,7 +119,7 @@ export default function CopyMicroButton({
             initial={prefersReducedMotion ? false : { opacity: 0.4, scale: 0.88 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.16, ease: TRANSITION_EASE }}
+            transition={{ duration: 0.16, ease: SIKLO_EASE }}
             className="inline-flex items-center gap-1.5"
           >
             <svg
@@ -137,7 +136,7 @@ export default function CopyMicroButton({
                 strokeLinejoin="round"
                 initial={prefersReducedMotion ? false : { pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ duration: 0.22, ease: TRANSITION_EASE }}
+                transition={{ duration: 0.22, ease: SIKLO_EASE }}
               />
             </svg>
             <span>{copiedLabel}</span>
@@ -148,7 +147,7 @@ export default function CopyMicroButton({
             initial={prefersReducedMotion ? false : { opacity: 0.4, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.92 }}
-            transition={{ duration: 0.14, ease: TRANSITION_EASE }}
+            transition={{ duration: 0.14, ease: SIKLO_EASE }}
             className="inline-flex items-center gap-1.5"
           >
             <Copy className={cn(iconSize, "shrink-0")} aria-hidden="true" />

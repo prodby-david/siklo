@@ -10,7 +10,6 @@ import type {
 
 export function useNotifications(): UseNotificationsReturn {
   const [filter, setFilter] = useState<NotificationFilter>("ALL");
-  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
 
   const { rawNotifications } = useFetchNotifications();
   const { markAsRead, markAllAsRead } = useMarkNotificationsRead();
@@ -19,22 +18,20 @@ export function useNotifications(): UseNotificationsReturn {
     new Map(rawNotifications.map((item) => [item.id, item])).values(),
   );
 
-  const allItems: NotificationItem[] = uniqueRawNotifications
-    .filter((dto) => !dismissedIds.includes(dto.id))
-    .map(mapNotificationDtoToItem);
+  const allItems: NotificationItem[] = uniqueRawNotifications.map(
+    mapNotificationDtoToItem,
+  );
 
   const unreadCount = allItems.filter((item) => !item.isRead).length;
 
   const filteredNotifications = allItems.filter((item) => {
     if (filter === "UNREAD") return !item.isRead;
-    if (filter === "PAYMENT") return item.category === "PAYMENT";
+    if (filter === "PAYMENT") {
+      return item.category === "PAYMENT" || item.category === "PAYOUT";
+    }
     if (filter === "ANNOUNCEMENT") return item.category === "ANNOUNCEMENT";
     return true;
   });
-
-  const deleteNotification = (id: string) => {
-    setDismissedIds((prev) => [...prev, id]);
-  };
 
   return {
     notifications: filteredNotifications,
@@ -43,6 +40,5 @@ export function useNotifications(): UseNotificationsReturn {
     unreadCount,
     markAsRead,
     markAllAsRead,
-    deleteNotification,
   };
 }

@@ -1,4 +1,4 @@
-import { SimulationConfig } from "../types/simulator.types";
+import type { SimulationConfig } from "../types/simulator.types";
 
 export const CONTRIBUTION_OPTIONS = [
   { label: "₱500", value: 500 },
@@ -10,9 +10,8 @@ export const CONTRIBUTION_OPTIONS = [
 export const MEMBER_COUNT_OPTIONS = [3, 4, 5, 6] as const;
 
 export const SCHEME_OPTIONS = [
-  { label: "Draw Lots / Random", value: "draw-lots" },
-  { label: "Seniority / First-Come", value: "seniority" },
-  { label: "Custom Selection", value: "custom" },
+  { label: "Draw Lots (Randomized)", value: "draw-lots" },
+  { label: "First-Come (Manual)", value: "seniority" },
 ] as const;
 
 export const SIMULATED_NAMES = [

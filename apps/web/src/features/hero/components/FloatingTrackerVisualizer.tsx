@@ -4,20 +4,13 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Award, CalendarDays, CheckCircle2, Clock } from "lucide-react";
 import type { FloatingTrackerVisualizerProps } from "../types/hero.types";
-import { defaultMembers, defaultStats } from "@/shared/constants/sampleData";
+import { defaultMembers, defaultStats } from "../constants/hero.mocks";
 import { TRACKER_ITEMS } from "../constants/hero.constants";
 import { MotionTabIndicator, SIKLO_EASE } from "@/shared/motion";
 import {
   OdometerNumber,
   OpticalSurface,
-  PerspectiveStage,
 } from "@/shared/components/overdrive";
-
-const CORE_LEDGER_PROOF_IDS = new Set([
-  "shared-transparency",
-  "fair-rotation",
-  "payment-proof",
-]);
 
 export const FloatingTrackerVisualizer = ({
   members = defaultMembers,
@@ -29,29 +22,33 @@ export const FloatingTrackerVisualizer = ({
     visibleMembers[0];
 
   const [inspectedId, setInspectedId] = useState<string>(
-    defaultActiveMember?.id ?? ""
+    defaultActiveMember?.id ?? "",
   );
 
   const activeMember =
     visibleMembers.find((member) => member.id === inspectedId) ??
     defaultActiveMember;
 
+  const memberCount = members.length || stats.activeMembersCount;
+  const totalPool = members.length
+    ? members.reduce((sum, member) => sum + member.contributionAmount, 0)
+    : stats.totalPool;
+
   const paidCount = members.filter(
     (member) => member.status === "paid" || member.status === "current",
   ).length;
 
   const activeRound = activeMember ? activeMember.payoutTurn : paidCount;
-  const progressRatio = Math.min(
-    1,
-    activeRound / Math.max(stats.activeMembersCount, 1),
-  );
+  const progressRatio = Math.min(1, activeRound / Math.max(memberCount, 1));
 
-  const coreProofs = TRACKER_ITEMS.filter((item) =>
-    CORE_LEDGER_PROOF_IDS.has(item.id),
-  );
+  const computedStats = {
+    ...stats,
+    totalPool,
+    activeMembersCount: memberCount,
+  };
 
   return (
-    <PerspectiveStage maxTilt={2.1} className="w-full">
+    <div className="w-full">
       <OpticalSurface
         tone="anchor"
         spotlightSize={480}
@@ -65,7 +62,7 @@ export const FloatingTrackerVisualizer = ({
               </span>
               <div className="siklo-metric text-4xl text-surface-inverse-foreground sm:text-5xl">
                 <OdometerNumber
-                  value={stats.totalPool}
+                  value={totalPool}
                   prefix="₱"
                   prefixClassName="text-teal-400"
                 />
@@ -78,7 +75,7 @@ export const FloatingTrackerVisualizer = ({
                 Next: {stats.nextPayoutDate}
               </span>
               <span className="siklo-tabular text-xs font-medium text-surface-inverse-muted">
-                {stats.activeMembersCount} Members | {stats.onTimeRate}% On-Time
+                Sample Circle · {memberCount} Members
               </span>
             </div>
           </div>
@@ -89,7 +86,7 @@ export const FloatingTrackerVisualizer = ({
               <span className="siklo-tabular inline-flex items-center gap-1 font-semibold text-surface-inverse-foreground">
                 <span>Round</span>
                 <OdometerNumber value={activeRound} />
-                <span>of {stats.activeMembersCount}</span>
+                <span>of {memberCount}</span>
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-sm bg-white/10">
@@ -149,12 +146,12 @@ export const FloatingTrackerVisualizer = ({
                 {isCurrent ? (
                   <span className="relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-teal-400/35 bg-teal-400/15 px-3 py-1 text-xs font-semibold text-teal-200">
                     <Award className="h-3.5 w-3.5 text-teal-400" />
-                    Receiving Now
+                    Active Turn
                   </span>
                 ) : isPaid ? (
                   <span className="relative z-10 inline-flex shrink-0 items-center gap-1 text-xs font-medium text-teal-300/90">
                     <CheckCircle2 className="h-3.5 w-3.5 text-teal-400" />
-                    Paid
+                    Payout Confirmed
                   </span>
                 ) : (
                   <span className="relative z-10 inline-flex shrink-0 items-center gap-1 text-xs font-medium text-surface-inverse-muted">
@@ -168,7 +165,7 @@ export const FloatingTrackerVisualizer = ({
         </div>
 
         <div className="relative z-10 grid grid-cols-1 gap-px border-t border-surface-inverse-border bg-white/[0.07] sm:grid-cols-3">
-          {coreProofs.map((item) => {
+          {TRACKER_ITEMS.map((item) => {
             const IconComponent = item.icon;
             return (
               <div
@@ -178,7 +175,7 @@ export const FloatingTrackerVisualizer = ({
                 <IconComponent className="h-4 w-4 shrink-0 text-teal-400/85" />
                 <div className="min-w-0">
                   <span className="siklo-tabular block truncate text-xs font-semibold text-surface-inverse-foreground">
-                    {item.value(stats)}
+                    {item.value(computedStats)}
                   </span>
                   <span className="block truncate text-xs text-surface-inverse-muted">
                     {item.label}
@@ -189,7 +186,7 @@ export const FloatingTrackerVisualizer = ({
           })}
         </div>
       </OpticalSurface>
-    </PerspectiveStage>
+    </div>
   );
 };
 

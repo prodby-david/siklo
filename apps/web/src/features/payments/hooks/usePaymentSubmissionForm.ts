@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, type FieldErrors } from "react-hook-form";
+import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { paymentSubmissionSchema } from "../validator/payment-submission.validator";
-import type { PaymentSubmissionInput, PaymentMethod } from "../types/payment.types";
+import {
+  paymentSubmissionFormSchema,
+  type PaymentSubmissionFormDTO,
+} from "@siklo/shared-schemas";
+import type { PaymentMethod } from "../types/payment.types";
 import {
   calculateEffectiveDeadline,
   calculateDaysOverdue,
-  calculateLatePenalty,
+  calculateRoundedLatePenalty,
 } from "../utils/payment.helper";
 import useSubmitPayment from "./useSubmitPayment";
 import { getApiErrorMessage } from "@/shared/utils/error.helper";
@@ -46,22 +49,20 @@ export function usePaymentSubmissionForm({
 
   const isFeeEligible =
     !isOrganizer && !hasAlreadyPaidOrganizerFee && organizerFeeAmount > 0;
-  const [payOrganizerFeeNow, setPayOrganizerFeeNow] = useState(true);
 
   const effectiveDeadline = calculateEffectiveDeadline(
     targetDueDate,
     gracePeriodDays,
   );
   const daysOverdue = calculateDaysOverdue(effectiveDeadline, currentTimestamp);
-  const computedLateFee = calculateLatePenalty(
+  const computedLateFee = calculateRoundedLatePenalty(
     baseAmount,
     latePenaltyRate,
     daysOverdue,
   );
   const lateFee =
     overrideLateFee !== undefined ? overrideLateFee : computedLateFee;
-  const effectiveOrganizerFee =
-    isFeeEligible && payOrganizerFeeNow ? organizerFeeAmount : 0;
+  const effectiveOrganizerFee = isFeeEligible ? organizerFeeAmount : 0;
   const totalAmount = baseAmount + lateFee + effectiveOrganizerFee;
 
   const {
@@ -69,11 +70,10 @@ export function usePaymentSubmissionForm({
     handleSubmit,
     control,
     setValue,
-    watch,
     formState: { errors },
     reset,
-  } = useForm<PaymentSubmissionInput>({
-    resolver: zodResolver(paymentSubmissionSchema),
+  } = useForm<PaymentSubmissionFormDTO>({
+    resolver: zodResolver(paymentSubmissionFormSchema),
     defaultValues: {
       paymentMethod: allowedMethods[0] || "E_WALLET",
       referenceNumber: "",
@@ -81,10 +81,13 @@ export function usePaymentSubmissionForm({
     },
   });
 
-  const selectedPaymentMethod = watch("paymentMethod");
+  const selectedPaymentMethod = useWatch({
+    control,
+    name: "paymentMethod",
+  });
   const { submit, isSubmitting } = useSubmitPayment();
 
-  const handleFormSubmit = async (data: PaymentSubmissionInput) => {
+  const handleFormSubmit = async (data: PaymentSubmissionFormDTO) => {
     setSubmissionError(null);
     try {
       await submit({
@@ -95,7 +98,6 @@ export function usePaymentSubmissionForm({
             ? undefined
             : data.referenceNumber?.trim() || undefined,
         proofUrl: data.proofUrl || undefined,
-        includeOrganizerFee: isFeeEligible ? payOrganizerFeeNow : undefined,
       });
       reset();
       onSuccess?.();
@@ -114,18 +116,22 @@ export function usePaymentSubmissionForm({
     setSubmissionError,
     selectedPaymentMethod,
     isFeeEligible,
-    payOrganizerFeeNow,
-    setPayOrganizerFeeNow,
     lateFee,
     effectiveOrganizerFee,
     totalAmount,
     daysOverdue,
-    handleSubmit: handleSubmit(handleFormSubmit, (formErrors: FieldErrors<PaymentSubmissionInput>) => {
-      const firstError = Object.values(formErrors)[0]?.message;
-      toast.error(
-        firstError ? String(firstError) : "Please fill in all required payment details."
-      );
-    }),
+    handleSubmit: (e?: React.BaseSyntheticEvent) =>
+      handleSubmit(
+        handleFormSubmit,
+        (formErrors: FieldErrors<PaymentSubmissionFormDTO>) => {
+          const firstError = Object.values(formErrors)[0]?.message;
+          toast.error(
+            firstError
+              ? String(firstError)
+              : "Please fill in all required payment details.",
+          );
+        },
+      )(e),
     reset,
   };
 }

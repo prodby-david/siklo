@@ -100,8 +100,8 @@ export default function DashboardActivityFeed({
                   </span>
                 </div>
 
-                <p className="text-[13px] text-neutral-subtext leading-relaxed text-pretty capitalize">
-                  {act.text.toLowerCase()}
+                <p className="text-[13px] text-neutral-subtext leading-relaxed text-pretty">
+                  {act.text}
                 </p>
               </Link>
             );

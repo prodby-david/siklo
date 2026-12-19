@@ -9,6 +9,7 @@ import type { UserAvatarProps } from "@/shared/types/avatar.types";
 
 export default function UserAvatar({
   src,
+  avatarUrl,
   name,
   size = "md",
   className,
@@ -16,7 +17,8 @@ export default function UserAvatar({
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const { container, pixels } = USER_AVATAR_SIZES[size];
-  const showImage = Boolean(src && src !== failedSrc);
+  const resolvedSrc = src ?? avatarUrl;
+  const showImage = Boolean(resolvedSrc && resolvedSrc !== failedSrc);
 
   return (
     <div
@@ -26,18 +28,18 @@ export default function UserAvatar({
         className,
       )}
     >
-      {showImage && src ? (
+      {showImage && resolvedSrc ? (
         <Image
-          src={src}
+          src={resolvedSrc}
           alt={alt || name || "User avatar"}
           width={pixels}
           height={pixels}
           className="h-full w-full object-cover"
-          onError={() => setFailedSrc(src)}
+          onError={() => setFailedSrc(resolvedSrc)}
           unoptimized
         />
       ) : (
-        <DefaultAvatarArt className="h-full w-full block" />
+        <DefaultAvatarArt className="block h-full w-full" />
       )}
     </div>
   );

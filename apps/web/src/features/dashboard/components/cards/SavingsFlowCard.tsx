@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { SavingsFlowCardProps } from "../../types/dashboard.types";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
-import { hasUsablePaymentAccount } from "@/shared/utils/hasUsablePaymentAccount";
+import { hasUsablePaymentAccount } from "@siklo/shared-schemas";
 import { OdometerNumber } from "@/shared/components/overdrive";
 
 export default function SavingsFlowCard({ stats }: SavingsFlowCardProps) {
@@ -35,7 +35,7 @@ export default function SavingsFlowCard({ stats }: SavingsFlowCardProps) {
           </span>
         ) : (
           <Link
-            href="/settings"
+            href="/settings?tab=payments"
             className="inline-flex items-center gap-1 rounded-sm bg-warning-bg/80 px-2.5 py-0.5 text-xs font-semibold text-warning transition-colors hover:opacity-85 shrink-0"
           >
             <AlertCircle className="w-3.5 h-3.5" /> Setup payout

@@ -30,7 +30,7 @@ export default function CreateGroupUI() {
           control={control}
           trigger={trigger}
           selectedBillingCycle={watchAllFields.billingCycle}
-          payoutSequence={watchAllFields.payoutSequence || "RANDOM"}
+          payoutSequence={watchAllFields.payoutSequence || "MANUAL"}
           setValue={setValue}
           isPending={isPending}
           onSubmit={onSubmit}

@@ -6,9 +6,3 @@ export const getGroups = async (status?: string) => {
   });
   return res.data;
 };
-
-
-export const getGroupById = async (id: string) => {
-  const res = await api.get(`/groups/${id}`);
-  return res.data;
-};

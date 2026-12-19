@@ -1,6 +1,6 @@
 "use client";
 
-import CycleVisualizer from "../components/CycleVisualizer";
+import FloatingTrackerVisualizer from "../components/FloatingTrackerVisualizer";
 import Link from "next/link";
 import { HeroProps } from "../types/hero.types";
 import { BookOpen, Coins } from "lucide-react";
@@ -77,7 +77,7 @@ export const HeroSection = ({
             variants={heroVisualizerVariants}
             className="w-full min-w-0 lg:col-span-6"
           >
-            <CycleVisualizer members={members} stats={stats} />
+            <FloatingTrackerVisualizer members={members} stats={stats} />
           </motion.div>
         </motion.div>
       </div>

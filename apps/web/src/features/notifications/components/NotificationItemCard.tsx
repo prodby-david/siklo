@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Trash2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { NotificationItemCardProps } from "../types/notification.types";
 import { getCategoryConfig } from "../utils/notification.helper";
 
 export default function NotificationItemCard({
   item,
   onMarkAsRead,
-  onDelete,
   onCloseDrawer,
 }: NotificationItemCardProps) {
   const { icon: Icon, iconBg } = getCategoryConfig(item.category);
@@ -74,15 +73,6 @@ export default function NotificationItemCard({
                 <Check className="w-3.5 h-3.5" />
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => onDelete(item.id)}
-              className="p-1.5 rounded-sm hover:bg-danger-bg text-neutral-subtext hover:text-danger transition-colors cursor-pointer"
-              title="Delete notification"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
           </div>
         </div>
       </div>

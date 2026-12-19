@@ -1,15 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Settings } from "lucide-react";
 import { MotionPanelSwap, MotionTabIndicator } from "@/shared/motion";
 import { SETTINGS_TABS } from "../constants/settings.constants";
-import { SettingsTabId } from "../types/settings.types";
+import type { SettingsTabId } from "../types/settings.types";
 import { SETTINGS_COMPONENTS } from "../utils/renderComponent";
 
-export default function SettingsUI() {
-  const [activeTab, setActiveTab] = useState<SettingsTabId>("profile");
+const VALID_TABS = new Set<SettingsTabId>(["profile", "payments", "security"]);
+
+function resolveTabParam(rawTab: string | null): SettingsTabId {
+  if (rawTab && VALID_TABS.has(rawTab as SettingsTabId)) {
+    return rawTab as SettingsTabId;
+  }
+  return "profile";
+}
+
+function SettingsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeTab = resolveTabParam(searchParams.get("tab"));
   const ActiveComponent = SETTINGS_COMPONENTS[activeTab];
+
+  const handleSelectTab = (tabId: SettingsTabId) => {
+    router.replace(`/settings?tab=${tabId}`, { scroll: false });
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -32,7 +48,7 @@ export default function SettingsUI() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
                 className={`group relative flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-sm px-3.5 py-2.5 text-xs transition-colors duration-150 cursor-pointer sm:text-sm lg:w-full lg:gap-3 ${
                   isActive
                     ? "text-brand-accent-foreground font-semibold"
@@ -61,5 +77,13 @@ export default function SettingsUI() {
         </section>
       </div>
     </div>
+  );
+}
+
+export default function SettingsUI() {
+  return (
+    <Suspense fallback={null}>
+      <SettingsContent />
+    </Suspense>
   );
 }

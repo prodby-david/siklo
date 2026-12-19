@@ -1,6 +1,8 @@
 import { Info } from "lucide-react";
-import { BILLING_CYCLE_LABELS } from "../../constants/billing-cycle.constants";
-import { PAYOUT_SEQUENCE_LABELS } from "../../constants/payout-sequence.constants";
+import {
+  BILLING_CYCLE_LABELS,
+  PAYOUT_SEQUENCE_LABELS,
+} from "@siklo/shared-schemas";
 import type { GroupInfoCardProps } from "../../types/group.types";
 import GroupInfoRulesSection from "./elements/GroupInfoRulesSection";
 import GroupInfoPaymentSection from "./elements/GroupInfoPaymentSection";
@@ -13,15 +15,18 @@ export default function GroupInfoCard({
   totalDays,
   billingCycle,
   payoutSequence,
+  organizerId,
   organizerName,
   organizerContact,
   isOrganizer = false,
   hasStarted = false,
   onStartCycle,
   isStarting = false,
-  isMembersFull = false,
+  hasMinimumMembersToStart = false,
+  hasSparseFreeChoosingSlots = false,
   onDeleteGroup,
   isDeleting = false,
+  memberships,
   membershipsCount = 0,
   isCycleDone = false,
   allowedMethods = ["E_WALLET", "BANK_TRANSFER", "CASH"],
@@ -35,7 +40,9 @@ export default function GroupInfoCard({
   const sequenceLabel =
     PAYOUT_SEQUENCE_LABELS[payoutSequence as keyof typeof PAYOUT_SEQUENCE_LABELS] ||
     payoutSequence;
-  const isOnlyOrganizerLeft = membershipsCount === 1;
+  const isOnlyOrganizerLeft = memberships
+    ? memberships.every((member) => member.userId === organizerId)
+    : membershipsCount <= 1;
 
   return (
     <section className="space-y-4 rounded-sm border border-neutral-border bg-card p-5 sm:p-6">
@@ -65,7 +72,8 @@ export default function GroupInfoCard({
           isCycleDone={isCycleDone}
           isOrganizer={isOrganizer}
           hasStarted={hasStarted}
-          isMembersFull={isMembersFull}
+          hasMinimumMembersToStart={hasMinimumMembersToStart}
+          hasSparseFreeChoosingSlots={hasSparseFreeChoosingSlots}
           isOnlyOrganizerLeft={isOnlyOrganizerLeft}
           isStarting={isStarting}
           isDeleting={isDeleting}

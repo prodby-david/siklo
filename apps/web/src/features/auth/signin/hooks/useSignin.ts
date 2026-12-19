@@ -1,13 +1,14 @@
 "use client";
 
-import axios from "axios";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/lib/axios";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { SigninFormData, signinSchema } from "../types/signin.types";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 
 const initialData: SigninFormData = {
   email: "",
@@ -26,29 +27,33 @@ export function useSignin() {
   });
 
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
+
   const onSubmit = async (data: SigninFormData) => {
     try {
       await api.post("/auth/signin", data);
+      queryClient.clear();
       reset();
       toast.success("Sign in success! Redirecting to dashboard...");
       setIsRedirecting(true);
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         router.push("/dashboard");
       }, 1200);
     } catch (err: unknown) {
       setIsRedirecting(false);
-      if (axios.isAxiosError(err)) {
-        const message = err.response?.data.message;
-
-        toast.error(message);
-        return;
-      }
-
-      toast.error((err as Error).message);
+      toast.error(getApiErrorMessage(err, "Failed to sign in"));
     }
   };
 
@@ -59,10 +64,13 @@ export function useSignin() {
     isSubmitting,
     showPassword,
     setShowPassword,
-    handleSubmit: handleSubmit(onSubmit, (formErrors) => {
-      const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
-      const errorMsg = formErrors[firstKey]?.message || "Please fill in all required fields.";
-      toast.error(errorMsg);
-    }),
+    handleSubmit: (e?: React.BaseSyntheticEvent) =>
+      handleSubmit(onSubmit, (formErrors) => {
+        const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
+        const errorMsg =
+          formErrors[firstKey]?.message ||
+          "Please fill in all required fields.";
+        toast.error(errorMsg);
+      })(e),
   };
 }

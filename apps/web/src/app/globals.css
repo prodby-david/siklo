@@ -26,6 +26,7 @@
   --color-success-bg: #d1fae5;
   --color-warning: #b45309;
   --color-warning-bg: #fef3c7;
+  --color-warning-border: #fcd34d;
   --color-danger: #dc2626;
   --color-danger-bg: #fee2e2;
   --color-danger-border: #fca5a5;
@@ -105,6 +106,7 @@
   --color-success-bg: rgba(16, 185, 129, 0.16);
   --color-warning: #fbbf24;
   --color-warning-bg: rgba(245, 158, 11, 0.16);
+  --color-warning-border: rgba(251, 191, 36, 0.42);
   --color-danger: #f87171;
   --color-danger-bg: rgba(248, 113, 113, 0.16);
   --color-danger-border: rgba(248, 113, 113, 0.42);
@@ -179,6 +181,7 @@
   --color-success-bg: var(--color-success-bg);
   --color-warning: var(--color-warning);
   --color-warning-bg: var(--color-warning-bg);
+  --color-warning-border: var(--color-warning-border);
   --color-danger: var(--color-danger);
   --color-danger-bg: var(--color-danger-bg);
   --color-danger-border: var(--color-danger-border);

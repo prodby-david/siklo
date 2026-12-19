@@ -40,7 +40,7 @@ export default function DigitalPayoutNoticeBanner({
       </div>
 
       <Link
-        href="/settings"
+        href="/settings?tab=payments"
         className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-sm bg-brand-accent px-4 text-xs font-bold text-brand-accent-foreground transition-colors hover:bg-brand-accent-hover active:scale-98"
       >
         <span>Add in Settings</span>

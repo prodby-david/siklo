@@ -23,10 +23,15 @@ export default function GroupActivityLogs({
   const organizer = memberships?.find(
     (m) => m.userId === group.organizerId,
   )?.user;
-  const organizerName = organizer?.name || "Organizer";
+  const organizerName = group.organizer?.name || organizer?.name || "Organizer";
 
   const events = useMemo(() => {
-    const derived = buildDerivedEvents(group, memberships, organizerName);
+    const derived = buildDerivedEvents(
+      group,
+      memberships,
+      organizerName,
+      activities,
+    );
     const apiEvents = mapApiActivitiesToEvents(activities);
     const merged = [...derived, ...apiEvents];
     merged.sort((a, b) => b.date.getTime() - a.date.getTime());

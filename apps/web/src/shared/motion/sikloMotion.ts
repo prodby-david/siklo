@@ -3,7 +3,7 @@ import type { Transition, Variants } from "framer-motion";
 export const SIKLO_EASE = [0.16, 1, 0.3, 1] as const;
 export const SIKLO_EASE_EXIT = [0.4, 0, 1, 1] as const;
 
-export const SIKLO_DURATION = {
+const SIKLO_DURATION = {
   instant: 0.12,
   fast: 0.16,
   base: 0.24,
@@ -65,24 +65,6 @@ export const SIKLO_VIEWPORT = {
   margin: "0px 0px -32px 0px",
 } as const;
 
-export const sikloSettleVariants: Variants = {
-  hidden: { opacity: 1, y: 8 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: SIKLO_TRANSITION.reveal,
-  },
-};
-
-export const sikloFadeRiseVariants: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: SIKLO_TRANSITION.reveal,
-  },
-};
-
 export const sikloStaggerContainerVariants: Variants = {
   hidden: { opacity: 1 },
   visible: {
@@ -102,23 +84,6 @@ export const sikloStaggerItemVariants: Variants = {
     transition: {
       duration: 0.34,
       ease: SIKLO_EASE,
-    },
-  },
-};
-
-export const sikloPanelSwitchVariants: Variants = {
-  initial: { opacity: 0, y: 6 },
-  animate: {
-    opacity: 1,
-    y: 0,
-    transition: SIKLO_TRANSITION.base,
-  },
-  exit: {
-    opacity: 0,
-    y: -4,
-    transition: {
-      duration: 0.14,
-      ease: SIKLO_EASE_EXIT,
     },
   },
 };
@@ -156,22 +121,6 @@ export const sikloDrawerLeftVariants: Variants = {
   exit: {
     x: "-100%",
     transition: { duration: 0.2, ease: SIKLO_EASE_EXIT },
-  },
-};
-
-export const sikloModalVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.97, y: 6 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: SIKLO_TRANSITION.base,
-  },
-  exit: {
-    opacity: 0,
-    scale: 0.98,
-    y: 4,
-    transition: { duration: 0.14, ease: SIKLO_EASE_EXIT },
   },
 };
 

@@ -78,11 +78,11 @@ export default function EditGroupBasicsFields({
           <input
             type="text"
             inputMode="numeric"
-            value={values.maxMembers}
+            value={values.maxMembers === 0 ? "" : values.maxMembers}
             onChange={(event) =>
               onChange(
                 "maxMembers",
-                getBoundedInteger(event.target.value, 0, 50, 3) || 3,
+                getBoundedInteger(event.target.value, 0, 50, 0) ?? 0,
               )
             }
             disabled={isSubmitting}

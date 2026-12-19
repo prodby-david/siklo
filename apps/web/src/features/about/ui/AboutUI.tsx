@@ -3,6 +3,7 @@ import TrustCards from "../components/TrustCards";
 import PaluwaganSafetyStandards from "../components/PaluwaganSafetyStandards";
 import AboutCoreValues from "../components/AboutCoreValues";
 import PaluwaganTermsGuide from "../components/PaluwaganTermsGuide";
+import FinancialLifecycleSection from "@/shared/components/workflow/FinancialLifecycleSection";
 import { defaultAboutItems } from "../constants/about.constants";
 
 export default function AboutUI() {
@@ -44,8 +45,17 @@ export default function AboutUI() {
       </section>
 
       <section
+        id="financial-workflow"
+        className="relative z-10 w-full scroll-mt-24 border-b border-neutral-border bg-transparent py-20 transition-colors duration-300 sm:py-28"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <FinancialLifecycleSection />
+        </div>
+      </section>
+
+      <section
         id="safety-standards"
-        className="relative z-10 w-full scroll-mt-24 bg-transparent py-20 transition-colors duration-300 sm:py-28"
+        className="relative z-10 w-full scroll-mt-24 bg-surface-sunken/70 py-20 transition-colors duration-300 sm:py-28"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <PaluwaganSafetyStandards />

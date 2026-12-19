@@ -1,23 +1,24 @@
-import { useForm, Resolver } from "react-hook-form";
+import { useForm, useWatch, Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   type JoinGroupBodyDTO,
   joinGroupBodySchema,
 } from "@siklo/shared-schemas";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import useJoinGroup from "./useJoinGroup";
 import { toast } from "sonner";
-import axios from "axios";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 
 export default function useInviteCode() {
   const router = useRouter();
   const joinGroup = useJoinGroup();
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const {
     register,
     handleSubmit,
     reset,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<JoinGroupBodyDTO>({
     resolver: zodResolver(joinGroupBodySchema) as Resolver<JoinGroupBodyDTO>,
@@ -27,22 +28,26 @@ export default function useInviteCode() {
   });
 
   const [showModal, setShowModal] = useState(false);
-  const [step, setStep] = useState<"code" | "slots">("code");
-  const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
 
-  const inviteCodeValue = watch("inviteCode");
+  const inviteCodeValue = useWatch({ control, name: "inviteCode" });
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleReset = () => {
+    reset();
+  };
 
   const handleShowModal = () => {
     setShowModal((prev) => !prev);
     if (showModal) {
       handleReset();
     }
-  };
-
-  const handleReset = () => {
-    reset();
-    setStep("code");
-    setSelectedSlot(null);
   };
 
   const handleJoin = async (code: string, slot?: number) => {
@@ -55,16 +60,12 @@ export default function useInviteCode() {
       if (res?.groupId) {
         router.push(`/group/${res.groupId}`);
       }
-      setTimeout(() => {
+      resetTimerRef.current = setTimeout(() => {
         handleReset();
         setShowModal(false);
       }, 500);
     } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        toast.error(error.response?.data.message || "Failed to join group");
-      } else {
-        toast.error("An unexpected error occurred. Please try again later.");
-      }
+      toast.error(getApiErrorMessage(error, "Failed to join group"));
     }
   };
 
@@ -74,22 +75,19 @@ export default function useInviteCode() {
 
   return {
     register,
-    handleSubmit: handleSubmit(onSubmit, (formErrors) => {
-      const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
-      const errorMsg =
-        formErrors[firstKey]?.message || "Please enter a valid invite code.";
-      toast.error(errorMsg);
-    }),
+    handleSubmit: (e?: React.BaseSyntheticEvent) =>
+      handleSubmit(onSubmit, (formErrors) => {
+        const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
+        const errorMsg =
+          formErrors[firstKey]?.message || "Please enter a valid invite code.";
+        toast.error(errorMsg);
+      })(e),
     errors,
     isSubmitting: isSubmitting || joinGroup.isPending,
     showModal,
     setShowModal,
     reset: handleReset,
     handleShowModal,
-    step,
-    setStep,
-    selectedSlot,
-    setSelectedSlot,
     inviteCodeValue,
   };
 }

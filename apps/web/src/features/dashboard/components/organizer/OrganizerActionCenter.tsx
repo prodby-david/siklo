@@ -47,7 +47,7 @@ export default function OrganizerActionCenter({
             ? "Verification needed"
             : isDisburse
               ? "Ready to disburse"
-              : "Roster complete";
+              : "Ready to start";
 
           return (
             <div
@@ -85,7 +85,7 @@ export default function OrganizerActionCenter({
                   )}
                   {!isVerify && !isDisburse && (
                     <>
-                      All <span className="siklo-tabular font-semibold text-foreground">{task.count}</span> slots filled. Group is ready to start Cycle #1.
+                      <span className="siklo-tabular font-semibold text-foreground">{task.count}</span> members joined. Group is ready to start Cycle #1.
                     </>
                   )}
                 </p>

@@ -5,8 +5,10 @@ import {
   UseFormSetValue,
   UseFormWatch,
 } from "react-hook-form";
-import { PaymentAccountDetailsDTO } from "@siklo/shared-schemas";
-import { CreateGroupInput } from "../validator/create-group.validator";
+import {
+  CreateGroupDTO,
+  PaymentAccountDetailsDTO,
+} from "@siklo/shared-schemas";
 
 export type PaymentMethodKey = "E_WALLET" | "BANK_TRANSFER" | "CASH";
 
@@ -23,8 +25,6 @@ export interface User {
 export interface Membership {
   userId: string;
   position: number;
-  preferredPaymentMethod?: "E_WALLET" | "BANK_TRANSFER" | "CASH" | null;
-  paymentAccountDetails?: string | null;
   joinedAt?: string | Date;
   user: User;
 }
@@ -59,7 +59,12 @@ export interface GroupRound {
   roundNumber: number;
   recipientId: string;
   targetDate: string | Date;
-  status: "PENDING" | "DISBURSED" | "RECEIVED" | "PAID";
+  status: "PENDING" | "DISBURSED" | "RECEIVED";
+  disbursedAt?: string | Date | null;
+  receivedAt?: string | Date | null;
+  disbursementReferenceNumber?: string | null;
+  disbursementProofUrl?: string | null;
+  receiptNotes?: string | null;
   payments?: PaymentRecord[];
 }
 
@@ -99,7 +104,7 @@ export interface Group {
   memberships?: Membership[];
   rounds?: GroupRound[];
   payments?: PaymentRecord[];
-  activities?: { id: string; activity: string; createdAt: string | Date }[];
+  activities?: { id: string; activity: string; description?: string; createdAt: string | Date }[];
   nextPayoutee?: NextPayoutee | null;
   isCycleDone?: boolean;
   status?: string;
@@ -139,14 +144,14 @@ export interface GroupHeroProps {
   gracePeriodDays?: number;
   latePenaltyAmount?: number;
   roundId?: string;
-  currentMemberMethod?: "E_WALLET" | "BANK_TRANSFER" | "CASH" | null;
-  currentMemberAccountDetails?: string | null;
   maxMembers?: number;
   payoutSequence?: string;
   isCurrentUserPaid?: boolean;
   isCurrentUserPending?: boolean;
+  isCurrentUserRejected?: boolean;
   currentTurn?: number;
   nextPayoutee?: NextPayoutee | null;
+  targetDueDate?: string | Date | null;
 }
 
 export interface GroupRotationSlotsProps {
@@ -190,9 +195,11 @@ export interface GroupInfoCardProps {
   hasStarted?: boolean;
   onStartCycle?: () => void;
   isStarting?: boolean;
-  isMembersFull?: boolean;
+  hasMinimumMembersToStart?: boolean;
+  hasSparseFreeChoosingSlots?: boolean;
   onDeleteGroup?: () => void;
   isDeleting?: boolean;
+  memberships?: Membership[];
   membershipsCount?: number;
   isCycleDone?: boolean;
   allowedMethods?: string[];
@@ -220,7 +227,7 @@ export interface GroupHeroInviteCodeCardProps {
 }
 
 export interface CreateGroupPreviewProps {
-  watchedFields: CreateGroupInput;
+  watchedFields: CreateGroupDTO;
   totalPayout: number;
   totalRounds: number;
   totalDays: number;
@@ -264,16 +271,16 @@ export interface PayoutSequenceSelectorProps {
 }
 
 export interface CreateGroupFormFieldsProps {
-  register: UseFormRegister<CreateGroupInput>;
-  errors: FieldErrors<CreateGroupInput>;
+  register: UseFormRegister<CreateGroupDTO>;
+  errors: FieldErrors<CreateGroupDTO>;
   isPending: boolean;
   billingCycle: string;
   onSelectBillingCycle: (cycle: string) => void;
   payoutSequence: string;
   onSelectPayoutSequence: (seq: "RANDOM" | "MANUAL" | "FREECHOOSING") => void;
-  control: Control<CreateGroupInput>;
-  setValue: UseFormSetValue<CreateGroupInput>;
-  watch: UseFormWatch<CreateGroupInput>;
+  control: Control<CreateGroupDTO>;
+  setValue: UseFormSetValue<CreateGroupDTO>;
+  watch: UseFormWatch<CreateGroupDTO>;
 }
 
 export interface GroupHeroHeaderProps {
@@ -293,6 +300,7 @@ export interface GroupHeroActionsProps {
   isOrganizerParticipating?: boolean;
   isCurrentUserPaid?: boolean;
   isCurrentUserPending?: boolean;
+  isCurrentUserRejected?: boolean;
   roundId?: string;
   isUserMember?: boolean;
   currentTurn?: number;
@@ -334,7 +342,8 @@ export interface GroupInfoOrganizerSectionProps {
   isCycleDone: boolean;
   isOrganizer: boolean;
   hasStarted: boolean;
-  isMembersFull: boolean;
+  hasMinimumMembersToStart: boolean;
+  hasSparseFreeChoosingSlots?: boolean;
   isOnlyOrganizerLeft: boolean;
   isStarting: boolean;
   isDeleting: boolean;

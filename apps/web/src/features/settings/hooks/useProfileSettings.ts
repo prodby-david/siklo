@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, type FieldErrors } from "react-hook-form";
+import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   userProfileSettingSchema,
@@ -8,20 +8,22 @@ import {
 } from "@siklo/shared-schemas";
 import { updateProfileSettings } from "../api/userProfileSettings";
 import { toast } from "sonner";
-import axios from "axios";
 import { useState } from "react";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
 import { useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
+import { useSocket } from "@/shared/providers/SocketProvider";
 
 export default function useProfileSettings() {
   const queryClient = useQueryClient();
+  const { reconnect } = useSocket();
   const { data: user } = useGetCurrentName();
   const {
     handleSubmit,
     reset,
     register,
     setValue,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<UserProfileSettingDTO>({
     resolver: zodResolver(userProfileSettingSchema),
@@ -30,11 +32,18 @@ export default function useProfileSettings() {
       email: user?.email || "",
       contactNumber: user?.contactNumber || "",
       avatarUrl: user?.avatarUrl || null,
+      currentPassword: "",
     },
   });
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const avatarUrl = watch("avatarUrl");
+  const avatarUrl = useWatch({ control, name: "avatarUrl" });
+  const watchedEmail = useWatch({ control, name: "email" });
+  const isEmailChanged = Boolean(
+    user?.email &&
+      watchedEmail &&
+      watchedEmail.trim().toLowerCase() !== user.email.toLowerCase(),
+  );
 
   const openDrawer = () => setIsDrawerOpen(true);
   const closeDrawer = () => {
@@ -43,6 +52,7 @@ export default function useProfileSettings() {
       email: user?.email || "",
       contactNumber: user?.contactNumber || "",
       avatarUrl: user?.avatarUrl || null,
+      currentPassword: "",
     });
     setIsDrawerOpen(false);
   };
@@ -52,8 +62,31 @@ export default function useProfileSettings() {
   };
 
   const onSubmit = async (data: UserProfileSettingDTO) => {
+    const emailChanged = Boolean(
+      user?.email &&
+        data.email.trim().toLowerCase() !== user.email.toLowerCase(),
+    );
+
+    if (emailChanged && !data.currentPassword) {
+      toast.error("Current password is required to change your email address.");
+      return;
+    }
+
+    const payload: UserProfileSettingDTO = {
+      name: data.name,
+      email: data.email,
+      contactNumber: data.contactNumber,
+      avatarUrl: data.avatarUrl,
+      ...(emailChanged && data.currentPassword
+        ? { currentPassword: data.currentPassword }
+        : {}),
+    };
+
     try {
-      await updateProfileSettings(data);
+      await updateProfileSettings(payload);
+      if (emailChanged) {
+        reconnect();
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["current-name"] }),
         queryClient.invalidateQueries({ queryKey: ["groups"] }),
@@ -61,29 +94,26 @@ export default function useProfileSettings() {
       toast.success("Profile updated successfully");
       setIsDrawerOpen(false);
     } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        const message =
-          error.response?.data.message || "Failed to update profile";
-        toast.error(message);
-        return;
-      }
-
-      toast.error((error as Error).message);
+      toast.error(getApiErrorMessage(error, "Failed to update profile"));
     }
   };
 
   const onInvalid = (formErrors: FieldErrors<UserProfileSettingDTO>) => {
     const firstError = Object.values(formErrors)[0]?.message;
     toast.error(
-      firstError ? String(firstError) : "Please fill in all required profile fields correctly."
+      firstError
+        ? String(firstError)
+        : "Please fill in all required profile fields correctly.",
     );
   };
 
   return {
     user,
-    handleSubmit: handleSubmit(onSubmit, onInvalid),
+    handleSubmit: (e?: React.BaseSyntheticEvent) =>
+      handleSubmit(onSubmit, onInvalid)(e),
     register,
     avatarUrl,
+    isEmailChanged,
     handleAvatarChange,
     errors,
     isSubmitting,

@@ -51,6 +51,7 @@ export default function PaymentReceiptUploader({
               src={previewImage}
               alt="Receipt Preview"
               fill
+              unoptimized
               className="object-contain"
             />
             <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-surface-inverse/60 text-xs font-bold text-surface-inverse-foreground opacity-0 transition-opacity group-hover:opacity-100">
@@ -80,6 +81,7 @@ export default function PaymentReceiptUploader({
                     src={previewImage}
                     alt="Receipt Full Preview"
                     fill
+                    unoptimized
                     className="object-contain"
                   />
                 </div>
@@ -102,7 +104,7 @@ export default function PaymentReceiptUploader({
           </div>
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             onChange={onImageChange}
             className="hidden"
           />

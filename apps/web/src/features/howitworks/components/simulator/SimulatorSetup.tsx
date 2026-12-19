@@ -77,7 +77,7 @@ export default function SimulatorSetup({
           <label className="siklo-label text-neutral-subtext">
             Payout Turn Scheme
           </label>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {SCHEME_OPTIONS.map((option) => (
               <button
                 key={option.value}

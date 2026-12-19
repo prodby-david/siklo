@@ -1,4 +1,4 @@
-import { Member, CycleStats } from "../types/hero.types";
+import type { CycleStats, Member } from "../types/hero.types";
 
 export const defaultMembers: Member[] = [
   {
@@ -41,12 +41,24 @@ export const defaultMembers: Member[] = [
     payoutTurn: 5,
     contributionAmount: 5000,
   },
+  {
+    id: "6",
+    name: "Sofia Reyes",
+    initials: "SR",
+    status: "pending",
+    payoutTurn: 6,
+    contributionAmount: 5000,
+  },
 ];
 
+const totalPool = defaultMembers.reduce(
+  (sum, member) => sum + member.contributionAmount,
+  0,
+);
+
 export const defaultStats: CycleStats = {
-  totalPool: 30000,
-  activeMembersCount: 6,
-  onTimeRate: 99.4,
-  nextPayoutAmount: 30000,
+  totalPool,
+  activeMembersCount: defaultMembers.length,
+  nextPayoutAmount: totalPool,
   nextPayoutDate: "Jun 25, 2026",
 };

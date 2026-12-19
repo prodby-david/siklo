@@ -22,6 +22,12 @@ export type TrustItem = {
   description: string;
 };
 
+export type SafetyStandardItem = {
+  id: string;
+  title: string;
+  description: string;
+};
+
 export type CoreValueItem = {
   id: string;
   title: string;

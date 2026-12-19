@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Check, CreditCard } from "lucide-react";
-import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
+import { hasPaymentAccountForMethod } from "@siklo/shared-schemas";
 import { PAYMENT_METHOD_OPTIONS } from "../../constants/group.constants";
 import type { EditGroupPaymentFieldsProps } from "../../types/edit-group.types";
 
@@ -70,7 +70,7 @@ export default function EditGroupPaymentFields({
             Add GCash, Maya, or Bank in Settings to enable online channels.
           </span>
           <Link
-            href="/settings"
+            href="/settings?tab=payments"
             className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand-accent transition-colors hover:text-brand-accent-hover"
           >
             <span>Open Settings</span>

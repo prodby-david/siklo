@@ -21,12 +21,10 @@ export default function PaymentAccountDetailsCopyBox({
 
   const lines = details.split("\n").filter((line) => line.trim().length > 0);
 
-  const copyNumber = (text: string, key: string) => {
-    const numbersOnly = text.replace(/\D/g, "");
-    const toCopy = numbersOnly || text;
-    navigator.clipboard.writeText(toCopy);
+  const copyValue = (text: string, key: string, label?: string) => {
+    navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    toast.success(`Copied: ${toCopy}`);
+    toast.success(label || `Copied: ${text}`);
     if (resetTimerRef.current) {
       clearTimeout(resetTimerRef.current);
     }
@@ -42,7 +40,9 @@ export default function PaymentAccountDetailsCopyBox({
         {lines.length > 1 && (
           <CopyMicroButton
             copied={copiedKey === "all"}
-            onCopy={() => copyNumber(details, "all")}
+            onCopy={() =>
+              copyValue(details, "all", "All organizer account details copied")
+            }
             label="Copy All"
             copiedLabel="Copied"
             variant="ghost"
@@ -68,7 +68,7 @@ export default function PaymentAccountDetailsCopyBox({
               {numbersOnly && (
                 <CopyMicroButton
                   copied={isCopied}
-                  onCopy={() => copyNumber(numbersOnly, lineKey)}
+                  onCopy={() => copyValue(numbersOnly, lineKey)}
                   variant="subtle"
                   size="xs"
                   liveAnnouncement="Account number copied"

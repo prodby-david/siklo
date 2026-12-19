@@ -16,11 +16,11 @@ export default function RotationSystemSection() {
         className="mx-auto grid w-full max-w-7xl grid-cols-1 items-end gap-5 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8"
       >
         <h2 className="siklo-display text-3xl text-foreground sm:text-4xl lg:col-span-7 lg:text-5xl">
-          Automated Turn Scheduling &amp; Guaranteed Payouts
+          Automated Turn Scheduling &amp; Verified Payout Tracking
         </h2>
         <p className="max-w-[48ch] text-pretty text-sm font-medium leading-[1.65] text-neutral-subtext sm:text-base lg:col-span-5">
-          Track every payout turn, contribution progress, and payout lump sum
-          in real-time with full group transparency.
+          Track every contribution proof, organizer verification, and
+          recipient-confirmed payout in real time with full group transparency.
         </p>
       </motion.div>
 

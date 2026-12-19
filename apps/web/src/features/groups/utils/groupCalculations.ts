@@ -1,40 +1,54 @@
-import { BILLING_CYCLE_DAYS } from "../constants/billing-cycle.constants";
+import {
+  BILLING_CYCLE_DAYS,
+  calculateRoundTargetDate,
+  type BillingCycle,
+} from "@siklo/shared-schemas";
 
 export function getPayoutDate(
   startDate: string | Date | null | undefined,
   position: number,
   billingCycle: string,
-  completedDisbursements?: Record<number, Date | string>,
+  completedDisbursements?: Record<string, Date | string>,
+  cycleNumber: number = 1,
+  totalTurnsInCycle?: number,
 ): Date | null {
   if (!startDate) return null;
 
-  if (completedDisbursements && completedDisbursements[position]) {
-    return new Date(completedDisbursements[position]);
+  const key = `${cycleNumber}-${position}`;
+  if (completedDisbursements && completedDisbursements[key]) {
+    return new Date(completedDisbursements[key]);
   }
 
-  const daysPerCycle =
-    BILLING_CYCLE_DAYS[billingCycle as keyof typeof BILLING_CYCLE_DAYS] || 7;
+  const normalizedBillingCycle = (
+    billingCycle in BILLING_CYCLE_DAYS ? billingCycle : "MONTHLY"
+  ) as BillingCycle;
 
   if (completedDisbursements) {
     let latestCompletedTurn = 0;
     for (let p = position - 1; p >= 1; p--) {
-      if (completedDisbursements[p]) {
+      if (completedDisbursements[`${cycleNumber}-${p}`]) {
         latestCompletedTurn = p;
         break;
       }
     }
 
     if (latestCompletedTurn > 0) {
-      const baseDate = new Date(completedDisbursements[latestCompletedTurn]);
+      const baseDate = new Date(
+        completedDisbursements[`${cycleNumber}-${latestCompletedTurn}`],
+      );
       const turnsDiff = position - latestCompletedTurn;
-      const addedDays = turnsDiff * daysPerCycle;
-      return new Date(baseDate.getTime() + addedDays * 24 * 60 * 60 * 1000);
+      return calculateRoundTargetDate(
+        baseDate,
+        turnsDiff,
+        normalizedBillingCycle,
+      );
     }
   }
 
-  const start = new Date(startDate);
-  const addedDays = 7 + (position - 1) * daysPerCycle;
-  return new Date(start.getTime() + addedDays * 24 * 60 * 60 * 1000);
+  const turnsPerCycle =
+    totalTurnsInCycle && totalTurnsInCycle > 0 ? totalTurnsInCycle : position;
+  const step = (cycleNumber - 1) * turnsPerCycle + position;
+  return calculateRoundTargetDate(startDate, step, normalizedBillingCycle);
 }
 
 export function calculateCycleDetails(
@@ -54,13 +68,13 @@ export function calculateCycleDetails(
   const totalPayout = contribution * members;
   const totalRounds = members * duration;
   const daysPerCycle =
-    BILLING_CYCLE_DAYS[billingCycle as keyof typeof BILLING_CYCLE_DAYS] || 7;
-  const totalDays = 7 + totalRounds * daysPerCycle;
+    BILLING_CYCLE_DAYS[billingCycle as keyof typeof BILLING_CYCLE_DAYS] || 30;
+  const totalDays = totalRounds * daysPerCycle;
 
   return {
     totalPayout: Number.isFinite(totalPayout) ? totalPayout : 0,
     totalRounds: Number.isFinite(totalRounds) ? totalRounds : 0,
-    totalDays: Number.isFinite(totalDays) ? totalDays : 7,
+    totalDays: Number.isFinite(totalDays) ? totalDays : 0,
   };
 }
 

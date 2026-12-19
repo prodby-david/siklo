@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import { RotateCw } from "lucide-react";
 import { SIKLO_EASE, SIKLO_VIEWPORT } from "@/shared/motion";
@@ -14,6 +14,15 @@ export default function CycleTurnShowcase() {
   const handleSelectTurn = useCallback((turn: number) => {
     setSelectedTurn(turn);
   }, []);
+
+  const totalMembers = defaultMembers.length;
+  const totalPool = defaultMembers.reduce(
+    (sum, member) => sum + member.contributionAmount,
+    0,
+  );
+  const currentRound =
+    defaultMembers.find((member) => member.status === "current")?.payoutTurn ??
+    1;
 
   const selectedMember =
     defaultMembers.find((m) => m.payoutTurn === selectedTurn) ||
@@ -36,11 +45,15 @@ export default function CycleTurnShowcase() {
         </div>
 
         <div className="siklo-tabular flex items-center gap-3 text-xs font-semibold">
-          <span className="text-brand-accent">Round 3 of 6</span>
+          <span className="text-brand-accent">
+            Round {currentRound} of {totalMembers}
+          </span>
           <span className="text-neutral-border-strong" aria-hidden="true">
             |
           </span>
-          <span className="text-foreground">₱30,000 Payout Pool</span>
+          <span className="text-foreground">
+            ₱{totalPool.toLocaleString()} Payout Pool
+          </span>
         </div>
       </div>
 
@@ -67,7 +80,11 @@ export default function CycleTurnShowcase() {
           </div>
         </div>
 
-        <ShowcaseMemberDetail member={selectedMember} />
+        <ShowcaseMemberDetail
+          member={selectedMember}
+          totalMembers={totalMembers}
+          totalPool={totalPool}
+        />
       </div>
     </motion.div>
   );

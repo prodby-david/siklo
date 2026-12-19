@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Check } from "lucide-react";
 import { SIKLO_SPRING } from "@/shared/motion";
-import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
+import { hasPaymentAccountForMethod } from "@siklo/shared-schemas";
 import { PAYMENT_METHOD_OPTIONS } from "../../constants/group.constants";
 import type { GroupPaymentMethodSelectorProps } from "../../types/create-group-field.types";
 import getPaymentMethodDetails from "../../utils/getPaymentMethodDetails";
@@ -104,7 +104,7 @@ export default function GroupPaymentMethodSelector({
             account anytime.
           </span>
           <Link
-            href="/settings"
+            href="/settings?tab=payments"
             className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand-accent transition-colors hover:text-brand-accent-hover"
           >
             <span>Open Settings</span>

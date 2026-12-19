@@ -4,12 +4,10 @@ import Link from "next/link";
 import { MotionTabIndicator } from "@/shared/motion";
 import { SidebarNavItemProps } from "../../types/sidebar.types";
 import SidebarUnreadBadge from "./SidebarUnreadBadge";
-import SidebarCollapsedDot from "./SidebarCollapsedDot";
 
 export default function SidebarNavItem({
   item,
   pathname,
-  isCollapsed,
   unreadCount,
   isNotificationOpen,
   onOpenNotifications,
@@ -33,9 +31,7 @@ export default function SidebarNavItem({
           onNavigate?.();
         }}
         title={item.label}
-        className={`relative w-full group flex items-center rounded-sm transition-colors duration-150 cursor-pointer ${
-          isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2.5"
-        } ${
+        className={`relative w-full group flex items-center justify-between px-3 py-2.5 rounded-sm transition-colors duration-150 cursor-pointer ${
           isNotificationOpen
             ? "bg-brand-accent text-brand-accent-foreground font-semibold"
             : "text-neutral-subtext hover:bg-sidebar-accent hover:text-sidebar-accent-foreground font-medium"
@@ -50,20 +46,13 @@ export default function SidebarNavItem({
                   : "text-neutral-subtext group-hover:text-brand-accent"
               }`}
             />
-            {isCollapsed && (
-              <SidebarCollapsedDot unreadCount={unreadCount} />
-            )}
           </div>
-          {!isCollapsed && (
-            <span className="text-sm">{item.label}</span>
-          )}
+          <span className="text-sm">{item.label}</span>
         </div>
-        {!isCollapsed && (
-          <SidebarUnreadBadge
-            unreadCount={unreadCount}
-            isNotificationOpen={isNotificationOpen}
-          />
-        )}
+        <SidebarUnreadBadge
+          unreadCount={unreadCount}
+          isNotificationOpen={isNotificationOpen}
+        />
       </button>
     );
   }
@@ -73,9 +62,7 @@ export default function SidebarNavItem({
       href={`/${item.id}`}
       onClick={onNavigate}
       title={item.label}
-      className={`relative w-full group flex items-center rounded-sm transition-colors duration-150 cursor-pointer ${
-        isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2.5"
-      } ${
+      className={`relative w-full group flex items-center justify-between px-3 py-2.5 rounded-sm transition-colors duration-150 cursor-pointer ${
         isActive
           ? "text-brand-accent-foreground font-semibold"
           : "text-neutral-subtext hover:bg-sidebar-accent hover:text-sidebar-accent-foreground font-medium"
@@ -95,11 +82,9 @@ export default function SidebarNavItem({
               : "text-neutral-subtext group-hover:text-brand-accent"
           }`}
         />
-        {!isCollapsed && (
-          <span className="text-sm truncate">{item.label}</span>
-        )}
+        <span className="text-sm truncate">{item.label}</span>
       </div>
-      {!isCollapsed && item.badge && (
+      {item.badge && (
         <span
           className={`relative z-10 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-sm border shrink-0 ${
             isActive

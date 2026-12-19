@@ -29,7 +29,6 @@ export default function TurnDetailBeneficiary({
           <UserAvatar
             src={avatarUrl}
             name={selectedMemberName}
-            seed={selectedMembership.userId || selectedMemberName}
             size="lg"
             className="border border-brand-accent/35"
           />

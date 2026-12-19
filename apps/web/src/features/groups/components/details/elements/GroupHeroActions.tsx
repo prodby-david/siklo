@@ -1,4 +1,4 @@
-import { Clock, CreditCard, ShieldCheck } from "lucide-react";
+import { AlertCircle, Clock, CreditCard, ShieldCheck } from "lucide-react";
 import type { GroupHeroActionsProps } from "../../../types/group.types";
 
 export default function GroupHeroActions({
@@ -8,6 +8,7 @@ export default function GroupHeroActions({
   isOrganizerParticipating = true,
   isCurrentUserPaid = false,
   isCurrentUserPending = false,
+  isCurrentUserRejected = false,
   roundId = "",
   isUserMember = true,
   currentTurn = 1,
@@ -37,14 +38,26 @@ export default function GroupHeroActions({
             <span>Awaiting Verification</span>
           </div>
         ) : roundId && isUserMember ? (
-          <button
-            type="button"
-            onClick={onOpenPay}
-            className="inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-sm bg-brand-accent px-5 text-sm font-extrabold text-brand-accent-foreground shadow-accent transition-colors duration-150 hover:bg-brand-accent-hover active:scale-98"
-          >
-            <CreditCard className="h-4 w-4 shrink-0" />
-            <span>Pay Contribution (Turn #{currentTurn})</span>
-          </button>
+          <>
+            {isCurrentUserRejected && (
+              <div className="inline-flex items-center gap-2 rounded-sm border border-danger-border bg-danger-bg px-3.5 py-2 text-xs font-bold text-danger">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>Previous payment rejected</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={onOpenPay}
+              className="inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-sm bg-brand-accent px-5 text-sm font-extrabold text-brand-accent-foreground shadow-accent transition-colors duration-150 hover:bg-brand-accent-hover active:scale-98"
+            >
+              <CreditCard className="h-4 w-4 shrink-0" />
+              <span>
+                {isCurrentUserRejected
+                  ? `Re-submit Contribution (Turn #${currentTurn})`
+                  : `Pay Contribution (Turn #${currentTurn})`}
+              </span>
+            </button>
+          </>
         ) : (
           <div className="inline-flex items-center gap-2 rounded-sm border border-danger-border bg-danger-bg px-4 py-2.5 text-xs font-bold text-danger">
             <Clock className="h-4 w-4 shrink-0" />

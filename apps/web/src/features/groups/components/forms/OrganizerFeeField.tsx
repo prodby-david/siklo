@@ -1,6 +1,6 @@
 import { PhilippinePeso } from "lucide-react";
-import Input from "@/shared/components/inputs/Input";
-import type { CreateGroupData } from "../../validator/create-group.validator";
+import { Input } from "@/shared/components/inputs";
+import type { CreateGroupDTO } from "@siklo/shared-schemas";
 import type { OrganizerFeeFieldProps } from "../../types/create-group-field.types";
 import getBoundedInteger from "../../utils/getBoundedInteger";
 
@@ -26,7 +26,7 @@ export default function OrganizerFeeField({
         event.target.value = value === undefined ? "" : String(value);
         setValue(
           "organizerFeeAmount",
-          value as CreateGroupData["organizerFeeAmount"],
+          value as CreateGroupDTO["organizerFeeAmount"],
           { shouldValidate: true, shouldDirty: true },
         );
       }}

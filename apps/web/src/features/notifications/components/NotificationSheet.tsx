@@ -25,7 +25,6 @@ export default function NotificationSheet({
     unreadCount,
     markAsRead,
     markAllAsRead,
-    deleteNotification,
   } = useNotifications();
 
   const [isExpanded, setIsExpanded] = useState(false);
@@ -90,7 +89,6 @@ export default function NotificationSheet({
                         <NotificationItemCard
                           item={item}
                           onMarkAsRead={markAsRead}
-                          onDelete={deleteNotification}
                           onCloseDrawer={onClose}
                         />
                       </motion.div>

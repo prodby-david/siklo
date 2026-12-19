@@ -1,18 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Lock, KeyRound, ShieldCheck } from "lucide-react";
+import { Lock, KeyRound } from "lucide-react";
 import { PasswordInput } from "@/shared/components/inputs";
 import { Button } from "@/shared/components/ui/button";
 import ActionStateLabel from "@/shared/components/feedback/ActionStateLabel";
-import { SIKLO_SPRING } from "@/shared/motion";
 import useSecuritySettings from "../hooks/useSecuritySettings";
 
 export default function SecuritySettings() {
-  const [twoFactor, setTwoFactor] = useState(false);
-
-  const { register, handleSubmit, isSubmitting } = useSecuritySettings();
+  const { register, errors, handleSubmit, isSubmitting } =
+    useSecuritySettings();
 
   return (
     <div className="space-y-7 max-w-2xl">
@@ -27,24 +23,27 @@ export default function SecuritySettings() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <PasswordInput
-          id="currentPassword"
+          label="currentPassword"
           labelText="Current Password"
           icon={<Lock className="w-4 h-4 text-brand-accent" />}
-          {...register("currentPassword")}
+          register={register}
+          errors={errors}
         />
 
         <PasswordInput
-          id="newPassword"
+          label="newPassword"
           labelText="New Password"
           icon={<KeyRound className="w-4 h-4 text-brand-accent" />}
-          {...register("newPassword")}
+          register={register}
+          errors={errors}
         />
 
         <PasswordInput
-          id="confirmPassword"
+          label="confirmNewPassword"
           labelText="Confirm New Password"
           icon={<KeyRound className="w-4 h-4 text-brand-accent" />}
-          {...register("confirmNewPassword")}
+          register={register}
+          errors={errors}
         />
 
         <div className="pt-2 flex items-center gap-3">
@@ -62,40 +61,6 @@ export default function SecuritySettings() {
           </Button>
         </div>
       </form>
-
-      <div className="border-t border-neutral-border pt-6">
-        <div className="flex items-center justify-between gap-4 siklo-surface-sunken p-5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-brand-accent shrink-0" />
-              <h4 className="text-sm font-bold text-foreground">
-                Two-Factor Authentication (2FA)
-              </h4>
-            </div>
-            <p className="text-xs text-neutral-subtext leading-relaxed">
-              Require an authenticator code when signing in.
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-label="Two-Factor Authentication (2FA)"
-            aria-checked={twoFactor}
-            onClick={() => setTwoFactor(!twoFactor)}
-            className={`w-11 h-6 shrink-0 flex items-center rounded-sm p-1 cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.96] ${
-              twoFactor
-                ? "bg-brand-accent"
-                : "bg-neutral-border-strong"
-            }`}
-          >
-            <motion.span
-              animate={{ x: twoFactor ? 20 : 0 }}
-              transition={SIKLO_SPRING.snappy}
-              className="h-4 w-4 rounded-sm bg-card shadow-xs"
-            />
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

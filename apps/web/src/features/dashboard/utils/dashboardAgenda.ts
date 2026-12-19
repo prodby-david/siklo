@@ -31,14 +31,13 @@ export function deriveDashboardInsights(
   let totalContributionsPaid = 0;
   let activeCyclesCount = 0;
   let completedCyclesCount = 0;
-  let totalDueRounds = 0;
-  let onTimePaidRounds = 0;
-
-
 
   for (const group of groups) {
     const hasStarted = Boolean(group.startDate);
     const memberships = group.memberships || [];
+    const activeMemberCount = hasStarted
+      ? memberships.length
+      : group.maxMembers;
     const rounds = group.rounds || [];
     const payments = group.payments || [];
     const groupActivities = group.activities || [];
@@ -50,7 +49,6 @@ export function deriveDashboardInsights(
       memberships,
       rounds,
       payments,
-      [],
       group.cycleDuration || 1,
       hasStarted,
       group.organizerId,
@@ -66,11 +64,14 @@ export function deriveDashboardInsights(
 
     if (rounds.length > 0 && userPosition) {
       for (const round of rounds) {
+        const isRecipient = round.recipientId
+          ? round.recipientId === currentUserId
+          : round.roundNumber === userPosition;
         if (
-          round.roundNumber === userPosition &&
+          isRecipient &&
           (round.status === "DISBURSED" || round.status === "RECEIVED")
         ) {
-          totalSavingsCollected += group.contributionAmount * group.maxMembers;
+          totalSavingsCollected += group.contributionAmount * activeMemberCount;
         }
       }
     }
@@ -85,55 +86,22 @@ export function deriveDashboardInsights(
       }
     }
 
-    if (hasStarted && userMembership) {
-      const currentTurn = state.currentTurn;
-      const currentCycle = state.currentCycle;
-
-      for (let turn = 1; turn <= currentTurn; turn++) {
-        const turnKey = `${currentCycle}-${turn}`;
-        const hasVerifiedPayment = Boolean(
-          state.paidUserIdsByTurn[turnKey]?.has(currentUserId),
-        );
-
-        if (hasVerifiedPayment) {
-          totalDueRounds += 1;
-          onTimePaidRounds += 1;
-        } else if (turn < currentTurn) {
-          totalDueRounds += 1;
-        } else {
-          const turnDueDate = getPayoutDate(
-            group.startDate || new Date(),
-            turn,
-            group.billingCycle || "MONTHLY",
-            [],
-          );
-          const graceDays = group.gracePeriodDays ?? 0;
-          const dueTime = turnDueDate ? turnDueDate.getTime() : 0;
-          const deadline = dueTime + graceDays * 24 * 60 * 60 * 1000;
-          if (dueTime > 0 && Date.now() > deadline) {
-            totalDueRounds += 1;
-          }
-        }
-      }
-    }
-
     for (const act of groupActivities) {
       const actUpper = act.activity.toUpperCase();
-      const type: "PAYMENT" | "ANNOUNCEMENT" | "CYCLE" | "JOIN" = actUpper.includes(
-        "PAYMENT",
-      )
-        ? "PAYMENT"
-        : actUpper.includes("ANNOUNCEMENT")
-          ? "ANNOUNCEMENT"
-          : actUpper.includes("JOIN") || actUpper.includes("MEMBER")
-            ? "JOIN"
-            : "CYCLE";
+      const type: "PAYMENT" | "ANNOUNCEMENT" | "CYCLE" | "JOIN" =
+        actUpper.includes("PAYMENT")
+          ? "PAYMENT"
+          : actUpper.includes("ANNOUNCEMENT")
+            ? "ANNOUNCEMENT"
+            : actUpper.includes("JOIN") || actUpper.includes("MEMBER")
+              ? "JOIN"
+              : "CYCLE";
 
       activities.push({
         id: act.id,
         groupId: group.id,
         groupName: group.name,
-        text: act.activity.replace(/_/g, " "),
+        text: act.description || act.activity.replace(/_/g, " "),
         date: new Date(act.createdAt),
         type,
       });
@@ -164,10 +132,12 @@ export function deriveDashboardInsights(
             activeTurn,
             group.billingCycle,
             state.completedDisbursementDates,
+            activeCycle,
+            activeMemberCount,
           );
 
       if (isUserPayoutTurn) {
-        const poolAmount = group.contributionAmount * group.maxMembers;
+        const poolAmount = group.contributionAmount * activeMemberCount;
         agenda.push({
           id: `${group.id}-${turnKey}-payout`,
           groupId: group.id,
@@ -176,25 +146,16 @@ export function deriveDashboardInsights(
           amount: poolAmount,
           targetDate,
           turnNumber: activeTurn,
-          maxMembers: group.maxMembers,
-          status: isPaidForCurrentTurn ? "VERIFIED" : "PENDING",
+          maxMembers: activeMemberCount,
+          status:
+            activeRound?.status === "DISBURSED"
+              ? "DISBURSED"
+              : isPaidForCurrentTurn
+                ? "VERIFIED"
+                : "PENDING",
           billingCycle: group.billingCycle,
           isCurrentUserTurn: true,
         });
-
-        if (activeRound?.status === "DISBURSED") {
-          alerts.push({
-            id: `payout-disbursed-${group.id}`,
-            type: "CONFIRM_PAYOUT",
-            title: `Lump-Sum Payout Released for ${group.name}`,
-            subtitle: `₱${poolAmount.toLocaleString()} has been sent to your preferred payment account for Turn #${activeTurn}. Please confirm receipt.`,
-            amount: poolAmount,
-            groupId: group.id,
-            groupName: group.name,
-            actionUrl: `/group/${group.id}`,
-            actionLabel: "Confirm Payout",
-          });
-        }
       } else {
         agenda.push({
           id: `${group.id}-${turnKey}-contrib`,
@@ -204,15 +165,35 @@ export function deriveDashboardInsights(
           amount: group.contributionAmount,
           targetDate,
           turnNumber: activeTurn,
-          maxMembers: group.maxMembers,
+          maxMembers: activeMemberCount,
           status: isPaidForCurrentTurn
             ? "PAID"
             : isPendingForCurrentTurn
-              ? "PENDING"
+              ? "AWAITING_REVIEW"
               : "PENDING",
           billingCycle: group.billingCycle,
           isCurrentUserTurn: false,
         });
+      }
+
+      const poolAmount = group.contributionAmount * activeMemberCount;
+      for (const round of rounds) {
+        const isRecipient = round.recipientId
+          ? round.recipientId === currentUserId
+          : round.roundNumber === userPosition;
+        if (isRecipient && round.status === "DISBURSED") {
+          alerts.push({
+            id: `payout-disbursed-${group.id}-${round.cycleNumber}-${round.roundNumber}`,
+            type: "CONFIRM_PAYOUT",
+            title: `Lump-Sum Payout Released for ${group.name}`,
+            subtitle: `₱${poolAmount.toLocaleString()} has been sent to your preferred payment account for Turn #${round.roundNumber} (Cycle ${round.cycleNumber}). Please confirm receipt.`,
+            amount: poolAmount,
+            groupId: group.id,
+            groupName: group.name,
+            actionUrl: `/group/${group.id}`,
+            actionLabel: "Confirm Payout",
+          });
+        }
       }
 
       const isRoundOpenForPayment =
@@ -247,11 +228,6 @@ export function deriveDashboardInsights(
 
   activities.sort((a, b) => b.date.getTime() - a.date.getTime());
 
-  const hasHistory = totalDueRounds > 0;
-  const onTimeReliabilityPercent = hasHistory
-    ? Math.round((onTimePaidRounds / totalDueRounds) * 100)
-    : 100;
-
   return {
     alerts,
     agenda,
@@ -260,8 +236,6 @@ export function deriveDashboardInsights(
       totalContributionsPaid,
       activeCyclesCount,
       completedCyclesCount,
-      onTimeReliabilityPercent,
-      hasHistory,
     },
     activities: activities.slice(0, 8),
   };
@@ -288,6 +262,9 @@ export function deriveContributionDueStatus(
   if (hasPendingPayment) {
     return { paymentStatus: "PENDING", daysOverdue: 0 };
   }
+  if (!nearestDueDate) {
+    return { paymentStatus: "UPCOMING", daysOverdue: 0 };
+  }
   const effectiveDeadline = calculateEffectiveDeadline(
     nearestDueDate,
     dueGroup.gracePeriodDays ?? 0,
@@ -310,6 +287,9 @@ export function deriveOrganizerTasks(
 
     const hasStarted = Boolean(group.startDate);
     const memberships = group.memberships || [];
+    const activeMemberCount = hasStarted
+      ? memberships.length
+      : group.maxMembers;
     const rounds = group.rounds || [];
     const payments = group.payments || [];
 
@@ -336,53 +316,57 @@ export function deriveOrganizerTasks(
         memberships,
         rounds,
         payments,
-        [],
         group.cycleDuration || 1,
         hasStarted,
+        group.organizerId,
+        group.organizerFeeAmount || 0,
       );
+      const isCycleDone = Boolean(group.isCycleDone) || state.isCycleDone;
 
-      const turnKey = `${state.currentCycle}-${state.currentTurn}`;
-      const paidUserCount = state.paidUserIdsByTurn[turnKey]?.size || 0;
-      const isRoundAllPaid = paidUserCount >= group.maxMembers;
-      const isRoundDisbursed = state.disbursedTurns.has(turnKey);
+      if (!isCycleDone && state.readyForPayoutTurns.size > 0) {
+        const poolAmount = group.contributionAmount * activeMemberCount;
 
-      if (!state.isCycleDone && isRoundAllPaid && !isRoundDisbursed) {
-        const currentRound = rounds.find(
-          (r) =>
-            r.cycleNumber === state.currentCycle &&
-            r.roundNumber === state.currentTurn,
-        );
-        const recipientMembership = memberships.find(
-          (m) => m.userId === currentRound?.recipientId,
-        );
-        const recipientName =
-          recipientMembership?.user?.name || group.nextPayoutee?.name || "Beneficiary";
-        const poolAmount = group.contributionAmount * group.maxMembers;
+        for (const readyKey of state.readyForPayoutTurns) {
+          const [cycleStr, turnStr] = readyKey.split("-");
+          const readyCycle = Number(cycleStr);
+          const readyTurn = Number(turnStr);
+          const readyRound = rounds.find(
+            (r) =>
+              r.cycleNumber === readyCycle && r.roundNumber === readyTurn,
+          );
+          const recipientMembership = memberships.find((m) =>
+            readyRound?.recipientId
+              ? m.userId === readyRound.recipientId
+              : m.position === readyTurn,
+          );
+          const recipientName =
+            recipientMembership?.user?.name ||
+            group.nextPayoutee?.name ||
+            "Beneficiary";
 
-        tasks.push({
-          id: `organizer-disburse-${group.id}`,
-          type: "DISBURSE_PAYOUT",
-          groupId: group.id,
-          groupName: group.name,
-          amount: poolAmount,
-          turnNumber: state.currentTurn,
-          recipientName,
-          actionUrl: `/group/${group.id}`,
-          actionLabel: "Disburse Payout",
-        });
+          tasks.push({
+            id: `organizer-disburse-${group.id}-${readyKey}`,
+            type: "DISBURSE_PAYOUT",
+            groupId: group.id,
+            groupName: group.name,
+            amount: poolAmount,
+            turnNumber: readyTurn,
+            recipientName,
+            actionUrl: `/group/${group.id}`,
+            actionLabel: "Disburse Payout",
+          });
+        }
       }
-    } else {
-      if (memberships.length >= group.maxMembers && group.maxMembers > 0) {
-        tasks.push({
-          id: `organizer-start-${group.id}`,
-          type: "START_CYCLE",
-          groupId: group.id,
-          groupName: group.name,
-          count: memberships.length,
-          actionUrl: `/group/${group.id}`,
-          actionLabel: "Start Cycle",
-        });
-      }
+    } else if (memberships.length >= 3) {
+      tasks.push({
+        id: `organizer-start-${group.id}`,
+        type: "START_CYCLE",
+        groupId: group.id,
+        groupName: group.name,
+        count: memberships.length,
+        actionUrl: `/group/${group.id}`,
+        actionLabel: "Start Cycle",
+      });
     }
   }
 

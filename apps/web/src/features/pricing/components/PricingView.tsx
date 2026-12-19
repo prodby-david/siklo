@@ -28,8 +28,9 @@ export default function PricingView() {
               </h1>
 
               <p className="mx-auto max-w-[54ch] text-pretty text-base font-medium leading-[1.65] text-neutral-subtext sm:text-lg">
-                Start tracking your savings cycle for free. Upgrade as your
-                group grows with no hidden transaction cuts.
+                Start tracking your savings cycle free on the Starter plan with
+                no hidden transaction cuts. Pro and Premium tiers are coming
+                soon.
               </p>
 
               <div className="pt-3">
@@ -41,12 +42,11 @@ export default function PricingView() {
             </div>
 
             <div className="mx-auto grid max-w-lg grid-cols-1 items-stretch gap-6 pt-4 lg:max-w-none lg:grid-cols-3 lg:gap-8">
-              {PRICING_PLANS.map((plan, index) => (
+              {PRICING_PLANS.map((plan) => (
                 <PricingCard
                   key={plan.id}
                   plan={plan}
                   interval={interval}
-                  index={index}
                 />
               ))}
             </div>

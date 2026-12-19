@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { PolicyTab } from "../types/policy.types";
 import { privacySections } from "../constants/policy.constants";
-import { termsSections } from "@/features/terms/constants/terms.constants";
-import { filterSections, scrollToSection } from "../utils/policy.utils";
+import { termsSections } from "../constants/terms.constants";
+import { scrollToSection } from "../utils/policy.utils";
 
 export function usePolicySection() {
   const searchParams = useSearchParams();
@@ -15,12 +15,10 @@ export function usePolicySection() {
   const tabParam = searchParams.get("tab");
   const activeTab: PolicyTab = tabParam === "terms" ? "terms" : "privacy";
 
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedSectionId, setSelectedSectionId] = useState("");
 
   const sections = activeTab === "privacy" ? privacySections : termsSections;
-  const filteredSections = filterSections(sections, searchQuery);
-  const activeSection = selectedSectionId || (filteredSections[0]?.id ?? "");
+  const activeSection = selectedSectionId || (sections[0]?.id ?? "");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -40,31 +38,31 @@ export function usePolicySection() {
       },
     );
 
-    filteredSections.forEach((section) => {
+    sections.forEach((section) => {
       const el = document.getElementById(section.id);
       if (el) observer.observe(el);
     });
 
     return () => observer.disconnect();
-  }, [filteredSections]);
+  }, [sections]);
 
   const handleTabChange = (tab: PolicyTab) => {
     setSelectedSectionId("");
-    setSearchQuery("");
     router.replace(`/policy?tab=${tab}`, { scroll: false });
   };
 
-  const handleShare = () => {
-    if (typeof window !== "undefined") {
-      const url = `${window.location.origin}/policy?tab=${activeTab}`;
-      navigator.clipboard.writeText(url);
-      toast.success("Link copied to clipboard!");
+  const handleShare = async () => {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}/policy?tab=${activeTab}`;
+    if (!navigator.clipboard?.writeText) {
+      toast.error("Clipboard access is unavailable in this browser.");
+      return;
     }
-  };
-
-  const handlePrint = () => {
-    if (typeof window !== "undefined") {
-      window.print();
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied to clipboard!");
+    } catch {
+      toast.error("Failed to copy link to clipboard.");
     }
   };
 
@@ -73,20 +71,12 @@ export function usePolicySection() {
     setSelectedSectionId(id);
   };
 
-  const handleClearSearch = () => {
-    setSearchQuery("");
-  };
-
   return {
     activeTab,
-    searchQuery,
-    setSearchQuery,
     activeSection,
-    filteredSections,
+    sections,
     handleTabChange,
     handleShare,
-    handlePrint,
     handleSectionClick,
-    handleClearSearch,
   };
 }

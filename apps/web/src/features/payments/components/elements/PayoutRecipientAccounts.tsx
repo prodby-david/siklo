@@ -3,21 +3,19 @@
 import { useState } from "react";
 import { AlertTriangle, Building2, Smartphone, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import type { PaymentAccountDetailsDTO } from "@siklo/shared-schemas";
-import { hasPaymentAccountForMethod } from "@/shared/utils/hasUsablePaymentAccount";
+import {
+  hasPaymentAccountForMethod,
+  type PaymentAccountDetailsDTO,
+} from "@siklo/shared-schemas";
 import PayoutAccountRow from "./PayoutAccountRow";
 
 interface PayoutRecipientAccountsProps {
   paymentAccounts?: PaymentAccountDetailsDTO | null;
-  preferredPaymentMethod?: string | null;
-  legacyAccountDetails?: string | null;
   allowedMethods?: string[];
 }
 
 export default function PayoutRecipientAccounts({
   paymentAccounts,
-  preferredPaymentMethod,
-  legacyAccountDetails,
   allowedMethods,
 }: PayoutRecipientAccountsProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -25,7 +23,6 @@ export default function PayoutRecipientAccounts({
   const hasMaya = Boolean(paymentAccounts?.mayaNumber?.trim());
   const hasBank = Boolean(paymentAccounts?.bankAccountNumber?.trim());
   const hasSavedAccount = hasGcash || hasMaya || hasBank;
-  const hasLegacyDetails = Boolean(legacyAccountDetails?.trim());
   const isCashAllowed =
     !allowedMethods ||
     allowedMethods.length === 0 ||
@@ -51,11 +48,6 @@ export default function PayoutRecipientAccounts({
           <Wallet className="h-3.5 w-3.5 text-brand-accent" />
           <span>Recipient Payout Accounts</span>
         </span>
-        {preferredPaymentMethod && (
-          <span className="rounded-sm border border-neutral-border bg-card px-2.5 py-0.5 text-[10px] font-semibold text-neutral-subtext">
-            {preferredPaymentMethod.replace("_", " ")}
-          </span>
-        )}
       </div>
 
       {hasSavedAccount ? (
@@ -106,16 +98,6 @@ export default function PayoutRecipientAccounts({
             </div>
           )}
         </div>
-      ) : hasLegacyDetails && legacyAccountDetails ? (
-        <PayoutAccountRow
-          accountKey="legacy"
-          label="Account"
-          value={legacyAccountDetails}
-          icon={Wallet}
-          iconClassName="text-brand-accent"
-          copiedKey={copiedKey}
-          onCopy={handleCopy}
-        />
       ) : isCashAllowed ? (
         <p className="py-1 text-xs font-medium text-neutral-subtext">
           Cash / In-person Handover (No digital accounts saved by member)

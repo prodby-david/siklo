@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { ChevronDown, Menu, X } from "lucide-react";
 import GetStartedButton from "@/shared/components/buttons/GetStartedButton";
@@ -24,6 +25,19 @@ export default function MobileNavigation({
   onCloseMenu,
   onToggleSubmenu,
 }: MobileNavigationProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onCloseMenu();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onCloseMenu]);
+
   return (
     <>
       <div className="flex items-center gap-2 md:hidden">
@@ -40,6 +54,8 @@ export default function MobileNavigation({
       </div>
 
       <div
+        inert={!isOpen}
+        aria-hidden={!isOpen}
         className={`absolute left-0 top-16 grid w-full border-b border-neutral-border bg-card shadow-elevated transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden ${
           isOpen
             ? "grid-rows-[1fr] opacity-100"

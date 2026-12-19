@@ -11,14 +11,14 @@ export const schemesData: PayoutSchemeData[] = [
   },
   {
     id: 2,
-    title: "Randomized Sequence (Draw Lots)",
+    title: "Draw Lots (Randomized)",
     badge: "System Shuffled",
     desc: "The system automatically shuffles and randomizes member slot positions upon cycle start. The fairest, unbiased method when all savers share equal timing preference.",
     icon: RotateCw,
   },
   {
     id: 3,
-    title: "Free Choice Slot Reservation",
+    title: "Free Choice (Self-Selected)",
     badge: "Self Selected",
     desc: "Members freely browse open rotation slots and reserve their preferred payout position upon joining before the cycle begins. Perfect for goal-based target dates.",
     icon: HandCoins,

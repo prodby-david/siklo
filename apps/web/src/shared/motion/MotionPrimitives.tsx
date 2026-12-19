@@ -13,41 +13,6 @@ import {
   sikloStaggerItemVariants,
 } from "./sikloMotion";
 
-interface SettleInProps {
-  children: ReactNode;
-  className?: string;
-  delay?: number;
-  y?: number;
-}
-
-export function SettleIn({
-  children,
-  className,
-  delay = 0,
-  y = 8,
-}: SettleInProps) {
-  const prefersReducedMotion = useReducedMotion();
-
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
-  return (
-    <motion.div
-      initial={{ opacity: 1, y }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: 0.36,
-        delay,
-        ease: SIKLO_EASE,
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 interface RevealSectionProps {
   children: ReactNode;
   className?: string;

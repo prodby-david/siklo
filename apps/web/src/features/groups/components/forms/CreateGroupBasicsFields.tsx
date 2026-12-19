@@ -7,8 +7,8 @@ import {
   RefreshCw,
   Users,
 } from "lucide-react";
-import Input from "@/shared/components/inputs/Input";
-import type { CreateGroupData } from "../../validator/create-group.validator";
+import { Input } from "@/shared/components/inputs";
+import type { CreateGroupDTO } from "@siklo/shared-schemas";
 import type { CreateGroupBasicsFieldsProps } from "../../types/create-group-field.types";
 import getBoundedInteger from "../../utils/getBoundedInteger";
 
@@ -56,7 +56,7 @@ export default function CreateGroupBasicsFields({
             event.target.value = value === undefined ? "" : String(value);
             setValue(
               "contributionAmount",
-              value as CreateGroupData["contributionAmount"],
+              value as CreateGroupDTO["contributionAmount"],
               { shouldValidate: true },
             );
           }}
@@ -96,7 +96,7 @@ export default function CreateGroupBasicsFields({
           onChange={(event) => {
             const value = getBoundedInteger(event.target.value, 0, 50);
             event.target.value = value === undefined ? "" : String(value);
-            setValue("maxMembers", value as CreateGroupData["maxMembers"], {
+            setValue("maxMembers", value as CreateGroupDTO["maxMembers"], {
               shouldValidate: true,
             });
           }}
@@ -111,13 +111,16 @@ export default function CreateGroupBasicsFields({
           inputMode="numeric"
           disabled={isPending}
           {...register("cycleDuration", {
-            setValueAs: (value) =>
-              getBoundedInteger(String(value ?? ""), 1, 10, 1) ?? 1,
+            setValueAs: (value) => getBoundedInteger(String(value ?? ""), 1, 10),
           })}
           onChange={(event) => {
-            const value = getBoundedInteger(event.target.value, 1, 10, 1) ?? 1;
-            event.target.value = String(value);
-            setValue("cycleDuration", value, { shouldValidate: true });
+            const value = getBoundedInteger(event.target.value, 1, 10);
+            event.target.value = value === undefined ? "" : String(value);
+            setValue(
+              "cycleDuration",
+              value as CreateGroupDTO["cycleDuration"],
+              { shouldValidate: true },
+            );
           }}
           errors={errors}
           icon={<RefreshCw className="h-4 w-4 text-brand-accent" />}

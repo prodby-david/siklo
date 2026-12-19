@@ -6,11 +6,13 @@ import {
 } from "@siklo/shared-schemas";
 import { toast } from "sonner";
 import { changeUserPassword } from "../api/changeUserPassword";
-import axios from "axios";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 
 export default function useSecuritySettings() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const {
     handleSubmit,
     register,
@@ -28,26 +30,21 @@ export default function useSecuritySettings() {
   const onSubmit = async (data: ChangePasswordDTO) => {
     try {
       await changeUserPassword(data);
+      queryClient.clear();
       toast.success("Password changed successfully. Please sign in again.");
       reset();
       router.replace("/signin");
     } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        const message =
-          error.response?.data.message || "Change password failed";
-
-        toast.error(message);
-        return;
-      }
-
-      toast.error((error as Error).message);
+      toast.error(getApiErrorMessage(error, "Change password failed"));
     }
   };
 
   const onInvalid = (formErrors: FieldErrors<ChangePasswordDTO>) => {
     const firstError = Object.values(formErrors)[0]?.message;
     toast.error(
-      firstError ? String(firstError) : "Please fill in all password fields correctly."
+      firstError
+        ? String(firstError)
+        : "Please fill in all password fields correctly.",
     );
   };
 
@@ -55,6 +52,7 @@ export default function useSecuritySettings() {
     register,
     errors,
     isSubmitting,
-    handleSubmit: handleSubmit(onSubmit, onInvalid),
+    handleSubmit: (e?: React.BaseSyntheticEvent) =>
+      handleSubmit(onSubmit, onInvalid)(e),
   };
 }

@@ -1,32 +1,35 @@
 "use client";
 
-import { useEffect } from "react";
-import { io } from "socket.io-client";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { NotificationDTO } from "@siklo/shared-schemas";
-import { url } from "@/shared/config/url";
-import { ACTIVITY_QUERY_KEY } from "@/features/groups/constants/activity.constants";
-import { PAYMENT_QUERY_KEYS } from "@/features/payments/constants/payment.constants";
+import { invalidatePaymentQueries } from "@/features/payments/utils/invalidatePaymentQueries";
+import { useSocket } from "@/shared/providers/SocketProvider";
 
 export function useNotificationSocket() {
   const queryClient = useQueryClient();
+  const { socket } = useSocket();
+  const hasConnectedOnceRef = useRef(false);
 
   useEffect(() => {
-    const socket = io(url.websocket, {
-      withCredentials: true,
-      transports: ["websocket"],
-    });
+    if (!socket) {
+      return;
+    }
 
-    socket.on("connect", () => {
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      void queryClient.invalidateQueries({ queryKey: ["groups"] });
-      void queryClient.invalidateQueries({
-        queryKey: [PAYMENT_QUERY_KEYS.PENDING_PAYMENTS],
+    const handleConnect = () => {
+      if (!hasConnectedOnceRef.current) {
+        hasConnectedOnceRef.current = true;
+        return;
+      }
+
+      void invalidatePaymentQueries(queryClient, {
+        includePendingPayments: true,
+        includeNotifications: true,
+        includePendingInvites: true,
       });
-      void queryClient.invalidateQueries({ queryKey: ["nearest-due"] });
-    });
+    };
 
-    socket.on("notification.created", (newNotification: NotificationDTO) => {
+    const handleNotificationCreated = (newNotification: NotificationDTO) => {
       queryClient.setQueryData<NotificationDTO[]>(
         ["notifications"],
         (old = []) => {
@@ -37,19 +40,25 @@ export function useNotificationSocket() {
         },
       );
 
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      void queryClient.invalidateQueries({ queryKey: ["groups"] });
-      void queryClient.invalidateQueries({
-        queryKey: [ACTIVITY_QUERY_KEY, newNotification.groupId],
+      void invalidatePaymentQueries(queryClient, {
+        groupId: newNotification.groupId ?? undefined,
+        includePendingPayments: true,
+        includeNotifications: true,
+        includePendingInvites: true,
       });
-      void queryClient.invalidateQueries({
-        queryKey: [PAYMENT_QUERY_KEYS.PENDING_PAYMENTS],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["nearest-due"] });
-    });
+    };
+
+    if (socket.connected) {
+      hasConnectedOnceRef.current = true;
+    }
+
+    socket.on("connect", handleConnect);
+    socket.on("notification.created", handleNotificationCreated);
 
     return () => {
-      socket.disconnect();
+      hasConnectedOnceRef.current = false;
+      socket.off("connect", handleConnect);
+      socket.off("notification.created", handleNotificationCreated);
     };
-  }, [queryClient]);
+  }, [socket, queryClient]);
 }

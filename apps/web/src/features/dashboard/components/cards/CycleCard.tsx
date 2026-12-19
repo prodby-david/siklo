@@ -14,7 +14,9 @@ export default function CycleCard({ group }: CycleCardProps) {
     Math.round((membershipsCount / group.maxMembers) * 100),
   );
   const hasStarted = Boolean(group.startDate);
-  const poolTotal = Number(group.contributionAmount) * group.maxMembers;
+  const effectiveMembers =
+    hasStarted && membershipsCount > 0 ? membershipsCount : group.maxMembers;
+  const poolTotal = Number(group.contributionAmount) * effectiveMembers;
 
   return (
     <article className="flex flex-col justify-between gap-4 rounded-sm border border-neutral-border bg-card p-5 transition-colors duration-150 hover:border-neutral-border-strong">

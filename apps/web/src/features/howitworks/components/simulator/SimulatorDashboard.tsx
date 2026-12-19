@@ -119,11 +119,17 @@ export default function SimulatorDashboard({
                   <strong className="text-surface-inverse-foreground">
                     {currentRecipient.name}
                   </strong>{" "}
-                  receives the payout of{" "}
+                  receives{" "}
                   <strong className="siklo-tabular text-teal-400">
-                    ₱{potSize.toLocaleString()}
+                    +₱
+                    {(
+                      config.contributionAmount *
+                      (config.membersCount - 1)
+                    ).toLocaleString()}
                   </strong>{" "}
-                  this round. All other members contribute{" "}
+                  net (₱{potSize.toLocaleString()} total pot minus own ₱
+                  {config.contributionAmount.toLocaleString()} share) as the
+                  other {config.membersCount - 1} members contribute{" "}
                   <strong className="siklo-tabular text-surface-inverse-foreground">
                     ₱{config.contributionAmount.toLocaleString()}
                   </strong>

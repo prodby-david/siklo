@@ -20,7 +20,6 @@ export interface UseNotificationsReturn {
   unreadCount: number;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
-  deleteNotification: (id: string) => void;
 }
 
 export interface NotificationSheetProps {
@@ -43,7 +42,6 @@ export interface NotificationHeaderProps {
 export interface NotificationItemCardProps {
   item: NotificationItem;
   onMarkAsRead: (id: string) => void;
-  onDelete: (id: string) => void;
   onCloseDrawer: () => void;
 }
 

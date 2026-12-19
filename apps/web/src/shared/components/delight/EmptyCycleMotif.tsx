@@ -2,14 +2,13 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/shared/lib/utils";
+import { SIKLO_EASE } from "@/shared/motion";
 
 export interface EmptyCycleMotifProps {
   variant: "circle" | "invites" | "ledger" | "caught-up";
   size?: "sm" | "md";
   className?: string;
 }
-
-const MOTIF_EASE = [0.16, 1, 0.3, 1] as const;
 
 export default function EmptyCycleMotif({
   variant,
@@ -50,7 +49,7 @@ export default function EmptyCycleMotif({
             transform="rotate(-90 32 32)"
             initial={prefersReducedMotion ? false : { pathLength: 0.3, opacity: 0.6 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.45, ease: MOTIF_EASE }}
+            transition={{ duration: 0.45, ease: SIKLO_EASE }}
           />
           <rect x="29.5" y="6.5" width="5" height="5" rx="1" fill="currentColor" />
           <rect
@@ -116,7 +115,7 @@ export default function EmptyCycleMotif({
             transform="rotate(-90 40 32)"
             initial={prefersReducedMotion ? false : { pathLength: 0.25, opacity: 0.6 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.45, ease: MOTIF_EASE }}
+            transition={{ duration: 0.45, ease: SIKLO_EASE }}
           />
           <rect
             x="28.5"
@@ -182,7 +181,7 @@ export default function EmptyCycleMotif({
             strokeLinecap="round"
             initial={prefersReducedMotion ? false : { pathLength: 0.2 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.35, ease: MOTIF_EASE }}
+            transition={{ duration: 0.35, ease: SIKLO_EASE }}
           />
           <line
             x1="24"
@@ -237,7 +236,7 @@ export default function EmptyCycleMotif({
             transform="rotate(-90 32 32)"
             initial={prefersReducedMotion ? false : { pathLength: 0.25 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.42, ease: MOTIF_EASE }}
+            transition={{ duration: 0.42, ease: SIKLO_EASE }}
           />
           <motion.path
             d="M24.5 32.5L29.6 37.5L40 27"
@@ -247,7 +246,7 @@ export default function EmptyCycleMotif({
             strokeLinejoin="round"
             initial={prefersReducedMotion ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.28, delay: 0.12, ease: MOTIF_EASE }}
+            transition={{ duration: 0.28, delay: 0.12, ease: SIKLO_EASE }}
           />
         </>
       )}

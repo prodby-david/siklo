@@ -28,7 +28,7 @@ export default function SigninCard() {
   return (
     <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-sm siklo-surface-elevated md:grid-cols-12">
       <AuthInfoPanel
-        title="Manage your funds, together."
+        title="Track your circle, together."
         subtitle="Track cycle turns, contributions, and group payouts in one shared ledger."
         highlights={signinHighlights}
       />

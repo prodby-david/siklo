@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { CycleMilestoneSeal } from "@/shared/components/delight";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
-import { hasUsablePaymentAccount } from "@/shared/utils/hasUsablePaymentAccount";
+import { hasUsablePaymentAccount } from "@siklo/shared-schemas";
 import JoinGroupModal from "@/features/groups/components/modals/JoinGroupModal";
 import CreateGroupButton from "@/features/groups/components/buttons/CreateGroup";
 
@@ -103,7 +103,7 @@ export default function DashboardOnboardingCard() {
 
           <div className="pt-3.5 border-t border-neutral-border">
             <Link
-              href="/settings"
+              href="/settings?tab=payments"
               className="inline-flex min-h-[40px] items-center justify-between w-full px-4 rounded-sm text-xs font-semibold border border-neutral-border bg-card text-foreground hover:border-neutral-border-strong hover:bg-surface-sunken/60 transition-colors cursor-pointer group"
             >
               <span>

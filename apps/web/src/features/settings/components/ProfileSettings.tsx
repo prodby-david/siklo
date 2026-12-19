@@ -8,8 +8,13 @@ import {
   Fingerprint,
   Award,
   Crown,
-  ArrowRight,
 } from "lucide-react";
+import { resolveSubscriptionPlanKey } from "@siklo/shared-schemas";
+import {
+  formatPlanGroupLimit,
+  formatPlanMemberLimit,
+  getPlanDisplayLabel,
+} from "@/shared/utils/subscriptionPlan.utils";
 import useProfileSettings from "../hooks/useProfileSettings";
 import ProfileEditSheet from "./ProfileEditSheet";
 import { Button } from "@/shared/components/ui/button";
@@ -23,6 +28,7 @@ export default function ProfileSettings() {
     handleSubmit,
     register,
     avatarUrl,
+    isEmailChanged,
     handleAvatarChange,
     errors,
     isSubmitting,
@@ -31,6 +37,9 @@ export default function ProfileSettings() {
     closeDrawer,
   } = useProfileSettings();
 
+  const planKey = resolveSubscriptionPlanKey(user?.subscriptionPlan);
+  const planDisplayName = getPlanDisplayLabel(planKey);
+
   return (
     <div className="space-y-6 max-w-2xl">
       <div className="siklo-surface-anchor rounded-sm border border-surface-inverse-border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -38,7 +47,6 @@ export default function ProfileSettings() {
           <UserAvatar
             src={user?.avatarUrl}
             name={user?.name}
-            seed={user?.id || user?.name}
             alt={user?.name || "Account avatar"}
             className="h-14 w-14 border border-surface-inverse-border"
           />
@@ -49,7 +57,7 @@ export default function ProfileSettings() {
             <div className="flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-teal-400 shrink-0" />
               <p className="siklo-label text-surface-inverse-muted">
-                {user?.subscriptionPlan || "STARTER"} TIER
+                {planDisplayName} TIER
               </p>
             </div>
           </div>
@@ -113,32 +121,44 @@ export default function ProfileSettings() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-neutral-border">
           <div className="flex items-center gap-2.5">
             <Crown className="w-4 h-4 text-brand-gold shrink-0" />
-            <h4 className="text-sm font-bold tracking-[-0.015em] text-foreground">Subscription Plan</h4>
+            <h4 className="text-sm font-bold tracking-[-0.015em] text-foreground">
+              Subscription Plan
+            </h4>
             <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-bold uppercase tracking-[0.06em] bg-card text-foreground border border-neutral-border">
-              {user?.subscriptionPlan || "STARTER"}
+              {planDisplayName}
             </span>
           </div>
 
-          <Link
-            href="/pricing"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold border border-neutral-border bg-card text-foreground hover:border-brand-accent hover:text-brand-accent transition-colors shrink-0"
-          >
-            <span>{user?.subscriptionPlan === "PREMIUM" ? "View Plans" : "Upgrade Plan"}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          {planKey !== "PREMIUM" && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-sm text-[11px] font-semibold border border-neutral-border bg-card text-neutral-subtext">
+                Plan upgrades coming soon
+              </span>
+              <Link
+                href="/pricing"
+                className="inline-flex items-center px-2.5 py-1 rounded-sm text-[11px] font-semibold border border-neutral-border bg-card text-brand-accent hover:border-brand-accent/60 transition-colors"
+              >
+                View Plans
+              </Link>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 divide-x divide-neutral-border bg-card">
           <div className="p-4 sm:px-5">
-            <span className="siklo-label text-neutral-subtext block">Max Members</span>
+            <span className="siklo-label text-neutral-subtext block">
+              Max Members
+            </span>
             <span className="text-base font-bold text-foreground siklo-tabular mt-1 block">
-              {user?.subscriptionPlan === "PREMIUM" ? "30 Members" : user?.subscriptionPlan === "PRO" ? "15 Members" : "8 Members"}
+              {formatPlanMemberLimit(planKey)}
             </span>
           </div>
           <div className="p-4 sm:px-5">
-            <span className="siklo-label text-neutral-subtext block">Active Circles</span>
+            <span className="siklo-label text-neutral-subtext block">
+              Active Circles
+            </span>
             <span className="text-base font-bold text-foreground siklo-tabular mt-1 block">
-              {user?.subscriptionPlan === "PREMIUM" ? "Unlimited" : user?.subscriptionPlan === "PRO" ? "Up to 5" : "1 Group"}
+              {formatPlanGroupLimit(planKey)}
             </span>
           </div>
         </div>
@@ -151,6 +171,7 @@ export default function ProfileSettings() {
         register={register}
         errors={errors}
         isSubmitting={isSubmitting}
+        isEmailChanged={isEmailChanged}
         avatarUrl={avatarUrl}
         userName={user?.name}
         onAvatarChange={handleAvatarChange}

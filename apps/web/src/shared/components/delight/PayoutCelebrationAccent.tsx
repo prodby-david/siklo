@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/shared/lib/utils";
+import { SIKLO_EASE } from "@/shared/motion";
 import CycleMilestoneSeal from "./CycleMilestoneSeal";
 
 export interface PayoutCelebrationAccentProps {
@@ -14,8 +15,6 @@ export interface PayoutCelebrationAccentProps {
   className?: string;
   children?: ReactNode;
 }
-
-const ACCENT_EASE = [0.16, 1, 0.3, 1] as const;
 
 export default function PayoutCelebrationAccent({
   title,
@@ -54,7 +53,7 @@ export default function PayoutCelebrationAccent({
     <motion.div
       initial={prefersReducedMotion ? false : { opacity: 0.85, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: ACCENT_EASE }}
+      transition={{ duration: 0.28, ease: SIKLO_EASE }}
       className={cn(
         "relative overflow-hidden rounded-sm border",
         compact ? "px-3.5 py-3" : "px-4 py-3.5",

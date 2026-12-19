@@ -25,7 +25,7 @@ function deriveTitle(type: string): string {
     case "PAYMENT":
       return "Payment Update";
     case "PAYOUT":
-      return "Payout Received";
+      return "Payout Update";
     case "ANNOUNCEMENT":
       return "Group Announcement";
     case "REMINDER":
@@ -40,7 +40,12 @@ export function mapNotificationDtoToItem(
   dto: NotificationDTO,
 ): NotificationItem {
   const category = mapCategory(dto.notificationType);
-  const title = deriveTitle(dto.notificationType);
+  const isInviteNotification =
+    dto.notificationType === "SYSTEM" &&
+    dto.description.toLowerCase().includes("invited to join");
+  const title = isInviteNotification
+    ? "Group Invitation"
+    : deriveTitle(dto.notificationType);
   const createdAtFormatted = formatRelativeDate(dto.createdAt);
 
   return {
@@ -50,7 +55,15 @@ export function mapNotificationDtoToItem(
     category,
     createdAt: createdAtFormatted,
     isRead: dto.isRead,
-    actionUrl: dto.groupId ? `/group/${dto.groupId}` : undefined,
-    actionLabel: dto.groupId ? "View Group" : undefined,
+    actionUrl: isInviteNotification
+      ? "/invites"
+      : dto.groupId
+        ? `/group/${dto.groupId}`
+        : undefined,
+    actionLabel: isInviteNotification
+      ? "View Invite"
+      : dto.groupId
+        ? "View Group"
+        : undefined,
   };
 }

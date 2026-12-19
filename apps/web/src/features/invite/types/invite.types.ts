@@ -6,9 +6,7 @@ export interface OrganizerInviteSectionProps {
   isOrganizer?: boolean;
 }
 
-export type InviteStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED";
-
-export type InviteType = "received" | "sent";
+export type InviteStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED";
 
 export interface ReceivedInvite {
   id: string;
@@ -41,25 +39,6 @@ export interface ReceivedInvite {
   slotPosition?: number;
 }
 
-export interface SentInvite {
-  id: string;
-  groupId: string;
-  groupName: string;
-  recipientEmail: string;
-  recipientName?: string;
-  status: InviteStatus;
-  sentAt: string;
-  expiresAt?: string;
-  inviteCode?: string;
-}
-
-export interface InviteCounts {
-  receivedTotal: number;
-  receivedPending: number;
-  sentTotal: number;
-  sentPending: number;
-}
-
 export interface InviteStatusBadgeProps {
   status: InviteStatus;
   className?: string;
@@ -77,28 +56,4 @@ export interface ReceivedInvitesListProps {
   invites: ReceivedInvite[];
   onAccept: (id: string) => void;
   onDecline: (id: string) => void;
-}
-
-export interface SentInviteCardProps {
-  type: "sent";
-  invite: SentInvite;
-  onRevoke?: (id: string) => void;
-  onResend?: (id: string) => void;
-  isProcessing?: boolean;
-}
-
-export type InviteCardProps = ReceivedInviteCardProps | SentInviteCardProps;
-
-export interface SentInvitesListProps {
-  invites: SentInvite[];
-  onRevoke: (id: string) => void;
-  onResend: (id: string) => void;
-}
-
-export interface InvitesHeaderProps {
-  counts?: InviteCounts;
-}
-
-export interface InvitesEmptyStateProps {
-  type?: InviteType;
 }

@@ -76,6 +76,7 @@ export default function ReceiptImagePreviewModal({
               src={imageUrl}
               alt="Receipt Proof"
               fill
+              unoptimized
               sizes="(max-width: 672px) 100vw, 672px"
               className="object-contain"
             />
@@ -109,8 +110,11 @@ export default function ReceiptImagePreviewModal({
                 type="button"
                 disabled={isProcessing}
                 onClick={async () => {
-                  await onApprove(payment.id);
-                  onClose();
+                  try {
+                    await onApprove(payment.id);
+                    onClose();
+                  } catch {
+                  }
                 }}
                 className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm bg-success px-5 text-xs font-extrabold text-brand-accent-foreground transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-50 sm:w-auto"
               >

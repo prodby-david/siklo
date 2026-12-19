@@ -13,7 +13,10 @@ import {
   FileCheck,
   Shuffle,
   BellRing,
+  Bell,
   FileText,
+  HandCoins,
+  Megaphone,
   HelpCircle,
   LucideIcon,
 } from "lucide-react";
@@ -32,7 +35,10 @@ const iconMap: Record<string, LucideIcon> = {
   FileCheck,
   Shuffle,
   BellRing,
+  Bell,
   FileText,
+  HandCoins,
+  Megaphone,
 };
 
 interface FeatureCardProps {

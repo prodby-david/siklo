@@ -5,7 +5,8 @@ import Footer from "@/shared/components/footer/Footer";
 
 export const metadata: Metadata = {
   title: "Features | Siklo - Digital Paluwagan Notebook Capabilities",
-  description: "Explore Siklo features: automated turn scheduling, transparent audit ledgers, encrypted backups, and digital payment verification for your savings circle.",
+  description:
+    "Explore Siklo features: automated turn scheduling, 4-stage payment and payout verification, 3 flexible turn modes, and real-time shared activity logs for your savings circle.",
 };
 
 export default function FeaturesPage() {

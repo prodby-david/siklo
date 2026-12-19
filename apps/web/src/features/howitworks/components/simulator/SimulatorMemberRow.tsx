@@ -1,4 +1,4 @@
-import { SimulatorMember } from "../../types/simulator.types";
+import type { SimulatorMember } from "../../types/simulator.types";
 import { User, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 
 interface SimulatorMemberRowProps {
@@ -9,6 +9,13 @@ interface SimulatorMemberRowProps {
   membersCount: number;
 }
 
+function formatSignedPeso(value: number): string {
+  if (value < 0) {
+    return `-₱${Math.abs(value).toLocaleString()}`;
+  }
+  return `${value > 0 ? "+" : ""}₱${value.toLocaleString()}`;
+}
+
 export default function SimulatorMemberRow({
   member,
   amount,
@@ -17,6 +24,7 @@ export default function SimulatorMemberRow({
   membersCount,
 }: SimulatorMemberRowProps) {
   const isActiveRecipient = isCurrentRecipient && !simulationFinished;
+  const netRoundGain = amount * (membersCount - 1);
 
   return (
     <div
@@ -54,7 +62,7 @@ export default function SimulatorMemberRow({
           ) : isCurrentRecipient ? (
             <span className="siklo-tabular flex items-center gap-0.5 font-bold text-success">
               <ArrowUpRight className="h-3.5 w-3.5" />
-              +₱{(amount * membersCount).toLocaleString()}
+              +₱{netRoundGain.toLocaleString()}
             </span>
           ) : (
             <span className="siklo-tabular flex items-center gap-0.5 font-medium text-neutral-subtext">
@@ -73,8 +81,7 @@ export default function SimulatorMemberRow({
                 : "text-foreground"
           }`}
         >
-          {member.netBalance > 0 ? "+" : ""}₱
-          {member.netBalance.toLocaleString()}
+          {formatSignedPeso(member.netBalance)}
         </div>
       </div>
     </div>

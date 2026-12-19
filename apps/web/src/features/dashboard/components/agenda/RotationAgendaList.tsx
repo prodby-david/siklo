@@ -91,6 +91,10 @@ export default function RotationAgendaList({
                     <span className="inline-flex items-center gap-1 rounded-sm bg-success-bg/75 px-2.5 py-1 text-xs font-semibold text-success">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Paid
                     </span>
+                  ) : item.status === "AWAITING_REVIEW" ? (
+                    <span className="inline-flex items-center gap-1 rounded-sm bg-brand-accent-soft px-2.5 py-1 text-xs font-semibold text-brand-accent">
+                      <Clock className="w-3.5 h-3.5" /> Awaiting Review
+                    </span>
                   ) : isPayout ? (
                     <span className="inline-flex items-center gap-1 rounded-sm bg-brand-accent-soft px-2.5 py-1 text-xs font-semibold text-brand-accent">
                       <Award className="w-3.5 h-3.5" /> Recipient Turn

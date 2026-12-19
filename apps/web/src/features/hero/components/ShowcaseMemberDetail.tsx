@@ -7,13 +7,23 @@ import {
   OdometerNumber,
   OpticalSurface,
 } from "@/shared/components/overdrive";
-import { ShowcaseMemberDetailProps } from "../types/hero.types";
 import UserAvatar from "@/shared/components/avatar/UserAvatar";
+import { defaultMembers } from "../constants/hero.mocks";
+import type { ShowcaseMemberDetailProps } from "../types/hero.types";
+
+const DEFAULT_TOTAL_MEMBERS = defaultMembers.length;
+const DEFAULT_TOTAL_POOL = defaultMembers.reduce(
+  (sum, member) => sum + member.contributionAmount,
+  0,
+);
 
 export default function ShowcaseMemberDetail({
   member,
+  totalMembers = DEFAULT_TOTAL_MEMBERS,
+  totalPool = DEFAULT_TOTAL_POOL,
 }: ShowcaseMemberDetailProps) {
-  const rotationProgress = (member.payoutTurn / 6) * 100;
+  const safeTotalMembers = Math.max(totalMembers, 1);
+  const rotationProgress = (member.payoutTurn / safeTotalMembers) * 100;
 
   return (
     <OpticalSurface
@@ -27,7 +37,6 @@ export default function ShowcaseMemberDetail({
           <div className="flex items-center gap-4">
             <UserAvatar
               name={member.name}
-              seed={member.name}
               className="h-14 w-14 border border-teal-400/35"
             />
             <div className="min-w-0">
@@ -48,7 +57,7 @@ export default function ShowcaseMemberDetail({
             </span>
             <div className="siklo-metric mt-1.5 text-4xl text-teal-400">
               <OdometerNumber
-                value={30000}
+                value={totalPool}
                 prefix="₱"
                 prefixClassName="text-teal-300"
               />
@@ -57,11 +66,11 @@ export default function ShowcaseMemberDetail({
 
           <CycleProgressRing
             progress={rotationProgress}
-            segments={6}
+            segments={safeTotalMembers}
             size={56}
             strokeWidth={4.5}
             tone="anchor"
-            label={`Turn ${member.payoutTurn} of 6`}
+            label={`Turn ${member.payoutTurn} of ${safeTotalMembers}`}
           >
             <span className="siklo-tabular text-xs font-bold text-teal-300">
               #{member.payoutTurn}
@@ -71,15 +80,19 @@ export default function ShowcaseMemberDetail({
 
         <div className="divide-y divide-surface-inverse-border text-sm">
           <div className="flex items-center justify-between py-3">
-            <span className="text-surface-inverse-muted">Payout Queue Position</span>
+            <span className="text-surface-inverse-muted">
+              Payout Queue Position
+            </span>
             <span className="siklo-tabular inline-flex items-center gap-1 font-semibold text-surface-inverse-foreground">
               <span>Turn #</span>
               <OdometerNumber value={member.payoutTurn} />
-              <span>of 6</span>
+              <span>of {safeTotalMembers}</span>
             </span>
           </div>
           <div className="flex items-center justify-between py-3">
-            <span className="text-surface-inverse-muted">Individual Contribution</span>
+            <span className="text-surface-inverse-muted">
+              Individual Contribution
+            </span>
             <span className="siklo-tabular font-sans font-semibold text-surface-inverse-foreground">
               <OdometerNumber value={member.contributionAmount} prefix="₱" />
             </span>
@@ -93,8 +106,8 @@ export default function ShowcaseMemberDetail({
           <span>Ledger Verification</span>
         </div>
         <p className="text-pretty text-xs leading-[1.68] tracking-[0.005em] text-surface-inverse-muted sm:text-sm">
-          Contributions for this round are verified in real time by the group
-          organizer.
+          Contributions are verified by the organizer, and each turn closes once
+          the recipient confirms payout receipt.
         </p>
       </div>
     </OpticalSurface>

@@ -1,13 +1,14 @@
 "use client";
 
-import axios from "axios";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/shared/lib/axios";
 import { type SignupFormData, signupSchema } from "../types/signup.types";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 
 export default function useSignup() {
   const {
@@ -20,10 +21,20 @@ export default function useSignup() {
   });
 
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const onSubmit = async (data: SignupFormData) => {
     const { confirmPassword, ...updatedData } = data;
@@ -31,22 +42,16 @@ export default function useSignup() {
 
     try {
       await api.post("/users", updatedData);
+      queryClient.clear();
       reset();
-      toast.success("Sign up success! Redirecting to sign in...");
+      toast.success("Welcome to Siklo! Redirecting to your dashboard...");
       setIsRedirecting(true);
-      setTimeout(() => {
-        router.push("/signin");
-        setIsRedirecting(false);
-      }, 1200);
+      redirectTimerRef.current = setTimeout(() => {
+        router.push("/dashboard");
+      }, 1000);
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        const message = err.response?.data.message || "Signup failed";
-
-        toast.error(message);
-        return;
-      }
-
-      toast.error((err as Error).message);
+      setIsRedirecting(false);
+      toast.error(getApiErrorMessage(err, "Signup failed"));
     }
   };
 
@@ -54,7 +59,14 @@ export default function useSignup() {
     register,
     errors,
     isSubmitting,
-    handleSubmit: handleSubmit(onSubmit),
+    handleSubmit: (e?: React.BaseSyntheticEvent) =>
+      handleSubmit(onSubmit, (formErrors) => {
+        const firstKey = Object.keys(formErrors)[0] as keyof typeof formErrors;
+        const errorMsg =
+          formErrors[firstKey]?.message ||
+          "Please fill in all required fields.";
+        toast.error(errorMsg);
+      })(e),
     isRedirecting,
     showPassword,
     setShowPassword,

@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/shared/components/ui/dialog";
-import { CreditCard } from "lucide-react";
+import { CreditCard, Info } from "lucide-react";
 import type { PaymentSubmissionModalProps } from "../../types/payment.types";
 import PaymentMethodSelector from "../elements/PaymentMethodSelector";
 import PaymentAccountDetailsCopyBox from "../elements/PaymentAccountDetailsCopyBox";
@@ -40,7 +40,8 @@ export default function PaymentSubmissionModal({
     handleImageUpload,
     handleClearImage,
   } = useReceiptImageUpload({
-    onImageSet: (base64Url) => setValue("proofUrl", base64Url, { shouldValidate: true }),
+    onImageSet: (base64Url) =>
+      setValue("proofUrl", base64Url, { shouldValidate: true }),
     onImageClear: () => setValue("proofUrl", "", { shouldValidate: true }),
   });
 
@@ -53,8 +54,6 @@ export default function PaymentSubmissionModal({
     submissionError,
     selectedPaymentMethod,
     isFeeEligible,
-    payOrganizerFeeNow,
-    setPayOrganizerFeeNow,
     lateFee,
     effectiveOrganizerFee,
     totalAmount,
@@ -102,26 +101,18 @@ export default function PaymentSubmissionModal({
           />
 
           {isFeeEligible && (
-            <div className="flex items-start gap-2.5 rounded-sm border border-brand-accent/30 bg-brand-accent-soft p-3.5">
-              <input
-                type="checkbox"
-                id="includeOrganizerFee"
-                checked={payOrganizerFeeNow}
-                onChange={(e) => setPayOrganizerFeeNow(e.target.checked)}
-                className="mt-0.5 h-4 w-4 cursor-pointer rounded-sm accent-brand-accent"
-              />
-              <label
-                htmlFor="includeOrganizerFee"
-                className="cursor-pointer select-none text-xs"
-              >
+            <div className="flex items-start gap-2.5 rounded-sm border border-brand-accent/30 bg-brand-accent-soft p-3.5 text-xs">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" />
+              <div>
                 <span className="block font-extrabold text-foreground siklo-tabular">
-                  Pay One-Time Organizer Fee now (+₱
+                  Mandatory One-Time Organizer Fee (+₱
                   {organizerFeeAmount.toLocaleString()})
                 </span>
                 <span className="mt-0.5 block text-[11px] text-foreground/75">
-                  Optional, or pay on a later turn before the cycle ends.
+                  Automatically included on your first verified contribution in
+                  this circle.
                 </span>
-              </label>
+              </div>
             </div>
           )}
 

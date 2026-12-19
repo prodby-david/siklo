@@ -1,11 +1,15 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import {
   AlertCircle,
   Clock,
+  FileImage,
   HandCoins,
   ShieldCheck,
 } from "lucide-react";
 import { PayoutCelebrationAccent } from "@/shared/components/delight";
+import ReceiptImagePreviewModal from "@/features/payments/components/modals/ReceiptImagePreviewModal";
 import type { TurnPaymentStatusPanelProps } from "@/features/groups/types/showcase.types";
 
 export default function TurnPaymentStatusPanel({
@@ -26,26 +30,74 @@ export default function TurnPaymentStatusPanel({
   daysOverdue = 0,
   accruedPenalty = 0,
   paidPenalty = 0,
+  disbursementReferenceNumber,
+  disbursementProofUrl,
+  receiptNotes,
 }: TurnPaymentStatusPanelProps) {
+  const [isProofPreviewOpen, setIsProofPreviewOpen] = useState(false);
+
   if (!hasStarted) return null;
+
+  const disbursementDetails =
+    disbursementReferenceNumber || disbursementProofUrl || receiptNotes ? (
+      <div className="space-y-1.5 pt-1 text-xs">
+        {disbursementReferenceNumber && (
+          <div className="rounded-sm border border-neutral-border bg-card/80 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-foreground siklo-tabular">
+            Ref: {disbursementReferenceNumber}
+          </div>
+        )}
+        {receiptNotes && (
+          <p className="text-xs leading-relaxed text-foreground/85">
+            Note: {receiptNotes}
+          </p>
+        )}
+        {disbursementProofUrl && (
+          <button
+            type="button"
+            onClick={() => setIsProofPreviewOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-neutral-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-brand-accent hover:text-brand-accent"
+          >
+            <FileImage className="h-3.5 w-3.5 text-neutral-subtext" />
+            <span>View Disbursement Proof</span>
+          </button>
+        )}
+      </div>
+    ) : null;
+
+  const previewModal = (
+    <ReceiptImagePreviewModal
+      isOpen={isProofPreviewOpen}
+      onClose={() => setIsProofPreviewOpen(false)}
+      imageUrl={disbursementProofUrl ?? null}
+      title={`Turn #${selectedTurn} Disbursement Proof`}
+    />
+  );
 
   if (isSelectedTurnReceived) {
     return (
-      <PayoutCelebrationAccent
-        surface="success"
-        compact
-        title={
-          isSelectedMemberOrganizer
-            ? `Turn #${selectedTurn} Payout Self-Confirmed`
-            : `Turn #${selectedTurn} Payout Received`
-        }
-        badge={`₱${poolTotal.toLocaleString()}`}
-        description={
-          isSelectedMemberOrganizer
-            ? "Organizer self-confirmed receipt and sealed this turn on the ledger."
-            : `${selectedMemberName} confirmed receipt. Turn sealed on the circle ledger.`
-        }
-      />
+      <div className="space-y-2.5">
+        <PayoutCelebrationAccent
+          surface="success"
+          compact
+          title={
+            isSelectedMemberOrganizer
+              ? `Turn #${selectedTurn} Payout Self-Confirmed`
+              : `Turn #${selectedTurn} Payout Received`
+          }
+          badge={`₱${poolTotal.toLocaleString()}`}
+          description={
+            isSelectedMemberOrganizer
+              ? "Organizer self-confirmed receipt and sealed this turn on the ledger."
+              : `${selectedMemberName} confirmed receipt. Turn sealed on the circle ledger.`
+          }
+        />
+        {disbursementDetails && (
+          <div className="rounded-sm border border-success/20 bg-success-bg/50 p-3">
+            {disbursementDetails}
+          </div>
+        )}
+        {previewModal}
+      </div>
     );
   }
 
@@ -139,7 +191,7 @@ export default function TurnPaymentStatusPanel({
   return (
     <div className="space-y-2.5">
       {isSelectedTurnDisbursed && (
-        <div className="space-y-1 rounded-sm border border-winner-payout/20 bg-winner-payout-bg/75 p-3.5">
+        <div className="space-y-1.5 rounded-sm border border-winner-payout/20 bg-winner-payout-bg/75 p-3.5">
           <div className="flex items-center gap-2">
             <HandCoins className="h-4 w-4 shrink-0 text-winner-payout" />
             <span className="text-xs font-bold text-winner-payout">
@@ -151,10 +203,12 @@ export default function TurnPaymentStatusPanel({
               ? "Released to organizer. Awaiting self-confirmation."
               : "Released by organizer. Awaiting beneficiary confirmation."}
           </p>
+          {disbursementDetails}
         </div>
       )}
 
       {contributionStatus}
+      {previewModal}
     </div>
   );
 }

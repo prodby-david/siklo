@@ -1,4 +1,5 @@
 import { Membership, PaymentRecord, GroupRound, PaymentMethodKey } from "@/features/groups/types/group.types";
+import type { GroupTurnStateResult } from "../utils/groupTurnCalculator";
 
 export interface DisbursePayoutPayload {
   paymentMethod: PaymentMethodKey;
@@ -6,29 +7,22 @@ export interface DisbursePayoutPayload {
   proofUrl?: string;
 }
 
-export interface GroupTurnShowcaseProps {
-  groupId: string;
+export type ShowcaseGroup = TurnDetailGroup & {
+  id: string;
   name?: string;
-  organizerId?: string;
-  startDate?: string | null;
-  maxMembers: number;
-  contributionAmount: number | string;
-  billingCycle: string;
   cycleDuration: number;
-  payoutSequence: "RANDOM" | "MANUAL" | "FREECHOOSING";
+  payoutSequence: string;
   memberships: Membership[];
+  inviteCode?: string | null;
+};
+
+export interface GroupTurnShowcaseProps {
+  group: ShowcaseGroup;
   isOrganizer: boolean;
   hasStarted?: boolean;
   currentUserId?: string;
-  isCycleDone?: boolean;
-  payments?: PaymentRecord[];
-  rounds?: GroupRound[];
-  allowedPaymentMethods?: ("E_WALLET" | "BANK_TRANSFER" | "CASH")[];
-  paymentDetails?: string | null;
-  gracePeriodDays?: number;
-  latePenaltyAmount?: number;
-  organizerFeeAmount?: number;
-  inviteCode?: string | null;
+  currentUserAvatarUrl?: string | null;
+  turnState?: GroupTurnStateResult;
 }
 
 export type MemberContributionActivityStatus =
@@ -58,10 +52,12 @@ export interface TurnDetailGroup {
   id?: string;
   contributionAmount: number | string;
   maxMembers: number;
+  cycleDuration?: number;
   billingCycle: string;
-  startDate?: string | null;
-  payoutSequence?: "RANDOM" | "MANUAL" | "FREECHOOSING";
+  startDate?: string | Date | null;
+  payoutSequence?: string;
   organizerId?: string;
+  isOrganizerParticipating?: boolean;
   allowedPaymentMethods?: ("E_WALLET" | "BANK_TRANSFER" | "CASH")[];
   paymentDetails?: string | null;
   gracePeriodDays?: number;
@@ -69,6 +65,8 @@ export interface TurnDetailGroup {
   organizerFeeAmount?: number;
   rounds?: GroupRound[];
   payments?: PaymentRecord[];
+  activeMemberCount?: number;
+  memberships?: Membership[];
 }
 
 export interface TurnDetailPanelProps {
@@ -90,6 +88,7 @@ export interface TurnDetailPanelProps {
   onJumpToCurrentTurn?: () => void;
   hasStarted?: boolean;
   currentUserId?: string;
+  currentUserAvatarUrl?: string | null;
   hasSelectedMemberPaidOrganizerFee?: boolean;
   hasCurrentMemberPaidOrganizerFee?: boolean;
   onSelectSlot?: (position: number) => Promise<void>;
@@ -140,9 +139,9 @@ export interface TurnQueueProps {
   currentTurn: number;
   hasStarted: boolean;
   isCycleDone?: boolean;
-  startDate?: string | null;
+  startDate?: string | Date | null;
   billingCycle: string;
-  completedDisbursementDates: Record<number, Date>;
+  completedDisbursementDates: Record<string, Date>;
   readyForPayoutTurns?: Set<string>;
   confirmedTurns: Set<string>;
   disbursedTurns: Set<string>;
@@ -210,6 +209,9 @@ export interface TurnPaymentStatusPanelProps {
   daysOverdue?: number;
   accruedPenalty?: number;
   paidPenalty?: number;
+  disbursementReferenceNumber?: string | null;
+  disbursementProofUrl?: string | null;
+  receiptNotes?: string | null;
 }
 
 export interface TurnDetailHeaderProps {
@@ -317,7 +319,7 @@ export interface MemberPaymentHistoryItemProps {
 }
 
 export interface GroupTurnShowcaseHeaderProps {
-  payoutSequence: "RANDOM" | "MANUAL" | "FREECHOOSING";
+  payoutSequence: string;
   groupId: string;
   isOrganizer: boolean;
   hasStarted: boolean;

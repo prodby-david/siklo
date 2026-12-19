@@ -10,15 +10,11 @@ import { usePolicySection } from "../hooks/usePolicySection";
 export default function PolicySection() {
   const {
     activeTab,
-    searchQuery,
-    setSearchQuery,
     activeSection,
-    filteredSections,
+    sections,
     handleTabChange,
     handleShare,
-    handlePrint,
     handleSectionClick,
-    handleClearSearch,
   } = usePolicySection();
 
   return (
@@ -35,27 +31,17 @@ export default function PolicySection() {
 
       <div className="mb-10 flex flex-col items-stretch justify-between gap-4 border-b border-neutral-border pb-6 sm:flex-row sm:items-center">
         <PolicyTabSwitcher activeTab={activeTab} onTabChange={handleTabChange} />
-        <PolicyToolbar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onPrint={handlePrint}
-          onShare={handleShare}
-        />
+        <PolicyToolbar onShare={handleShare} />
       </div>
 
       <MotionPanelSwap panelKey={activeTab}>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
           <PolicyTableOfContents
-            sections={filteredSections}
+            sections={sections}
             activeSection={activeSection}
             onSectionClick={handleSectionClick}
           />
-          <PolicyContent
-            activeTab={activeTab}
-            sections={filteredSections}
-            searchQuery={searchQuery}
-            onClearSearch={handleClearSearch}
-          />
+          <PolicyContent activeTab={activeTab} sections={sections} />
         </div>
       </MotionPanelSwap>
     </main>

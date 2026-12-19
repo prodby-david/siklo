@@ -8,7 +8,8 @@ export default function GroupInfoOrganizerSection({
   isCycleDone,
   isOrganizer,
   hasStarted,
-  isMembersFull,
+  hasMinimumMembersToStart,
+  hasSparseFreeChoosingSlots = false,
   isOnlyOrganizerLeft,
   isStarting,
   isDeleting,
@@ -36,7 +37,13 @@ export default function GroupInfoOrganizerSection({
 
       {isOrganizer && !hasStarted && !isCycleDone && (
         <div className="flex w-full flex-col gap-2.5 border-t border-neutral-border/80 pt-4">
-          {isMembersFull && onStartCycle && (
+          {hasSparseFreeChoosingSlots && hasMinimumMembersToStart && (
+            <p className="rounded-sm border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning">
+              Open Free Choice slots contain gaps. Starting now will compact
+              assigned turns sequentially from #1.
+            </p>
+          )}
+          {hasMinimumMembersToStart && onStartCycle ? (
             <button
               type="button"
               disabled={isStarting || isDeleting}
@@ -49,6 +56,10 @@ export default function GroupInfoOrganizerSection({
               />
               <span>{isStarting ? "Starting..." : "Start Cycle"}</span>
             </button>
+          ) : (
+            <p className="rounded-sm border border-neutral-border bg-surface-sunken/60 px-3 py-2 text-center text-xs text-neutral-subtext">
+              At least 3 members are required to start the cycle.
+            </p>
           )}
           {onDeleteGroup && isOnlyOrganizerLeft && (
             <DeleteGroupDialog

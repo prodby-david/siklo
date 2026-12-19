@@ -30,6 +30,7 @@ export function buildDerivedEvents(
   group: Group,
   memberships: Membership[] | undefined,
   organizerName: string,
+  activities: ApiActivity[] = [],
 ): LogEvent[] {
   const events: LogEvent[] = [];
 
@@ -43,7 +44,18 @@ export function buildDerivedEvents(
   });
 
   if (memberships) {
+    const joinedActivityUserIds = new Set(
+      activities
+        .filter(
+          (a) =>
+            a.activity === "ROTATED" &&
+            a.description?.toLowerCase().includes("joined"),
+        )
+        .map((a) => a.userId),
+    );
+
     memberships.forEach((m) => {
+      if (joinedActivityUserIds.has(m.userId)) return;
       events.push({
         id: `join-${m.userId}`,
         type: "join",
