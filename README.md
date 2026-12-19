@@ -1,283 +1,157 @@
-# 🔄 Siklo
+# Siklo
 
-> A management tool for your **paluwagan** — a Filipino community-based savings and rotation system.
+> A non-custodial management platform for **paluwagan** — Filipino community-based savings and rotation circles (`0%` platform fee).
 
-Siklo is a full-stack monorepo application that helps organizers and members manage paluwagan groups, track billing cycles, handle payouts, and coordinate memberships.
-
----
-
-## 📑 Table of Contents
-
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Prerequisites](#-prerequisites)
-- [Installation & Setup](#-installation--setup)
-- [Environment Variables](#-environment-variables)
-- [Running the Project](#-running-the-project)
-- [Available Scripts](#-available-scripts)
-- [Docker](#-docker)
-- [Database](#-database)
-- [Testing](#-testing)
-- [Troubleshooting](#-troubleshooting)
-- [Contributing](#-contributing)
-- [License](#-license)
+Siklo is a TypeScript monorepo helping organizers and members create paluwagan groups, coordinate member invitations and turn queues, verify manual cash/digital transfers via a four-stage payment workflow, and track real-time activity updates.
 
 ---
 
-## ✨ Features
+## Tech Stack
 
-- **Group management** — organizers create paluwagan groups with configurable billing cycles (daily, weekly, biweekly, monthly, quarterly)
-- **Membership handling** — members join groups, with position tracking for payout order
-- **Payout rounds** — automatic round generation with `RANDOM`, `MANUAL`, or `FREECHOOSING` payout sequencing, and per-round status tracking (`PENDING` / `PAID`)
-- **Real-time synchronization** — instant updates on the frontend for group activities and schedules powered by WebSockets (Socket.io)
-- **Activity tracking** — automated feed logs for major actions (`PAYMENT`, `PENALTY_APPLIED`, `CYCLE_STARTED`, `ROTATED`, etc.) displayed dynamically in the UI
-- **Authentication** — secure signup/signin with JWT access + refresh token pairs, hashed passwords (bcrypt)
-- **Shared validation** — a single set of Zod schemas used by both frontend and backend, so client and server can never drift out of sync
-- **Modern stack** — Next.js App Router + React Server Components on the frontend, NestJS + Prisma on the backend
-
-<!-- Add 2–3 screenshots here once available, e.g.:
-![Dashboard](docs/screenshots/dashboard.png)
-![Group creation](docs/screenshots/create-group.png)
--->
+- **Monorepo:** `pnpm@12.4.2` workspaces, Node.js `>=22.13` (CI & Docker run Node `24`), TypeScript `5.x`
+- **Frontend (`apps/web`):** Next.js `16` (App Router), React `19`, Tailwind CSS `4`, shadcn / `@base-ui/react`, React Hook Form + Zod, TanStack Query, Axios, `socket.io-client`
+- **Backend (`apps/api`):** NestJS `11`, Express `5`, Prisma `7` (`@prisma/adapter-pg`), PostgreSQL `16`, Redis `7` (`rate-limiter-flexible` + `RateLimiterMemory` fallback), Socket.IO, `bcrypt`
+- **Shared Contracts (`packages/shared-schemas`):** `@siklo/shared-schemas` (Zod v4 DTOs, limits, penalty math, payment-account helpers, raster magic-byte validation)
 
 ---
 
-## 🛠 Tech Stack
+## Project Structure
 
-**Monorepo:** pnpm workspaces, Node.js ≥22.13, TypeScript 5.x
-
-**Frontend (`apps/web`):** Next.js 16 (App Router), React 19, Tailwind CSS 4, shadcn/ui, React Hook Form + Zod, TanStack Query, Axios, Socket.io-client
-
-**Backend (`apps/api`):** NestJS 11, Prisma 7 (with `@prisma/adapter-pg`), PostgreSQL, Passport JWT, bcrypt, Jest + Supertest, Socket.io (WebSocket gateway)
-
-**Shared:** `@siklo/shared-schemas` — Zod v4 validation schemas shared across both apps
-
-<details>
-<summary>Full dependency list with exact versions</summary>
-
-See each workspace's `package.json` for the authoritative list:
-
-- Root: [`package.json`](./package.json)
-- Web: [`apps/web/package.json`](./apps/web/package.json)
-- API: [`apps/api/package.json`](./apps/api/package.json)
-- Shared schemas: [`packages/shared-schemas/package.json`](./packages/shared-schemas/package.json)
-
-</details>
-
----
-
-## 📁 Project Structure
-
-```
+```text
 Siklo/
 ├── apps/
-│   ├── web/                        # Next.js 16 frontend
-│   │   ├── src/
-│   │   │   ├── app/                # App Router pages & layouts
-│   │   │   │   ├── (protected)/    # Auth-guarded routes (dashboard, group, settings)
-│   │   │   │   ├── signin/ signup/ about/ features/ help/ how-it-works/ policy/
-│   │   │   ├── features/           # Feature modules (auth, dashboard, groups, etc.)
-│   │   │   │   ├── groups/
-│   │   │   │   │   ├── api/ hooks/ types/ utils/ constants/ components/
-│   │   │   └── shared/             # Shared components, lib, providers, utils
+│   ├── web/                        # Next.js 16 App Router frontend
+│   │   ├── src/app/                # Public marketing & dashboard App Router pages
+│   │   ├── src/features/           # Auth, groups, invites, payments, dashboard, chat, settings
+│   │   ├── src/shared/             # Shared UI primitives, Axios client, SocketProvider, config
 │   │   └── Dockerfile
-│   │
-│   └── api/                        # NestJS backend
-│       ├── src/
-│       │   ├── modules/            # auth, users, groups, round, token, settings, activity, websocket
-│       │   ├── commons/            # Shared guards, pipes, decorators
-│       │   ├── configs/
-│       │   └── database/           # Prisma service & module
-│       ├── prisma/                 # schema.prisma + migrations
-│       └── test/                   # E2E tests
-│
+│   └── api/                        # NestJS 11 API + Socket.IO gateway
+│       ├── src/modules/            # auth, users, groups, invites, payments, activity, notifications, ai, health, token, websocket
+│       ├── src/infrastructure/     # rate-limit, redis, s3 (parked Post-MVP scaffold)
+│       ├── src/commons/            # Guards, pipes, filters, decorators, shared helpers
+│       ├── prisma/                 # schema.prisma, migrations, prisma.config.ts
+│       └── test/                   # Supertest HTTP integration suite (jest-e2e)
 ├── packages/
-│   └── shared-schemas/             # Shared Zod schemas (auth, groups, enums)
-│
-├── docker-compose.yaml
-├── pnpm-workspace.yaml
-└── AGENTS.md                       # Rules for AI coding agents working in this repo
+│   └── shared-schemas/             # @siklo/shared-schemas Zod validation & domain utilities
+├── docs/                           # Product, requirements, architecture, and project docs
+├── .github/workflows/ci.yml        # GitHub Actions CI + Prisma Postgres migration verification
+├── docker-compose.yaml             # Local PostgreSQL 16 & Redis 7 backing services
+├── docker-compose.prod.yaml        # Full multi-container production stack
+└── AGENTS.md                       # Repository conventions and engineering guidelines
 ```
 
 ---
 
-## ✅ Prerequisites
+## Prerequisites
 
-| Prerequisite   | Minimum Version | Installation                                                     |
-| -------------- | --------------- | ---------------------------------------------------------------- |
-| **Node.js**    | `22.13+`        | [nodejs.org](https://nodejs.org/) or `nvm`                       |
-| **pnpm**       | `11.5.1`        | `corepack enable` (recommended)                                  |
-| **PostgreSQL** | `15+`           | [postgresql.org](https://www.postgresql.org/download/) or Docker |
-| **Docker**     | _optional_      | [docker.com](https://www.docker.com/get-started/)                |
-| **Git**        | latest          | [git-scm.com](https://git-scm.com/)                              |
+| Dependency | Version | Notes |
+| --- | --- | --- |
+| **Node.js** | `24.x` (`>=22.13`) | Matches `.github/workflows/ci.yml` and Dockerfiles |
+| **pnpm** | `12.4.2` | Enable via `corepack enable` |
+| **PostgreSQL** | `16+` | Included in `docker-compose.yaml` (`127.0.0.1:5433`) |
+| **Redis** | `7+` | Included in `docker-compose.yaml` (`127.0.0.1:6379`) |
 
 ---
 
-## 🚀 Installation & Setup
+## Installation & Setup
 
 ```bash
-# 1. Clone
-git clone https://github.com/your-username/Siklo.git
-cd Siklo
-
-# 2. Enable corepack (uses the pnpm version pinned in package.json)
 corepack enable
-
-# 3. Install dependencies for all workspaces
 pnpm install
-
-# 4. Build the shared schemas package (required before running either app)
 pnpm shared:build
 ```
 
-### Database setup
+Start local PostgreSQL and Redis containers (optional if using local instances):
 
 ```bash
-# Create the database
-createdb siklo
+docker compose up -d
+```
 
-# Configure apps/api/.env (see Environment Variables below), then:
+Generate the Prisma client and apply database migrations:
+
+```bash
 pnpm --filter api exec prisma generate
-pnpm --filter api exec prisma migrate dev
-```
-
----
-
-## 🔐 Environment Variables
-
-### `apps/api/.env`
-
-| Variable            | Description                       | Example                                               |
-| ------------------- | --------------------------------- | ----------------------------------------------------- |
-| `DATABASE_URL`      | PostgreSQL connection string      | `postgresql://postgres:password@localhost:5432/siklo` |
-| `JWT_ACCESS_TOKEN`  | Secret for signing access tokens  | generate with `openssl rand -hex 32`                  |
-| `JWT_REFRESH_TOKEN` | Secret for signing refresh tokens | generate with `openssl rand -hex 32`                  |
-
-> ⚠️ Never commit `.env` or real secrets to version control. `.gitignore` already excludes it — keep it that way.
-
-### `apps/web`
-
-No `.env` required for local dev by default; the web app calls the API at `http://localhost:3001` (see `src/shared/lib/axios.ts`).
-
----
-
-## ▶️ Running the Project
-
-Open two terminals from the project root:
-
-```bash
-# Terminal 1 — API (http://localhost:3001)
-pnpm api:dev
-
-# Terminal 2 — Web (http://localhost:3000)
-pnpm web:dev
-```
-
----
-
-## 📜 Available Scripts
-
-| Script              | Description                        |
-| ------------------- | ---------------------------------- |
-| `pnpm web:dev`      | Start web in development mode      |
-| `pnpm web:build`    | Build web for production           |
-| `pnpm web:lint`     | Lint the web app                   |
-| `pnpm api:dev`      | Start API in dev mode (hot reload) |
-| `pnpm api:build`    | Build the API for production       |
-| `pnpm api:lint`     | Lint and auto-fix the API          |
-| `pnpm shared:build` | Build the shared-schemas package   |
-
-<details>
-<summary>API-specific scripts (run inside <code>apps/api</code>)</summary>
-
-| Script             | Description                       |
-| ------------------ | --------------------------------- |
-| `pnpm start:dev`   | Start with file watching          |
-| `pnpm start:debug` | Start in debug mode with watching |
-| `pnpm test`        | Run unit tests (Jest)             |
-| `pnpm test:watch`  | Run tests in watch mode           |
-| `pnpm test:cov`    | Run tests with coverage           |
-| `pnpm test:e2e`    | Run end-to-end tests              |
-| `pnpm format`      | Format with Prettier              |
-
-</details>
-
----
-
-## 🐳 Docker
-
-```bash
-# Build & run the web app via Docker Compose
-docker-compose up --build
-
-# Or build/run manually
-docker build -f apps/web/Dockerfile -t siklo-web .
-docker run -p 3000:3000 siklo-web
-```
-
-The Dockerfile uses a multi-stage build (`node:24-alpine`): a builder stage that installs deps and builds `shared-schemas` + `web`, and a runner stage that serves the Next.js standalone output.
-
----
-
-## 🗄 Database
-
-**Models:** `User`, `Group`, `Membership`, `Round`, `Activity`
-
-**Enums:** `BillingCycle` (`DAILY`, `WEEKLY`, `BIMONTHLY`, `MONTHLY`, `QUARTERLY`) · `RoundStatus` (`PENDING`, `PAID`) · `PayoutSequence` (`RANDOM`, `MANUAL`, `FREECHOOSING`) · `ActivityType` (`PAYMENT`, `PAYMENT_OVERDUE`, `PAYMENT_VERIFIED`, `PAYOUT_DISBURSED`, `PENALTY_APPLIED`, `CYCLE_STARTED`, `CYCLE_CLOSED`, `ROTATED`)
-
-```bash
-# Generate Prisma client after schema changes
-pnpm --filter api exec prisma generate
-
-# Create & apply a migration
-pnpm --filter api exec prisma migrate dev --name your_migration_name
-
-# Apply migrations in production
 pnpm --filter api exec prisma migrate deploy
-
-# Open Prisma Studio
-pnpm --filter api exec prisma studio
 ```
 
-> The Prisma client generates to `apps/api/src/generated/prisma/` (git-ignored) — always run `prisma generate` after cloning or pulling schema changes.
+> Run `pnpm shared:build` after editing files in `packages/shared-schemas`, and re-run `pnpm --filter api exec prisma generate` after modifying `apps/api/prisma/schema.prisma`.
 
 ---
 
-## 🧪 Testing
+## Environment Variables
+
+### Backend (`apps/api/.env`)
+
+Validated on startup via `apps/api/src/configs/env.schema.ts`:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Always | PostgreSQL connection URL used at runtime by `@prisma/adapter-pg` |
+| `DIRECT_URL` | Always | Direct PostgreSQL connection URL used by Prisma CLI (`prisma.config.ts`) |
+| `JWT_ACCESS_TOKEN` | Always | Secret (`>= 32` characters) signing the `access_token` HttpOnly cookie JWT |
+| `FRONTEND_URL` | Always | Allowed browser origin for CORS, unsafe-method Origin guard, and Socket.IO |
+| `REDIS_URL` | Always | Redis connection string (e.g. `redis://127.0.0.1:6379`) |
+| `NODE_ENV` | Optional | `development` (default), `test`, or `production` |
+| `PORT` | Optional | API listen port (default `3001`) |
+| `TRUST_PROXY` | Optional | Number of trusted reverse-proxy hops (`0..5`, default `0`) for `req.ip` |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | In `production` | Google Gemini API key; non-prod AI mode lazily imports local Ollama (`qwen3:4b`) |
+| `AWS_ACCESS_KEY_ID` | Optional | Reserved for Post-MVP S3 presigned uploads (`S3Service`) |
+| `AWS_SECRET_ACCESS_KEY` | Optional | Reserved for Post-MVP S3 presigned uploads (`S3Service`) |
+| `AWS_REGION` | Optional | Reserved for Post-MVP S3 presigned uploads (`S3Service`) |
+| `AWS_S3_BUCKET` | Optional | Reserved for Post-MVP S3 presigned uploads (`S3Service`) |
+
+Authentication uses a single `HttpOnly` cookie (`access_token`) backed by `User.sessionVersion` for instant revocation — there is no `JWT_REFRESH_TOKEN`.
+
+### Frontend (`apps/web/.env.local`)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Base URL for Axios REST API requests |
+| `NEXT_PUBLIC_WEBSOCKET_URL` | Falls back to `NEXT_PUBLIC_API_URL` | Socket.IO endpoint for `SocketProvider` |
+
+---
+
+## Running & Scripts
 
 ```bash
-cd apps/api
-pnpm test          # unit tests (Jest)
-pnpm test:watch    # watch mode
-pnpm test:cov      # with coverage
-pnpm test:e2e      # end-to-end (Supertest)
+pnpm api:dev     # NestJS API in watch mode (port 3001)
+pnpm web:dev     # Next.js web app in dev mode (port 3000)
+```
+
+| Root Script | Scope |
+| --- | --- |
+| `pnpm shared:build` | Compile `packages/shared-schemas` (`tsc`) |
+| `pnpm web:dev` | Start Next.js development server |
+| `pnpm web:build` | Build Next.js production bundle |
+| `pnpm web:lint` | Run ESLint on `apps/web` |
+| `pnpm api:dev` | Start NestJS development server |
+| `pnpm api:build` | Build NestJS API (`nest build`) |
+| `pnpm api:lint` | Run ESLint check on `apps/api` (use `pnpm --filter api run lint:fix` to auto-fix) |
+
+Package-level checks:
+
+```bash
+pnpm --filter shared-schemas test
+pnpm --filter api test
+pnpm --filter api test:e2e
+pnpm --filter api exec eslint "src/**/*.ts" "test/**/*.ts"
 ```
 
 ---
 
-## 🩹 Troubleshooting
+## Docker Compose
 
-**Prisma v7 "Cannot find module" / ESM import errors**
-Prisma v7's generated client uses `.js`-suffixed ESM imports internally. If you hit module resolution errors, confirm `apps/api/tsconfig.json` module settings match the generated client's format, and re-run `pnpm --filter api exec prisma generate` after any Prisma or Node version change.
-
-**Jest can't resolve TypeScript path aliases (`@/...`)**
-Jest doesn't read `tsconfig.json` path mappings automatically. Make sure `moduleNameMapper` in the Jest config mirrors the `paths` block in `tsconfig.json` exactly — a common cause of "Cannot find module" errors in tests that pass in dev but fail under Jest.
-
-**`shared-schemas` changes not reflected in web/api**
-Run `pnpm shared:build` after any edit to `packages/shared-schemas` — both apps consume the compiled output, not the source directly.
+- **Local backing services (`docker-compose.yaml`):** Starts `postgres:16-alpine` (`127.0.0.1:5433:5432`) and `redis:7-alpine` (`127.0.0.1:6379:6379`) for host-run `api:dev` and `web:dev`.
+- **Production stack (`docker-compose.prod.yaml`):** Builds and runs `postgres`, `redis`, `api`, and `web`. Put an HTTPS-terminating reverse proxy in front of both services in production so browsers persist `access_token` cookies (`secure: true`, `sameSite: 'none'`).
 
 ---
 
-## 🤝 Contributing
+## Database Schema Summary
 
-- See [`AGENTS.md`](./AGENTS.md) for repo conventions if you're an AI coding agent working in this codebase.
-- Work on feature branches (`feature/<description>`), never commit directly to `main`.
-- Commit messages follow Conventional Commits (`type(scope): summary`).
-- Run `pnpm --filter api test` and `pnpm lint` before opening a PR.
+`apps/api/prisma/schema.prisma` defines 8 models: `User`, `Group`, `Membership`, `Round`, `Payment`, `Activity`, `Notification`, and `Invite` with `21` PostgreSQL `CHECK` constraints, `7` cascading FKs, composite/partial indexes, and `35` migrations. See [`docs/architecture/db-schema.md`](./docs/architecture/db-schema.md) for the authoritative ERD and column reference.
 
 ---
 
-## 📄 License
+## Documentation
 
-ISC
+Full product, requirements, architecture, security, and project-management documentation lives in [`docs/README.md`](./docs/README.md).

@@ -15,11 +15,11 @@ You are an expert full-stack software engineer, technical writer, and code-clean
 
 - **Tech Stack:**
   - **Frontend:** Next.js 16 (App Router), React 19, Tailwind CSS 4, React Hook Form, Axios, TanStack Query
-  - **Backend:** NestJS 11, Prisma 7, PostgreSQL, Passport JWT
+  - **Backend:** NestJS 11, Prisma 7, PostgreSQL, `@nestjs/jwt` + `JwtAuthGuard` (HttpOnly cookie + `sessionVersion`)
   - **Monorepo & Schemas:** pnpm workspaces, TypeScript 5.x, `@siklo/shared-schemas` (Zod v4)
 - **File Structure:**
   - `apps/web/src/` – Frontend Next.js app pages (App Router), layout, styles, feature modules, and shared UI components.
-  - `apps/api/src/` – Backend NestJS modules (auth, users, groups, round, token, settings), app database layer, and commons (guards, decorators, pipes).
+  - `apps/api/src/` – Backend NestJS modules (`activity`, `ai`, `auth`, `groups`, `health`, `invites`, `notifications`, `payments`, `token`, `users`, `websocket`), database/infrastructure layers (`prisma`, `redis`, `rate-limit`, parked `s3`), and commons (guards, decorators, pipes, filters).
   - `packages/shared-schemas/src/` – Shared Zod validation schemas and TypeScript types.
   - `apps/api/test/` – Backend end-to-end integration tests.
 
