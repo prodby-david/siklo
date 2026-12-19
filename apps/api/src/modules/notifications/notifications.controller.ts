@@ -7,6 +7,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '@/commons/guards/jwt-auth.guard';
+import { RateLimitGuard } from '@/commons/guards/rate-limit.guard';
+import { RateLimitPolicy } from '@/commons/decorators/rate-limit.decorator';
 import { CurrentUser } from '@/commons/decorators/current-user.decorator';
 import { NotificationsService } from './notifications.service';
 
@@ -21,7 +23,8 @@ export class NotificationsController {
   }
 
   @Patch(':notificationId/read-status')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('notification-write')
   async markNotificationRead(
     @Param('notificationId', ParseUUIDPipe) notificationId: string,
     @CurrentUser('sub') userId: string,
@@ -33,7 +36,8 @@ export class NotificationsController {
   }
 
   @Patch('read-status')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('notification-write')
   async markAllNotificationsRead(@CurrentUser('sub') userId: string) {
     return this.notificationService.markAllNotificationRead(userId);
   }

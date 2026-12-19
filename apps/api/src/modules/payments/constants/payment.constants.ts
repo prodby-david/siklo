@@ -1,5 +1,0 @@
-export const PAYMENT_STATUS = {
-  PENDING: 'PENDING',
-  VERIFIED: 'VERIFIED',
-  REJECTED: 'REJECTED',
-} as const;

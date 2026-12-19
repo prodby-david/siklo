@@ -9,7 +9,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '@/commons/decorators/current-user.decorator';
+import { RateLimitPolicy } from '@/commons/decorators/rate-limit.decorator';
 import { JwtAuthGuard } from '@/commons/guards/jwt-auth.guard';
+import { RateLimitGuard } from '@/commons/guards/rate-limit.guard';
 import { ZodValidationPipe } from '@/commons/pipes/zod-validation.pipe';
 import { InvitesService } from './invites.service';
 import {
@@ -22,7 +24,8 @@ export class InvitesController {
   constructor(private readonly invitesService: InvitesService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('invite-write')
   async createInvite(
     @CurrentUser('sub') userId: string,
     @Body(new ZodValidationPipe(createInviteSchema))
@@ -38,7 +41,8 @@ export class InvitesController {
   }
 
   @Patch(':id/accept')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('invite-write')
   async acceptInvite(
     @CurrentUser('sub') userId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -47,7 +51,8 @@ export class InvitesController {
   }
 
   @Patch(':id/decline')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('invite-write')
   async declineInvite(
     @CurrentUser('sub') userId: string,
     @Param('id', ParseUUIDPipe) id: string,

@@ -10,56 +10,65 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '@/commons/guards/jwt-auth.guard';
+import { RateLimitGuard } from '@/commons/guards/rate-limit.guard';
+import { RateLimitPolicy } from '@/commons/decorators/rate-limit.decorator';
 import { CurrentUser } from '@/commons/decorators/current-user.decorator';
 import { ZodValidationPipe } from '@/commons/pipes/zod-validation.pipe';
-import { PaymentsService } from './payments.service';
+import { PaymentsSubmissionService } from './services/payments-submission.service';
+import { PaymentsScheduleService } from './services/payments-schedule.service';
+import { PaymentsPayoutService } from './services/payments-payout.service';
 import {
   submitPaymentSchema,
   rejectPaymentSchema,
-  markMemberPaidSchema,
-  markMemberRejectedSchema,
-  requestAdvancePayoutSchema,
   disbursePayoutSchema,
   confirmPayoutReceiptSchema,
   type SubmitPaymentDTO,
   type RejectPaymentDTO,
-  type MarkMemberPaidDTO,
-  type MarkMemberRejectedDTO,
-  type RequestAdvancePayoutDTO,
   type DisbursePayoutDTO,
   type ConfirmPayoutReceiptDTO,
 } from '@siklo/shared-schemas';
 
 @Controller('payments')
 export class PaymentsController {
-  constructor(private readonly paymentsService: PaymentsService) {}
+  constructor(
+    private readonly paymentsSubmissionService: PaymentsSubmissionService,
+    private readonly paymentsScheduleService: PaymentsScheduleService,
+    private readonly paymentsPayoutService: PaymentsPayoutService,
+  ) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('payment-write')
   async submitPayment(
     @Body(new ZodValidationPipe(submitPaymentSchema)) body: SubmitPaymentDTO,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.paymentsService.submitPayment(body, userId);
+    return this.paymentsSubmissionService.submitPayment(body, userId);
   }
 
   @Patch(':paymentId/verification')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('payment-write')
   async verifyPayment(
     @Param('paymentId', ParseUUIDPipe) paymentId: string,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.paymentsService.verifyPayment(paymentId, userId);
+    return this.paymentsSubmissionService.verifyPayment(paymentId, userId);
   }
 
   @Patch(':paymentId/rejection')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('payment-write')
   async rejectPayment(
     @Param('paymentId', ParseUUIDPipe) paymentId: string,
     @Body(new ZodValidationPipe(rejectPaymentSchema)) body: RejectPaymentDTO,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.paymentsService.rejectPayment(paymentId, body, userId);
+    return this.paymentsSubmissionService.rejectPayment(
+      paymentId,
+      body,
+      userId,
+    );
   }
 
   @Get()
@@ -69,76 +78,34 @@ export class PaymentsController {
     groupId: string | undefined,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.paymentsService.getPendingPayments(groupId, userId);
+    return this.paymentsScheduleService.getPendingPayments(groupId, userId);
   }
 
   @Get('nearest-due')
   @UseGuards(JwtAuthGuard)
   async getNearestUnpaidContribution(@CurrentUser('sub') userId: string) {
-    return this.paymentsService.getNearestUnpaidContribution(userId);
-  }
-
-  @Post('manual')
-  @UseGuards(JwtAuthGuard)
-  async markMemberPaid(
-    @Body(new ZodValidationPipe(markMemberPaidSchema))
-    body: MarkMemberPaidDTO,
-    @CurrentUser('sub') userId: string,
-  ) {
-    return this.paymentsService.markMemberPaid(
-      body.groupId,
-      body.memberUserId,
-      userId,
-      body.cycleNumber,
-      body.referenceNumber,
-      body.proofUrl,
-    );
-  }
-
-  @Post('manual-rejections')
-  @UseGuards(JwtAuthGuard)
-  async markMemberRejected(
-    @Body(new ZodValidationPipe(markMemberRejectedSchema))
-    body: MarkMemberRejectedDTO,
-    @CurrentUser('sub') userId: string,
-  ) {
-    return this.paymentsService.markMemberRejected(
-      body.groupId,
-      body.memberUserId,
-      userId,
-      body.reason,
-      body.cycleNumber,
-      body.rejectionProofUrl,
-    );
-  }
-
-  @Post('payout-requests')
-  @UseGuards(JwtAuthGuard)
-  async requestAdvancePayout(
-    @Body(new ZodValidationPipe(requestAdvancePayoutSchema))
-    body: RequestAdvancePayoutDTO,
-    @CurrentUser('sub') userId: string,
-  ) {
-    return this.paymentsService.requestAdvancePayout(body, userId);
+    return this.paymentsScheduleService.getNearestUnpaidContribution(userId);
   }
 
   @Post('disbursements')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('payment-write')
   async disbursePayout(
     @Body(new ZodValidationPipe(disbursePayoutSchema))
     body: DisbursePayoutDTO,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.paymentsService.disbursePayout(body, userId);
+    return this.paymentsPayoutService.disbursePayout(body, userId);
   }
 
   @Post('receipts')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('payment-write')
   async confirmPayoutReceipt(
     @Body(new ZodValidationPipe(confirmPayoutReceiptSchema))
     body: ConfirmPayoutReceiptDTO,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.paymentsService.confirmPayoutReceipt(body, userId);
+    return this.paymentsPayoutService.confirmPayoutReceipt(body, userId);
   }
 }

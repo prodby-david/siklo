@@ -15,6 +15,7 @@ import { HealthModule } from './modules/health/health.module';
 import { InvitesModule } from './modules/invites/invites.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module';
+import { S3Module } from './infrastructure/s3/s3.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module';
     InvitesModule,
     RedisModule,
     RateLimitModule,
+    S3Module,
   ],
 })
 export class AppModule {}

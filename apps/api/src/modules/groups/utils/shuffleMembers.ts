@@ -1,8 +1,9 @@
+import { randomInt } from 'node:crypto';
+
 export const shuffle = (array: number[]) => {
   let currentIndex = array.length;
-  let randomIndex: number;
   while (currentIndex !== 0) {
-    randomIndex = Math.floor(Math.random() * currentIndex);
+    const randomIndex = randomInt(currentIndex);
     currentIndex--;
     [array[currentIndex], array[randomIndex]] = [
       array[randomIndex],

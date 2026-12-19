@@ -11,70 +11,78 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '@/commons/guards/jwt-auth.guard';
+import { RateLimitGuard } from '@/commons/guards/rate-limit.guard';
+import { RateLimitPolicy } from '@/commons/decorators/rate-limit.decorator';
 import { CurrentUser } from '@/commons/decorators/current-user.decorator';
 import { ZodValidationPipe } from '@/commons/pipes/zod-validation.pipe';
-import { GroupsService } from './groups.service';
+import { GroupsCoreService } from './services/groups-core.service';
+import { GroupsCycleService } from './services/groups-cycle.service';
+import { GroupsMembersService } from './services/groups-members.service';
+import { GroupsTurnsService } from './services/groups-turns.service';
 import {
   createGroupSchema,
   joinGroupBodySchema,
   updateGroupSchema,
-  updateMemberPaymentPreferenceSchema,
+  groupStatusQuerySchema,
   sendAnnouncementSchema,
   selectSlotSchema,
   type CreateGroupDTO as CreateGroupData,
   type JoinGroupBodyDTO,
   type UpdateGroupDTO,
-  type UpdateMemberPaymentPreferenceDTO,
+  type GroupStatusQuery,
   type SendAnnouncementDTO,
   type SelectSlotDTO,
 } from '@siklo/shared-schemas';
 
 @Controller('groups')
 export class GroupsController {
-  constructor(private readonly groupsService: GroupsService) {}
+  constructor(
+    private readonly groupsCoreService: GroupsCoreService,
+    private readonly groupsCycleService: GroupsCycleService,
+    private readonly groupsMembersService: GroupsMembersService,
+    private readonly groupsTurnsService: GroupsTurnsService,
+  ) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('group-write')
   async createGroup(
     @Body(new ZodValidationPipe(createGroupSchema))
     createGroupDto: CreateGroupData,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.createGroup(createGroupDto, userId);
+    return this.groupsCoreService.createGroup(createGroupDto, userId);
   }
 
   @Post('memberships')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('group-write')
   async joinGroup(
     @Body(new ZodValidationPipe(joinGroupBodySchema))
     joinGroupDto: JoinGroupBodyDTO,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.joinGroup(joinGroupDto, userId);
+    return this.groupsMembersService.joinGroup(joinGroupDto, userId);
   }
 
   @Post(':id/cycles')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('group-write')
   async startGroupCycle(
     @Param('id', ParseUUIDPipe) groupId: string,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.startGroupCycle(groupId, userId);
+    return this.groupsCycleService.startGroupCycle(groupId, userId);
   }
 
   @Get()
   @UseGuards(JwtAuthGuard)
   async getUserGroup(
     @CurrentUser('sub') userId: string,
-    @Query('status') status?: string,
+    @Query('status', new ZodValidationPipe(groupStatusQuerySchema))
+    status?: GroupStatusQuery,
   ) {
-    return this.groupsService.getUsersGroup(userId, status);
-  }
-
-  @Get('invite-previews/:inviteCode')
-  @UseGuards(JwtAuthGuard)
-  async getGroupByInviteCodePreview(@Param('inviteCode') inviteCode: string) {
-    return this.groupsService.getGroupByInviteCodePreview(inviteCode);
+    return this.groupsCoreService.getUsersGroup(userId, status);
   }
 
   @Get(':id')
@@ -83,72 +91,70 @@ export class GroupsController {
     @Param('id', ParseUUIDPipe) groupId: string,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.getGroupById(groupId, userId);
-  }
-
-  @Patch(':id/members/me/payment-preference')
-  @UseGuards(JwtAuthGuard)
-  async updateMemberPaymentPreference(
-    @Param('id', ParseUUIDPipe) groupId: string,
-    @Body(new ZodValidationPipe(updateMemberPaymentPreferenceSchema))
-    body: UpdateMemberPaymentPreferenceDTO,
-    @CurrentUser('sub') userId: string,
-  ) {
-    return this.groupsService.updateMemberPaymentPreference(
-      groupId,
-      body,
-      userId,
-    );
+    return this.groupsCoreService.getGroupById(groupId, userId);
   }
 
   @Post(':id/announcements')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('group-write')
   async sendAnnouncement(
     @Param('id', ParseUUIDPipe) groupId: string,
     @Body(new ZodValidationPipe(sendAnnouncementSchema))
     body: SendAnnouncementDTO,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.sendAnnouncement(groupId, body.message, userId);
+    return this.groupsTurnsService.sendAnnouncement(
+      groupId,
+      body.message,
+      userId,
+    );
   }
 
   @Delete(':id/members/:memberUserId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('group-write')
   async removeMember(
     @Param('id', ParseUUIDPipe) groupId: string,
     @Param('memberUserId', ParseUUIDPipe) memberUserId: string,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.removeMember(groupId, memberUserId, userId);
+    return this.groupsMembersService.removeMember(
+      groupId,
+      memberUserId,
+      userId,
+    );
   }
 
   @Patch(':id/members/me/slot')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('group-write')
   async selectSlot(
     @Param('id', ParseUUIDPipe) groupId: string,
     @Body(new ZodValidationPipe(selectSlotSchema))
     body: SelectSlotDTO,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.selectSlot(groupId, body.position, userId);
+    return this.groupsTurnsService.selectSlot(groupId, body.position, userId);
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('group-write')
   async deleteGroup(
     @Param('id', ParseUUIDPipe) groupId: string,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.deleteGroup(groupId, userId);
+    return this.groupsCoreService.deleteGroup(groupId, userId);
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimitPolicy('group-write')
   async updateGroup(
     @Param('id', ParseUUIDPipe) groupId: string,
     @Body(new ZodValidationPipe(updateGroupSchema)) body: UpdateGroupDTO,
     @CurrentUser('sub') userId: string,
   ) {
-    return this.groupsService.updateGroup(groupId, body, userId);
+    return this.groupsCoreService.updateGroup(groupId, body, userId);
   }
 }

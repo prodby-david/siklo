@@ -17,6 +17,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
     this.client = new Redis(redisUrl, {
       maxRetriesPerRequest: 2,
+      enableOfflineQueue: false,
+      connectTimeout: 3000,
     });
 
     this.client.on('error', (error) => {
@@ -25,12 +27,23 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit(): Promise<void> {
-    await this.client.ping();
-    this.logger.log('Redis client connected.');
+    try {
+      await this.client.ping();
+      this.logger.log('Redis client connected.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Redis unavailable during startup: ${message}`);
+    }
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.client.quit();
-    this.logger.log('Redis client disconnected.');
+    try {
+      await this.client.quit();
+      this.logger.log('Redis client disconnected.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Error disconnecting Redis client: ${message}`);
+      this.client.disconnect();
+    }
   }
 }

@@ -12,17 +12,23 @@ export class NotificationsRepository {
     });
   }
 
+  async createNotificationsMany(dtos: CreateNotificationDTO[]) {
+    if (dtos.length === 0) return [];
+    return this.prisma.notification.createManyAndReturn({
+      data: dtos,
+    });
+  }
+
   async getUserNotification(userId: string) {
-    const userNotifications = await this.prisma.notification.findMany({
+    return this.prisma.notification.findMany({
       where: {
         userId,
       },
       orderBy: {
         createdAt: 'desc',
       },
+      take: 50,
     });
-
-    return userNotifications;
   }
 
   async markNotificationRead(notificationId: string, userId: string) {

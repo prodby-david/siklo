@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@/generated/prisma/client';
 import { GroupsTurnsService } from './groups-turns.service';
 import { GroupsCoreService } from './groups-core.service';
 import { GroupsRepository } from '../groups.repository';
@@ -8,22 +9,28 @@ import { ActivityService } from '../../activity/activity.service';
 
 describe('GroupsTurnsService', () => {
   let service: GroupsTurnsService;
-  let groupsCoreService: { getExistingGroup: jest.Mock };
-  let groupsRepository: { findMembershipByPosition: jest.Mock };
-  let activityService: { createActivity: jest.Mock };
+  let groupsCoreService: { getGroupAccessSummary: jest.Mock };
+  let groupsRepository: { lockGroupForUpdate: jest.Mock };
+  let activityService: {
+    createActivity: jest.Mock;
+    broadcastActivity: jest.Mock;
+  };
   let prisma: { $transaction: jest.Mock };
 
   beforeEach(async () => {
     groupsCoreService = {
-      getExistingGroup: jest.fn(),
+      getGroupAccessSummary: jest.fn(),
     };
 
     groupsRepository = {
-      findMembershipByPosition: jest.fn(),
+      lockGroupForUpdate: jest.fn().mockResolvedValue([]),
     };
 
     activityService = {
-      createActivity: jest.fn().mockResolvedValue({}),
+      createActivity: jest
+        .fn()
+        .mockResolvedValue({ id: 'act-1', groupId: 'group-1' }),
+      broadcastActivity: jest.fn(),
     };
 
     prisma = {
@@ -43,61 +50,134 @@ describe('GroupsTurnsService', () => {
     service = module.get<GroupsTurnsService>(GroupsTurnsService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  describe('selectSlot', () => {
+    it('throws ForbiddenException when non-participating organizer attempts to pick a slot', async () => {
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-1',
+              organizerId: 'org-1',
+              startDate: null,
+              payoutSequence: 'FREECHOOSING',
+              maxMembers: 5,
+              memberships: [{ id: 'm1', userId: 'member-1', position: 1 }],
+            }),
+          },
+        }),
+      );
+
+      await expect(service.selectSlot('group-1', 2, 'org-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('returns early without creating duplicate activity when selecting current slot', async () => {
+      const membershipUpdate = jest.fn();
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-1',
+              organizerId: 'org-1',
+              startDate: null,
+              payoutSequence: 'FREECHOOSING',
+              maxMembers: 5,
+              memberships: [{ id: 'm1', userId: 'member-1', position: 2 }],
+            }),
+          },
+          membership: { update: membershipUpdate },
+        }),
+      );
+
+      const result = await service.selectSlot('group-1', 2, 'member-1');
+
+      expect(result).toEqual({
+        message: 'Slot selected successfully',
+        position: 2,
+      });
+      expect(membershipUpdate).not.toHaveBeenCalled();
+      expect(activityService.createActivity).not.toHaveBeenCalled();
+      expect(activityService.broadcastActivity).not.toHaveBeenCalled();
+    });
+
+    it('updates slot, creates activity in tx, broadcasts post-commit, and maps P2002 to ConflictException', async () => {
+      const membershipUpdate = jest.fn().mockResolvedValue({});
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-1',
+              organizerId: 'org-1',
+              startDate: null,
+              payoutSequence: 'FREECHOOSING',
+              maxMembers: 5,
+              memberships: [{ id: 'm1', userId: 'member-1', position: 1 }],
+            }),
+          },
+          membership: { update: membershipUpdate },
+        }),
+      );
+
+      const result = await service.selectSlot('group-1', 3, 'member-1');
+      expect(result.position).toBe(3);
+      expect(activityService.broadcastActivity).toHaveBeenCalledTimes(1);
+
+      membershipUpdate.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+          code: 'P2002',
+          clientVersion: '7.0.0',
+        }),
+      );
+
+      await expect(
+        service.selectSlot('group-1', 4, 'member-1'),
+      ).rejects.toThrow(ConflictException);
+    });
   });
 
   describe('sendAnnouncement', () => {
-    it('should post announcement successfully', async () => {
-      const groupId = 'group-1';
-      const organizerUserId = 'organizer-1';
-      const message = 'Hello group members!';
-
-      groupsCoreService.getExistingGroup.mockResolvedValue({
-        id: groupId,
-        organizerId: organizerUserId,
+    it('posts announcement successfully', async () => {
+      groupsCoreService.getGroupAccessSummary.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'organizer-1',
       });
 
       const result = await service.sendAnnouncement(
-        groupId,
-        message,
-        organizerUserId,
+        'group-1',
+        'Hello group members!',
+        'organizer-1',
       );
 
       expect(result.message).toBe('Announcement posted successfully');
     });
 
-    it('should throw ForbiddenException if user is not organizer', async () => {
-      const groupId = 'group-1';
-
-      groupsCoreService.getExistingGroup.mockResolvedValue({
-        id: groupId,
+    it('throws ForbiddenException if user is not organizer', async () => {
+      groupsCoreService.getGroupAccessSummary.mockResolvedValue({
+        id: 'group-1',
         organizerId: 'organizer-1',
       });
 
       await expect(
-        service.sendAnnouncement(groupId, 'Hello', 'not-organizer'),
+        service.sendAnnouncement('group-1', 'Hello', 'not-organizer'),
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('should throw ConflictException when group cycle is already complete', async () => {
-      const groupId = 'group-1';
-      const organizerUserId = 'organizer-1';
-
-      groupsCoreService.getExistingGroup.mockResolvedValue({
-        id: groupId,
-        organizerId: organizerUserId,
+    it('throws ConflictException when group cycle is already complete', async () => {
+      groupsCoreService.getGroupAccessSummary.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'organizer-1',
         startDate: new Date(),
         cycleDuration: 1,
         maxMembers: 1,
         organizerFeeAmount: 0,
-        memberships: [{ userId: organizerUserId }],
-        payments: [{ status: 'VERIFIED', userId: organizerUserId }],
+        memberships: [{ userId: 'organizer-1' }],
+        payments: [{ status: 'VERIFIED', userId: 'organizer-1' }],
         rounds: [{ status: 'RECEIVED' }],
       });
 
       await expect(
-        service.sendAnnouncement(groupId, 'Cycle done notice', organizerUserId),
+        service.sendAnnouncement('group-1', 'Cycle done notice', 'organizer-1'),
       ).rejects.toThrow(ConflictException);
       expect(activityService.createActivity).not.toHaveBeenCalled();
     });

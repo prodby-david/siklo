@@ -5,12 +5,18 @@ import {
   Res,
   Req,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { signInSchema, type SignInDTO } from '@siklo/shared-schemas';
 import type { Response, Request } from 'express';
 import { ZodValidationPipe } from '@/commons/pipes/zod-validation.pipe';
-import { getAccessTokenCookieOptions } from './auth.constants';
+import { RateLimitGuard } from '@/commons/guards/rate-limit.guard';
+import { RateLimitPolicy } from '@/commons/decorators/rate-limit.decorator';
+import {
+  ACCESS_TOKEN_MAX_AGE_MS,
+  getAccessTokenCookieOptions,
+} from './auth.constants';
 import { RateLimitService } from '@/infrastructure/rate-limit/rate-limit.service';
 
 @Controller('auth')
@@ -28,16 +34,18 @@ export class AuthController {
   ) {
     const ip = req.ip ?? 'unknown';
 
-    await this.rateLimitService.checkLoginAllowed(ip);
+    await this.rateLimitService.checkLoginAllowed(ip, data.email);
 
     try {
       const user = await this.authService.signIn(data);
+
+      await this.rateLimitService.resetLoginAttempts(ip, data.email);
 
       const cookieOptions = getAccessTokenCookieOptions();
 
       res.cookie('access_token', user.accessToken, {
         ...cookieOptions,
-        maxAge: 24 * 60 * 60 * 1000,
+        maxAge: ACCESS_TOKEN_MAX_AGE_MS,
       });
 
       return {
@@ -45,7 +53,7 @@ export class AuthController {
       };
     } catch (error) {
       if (error instanceof UnauthorizedException) {
-        await this.rateLimitService.consumeLoginFailure(ip);
+        await this.rateLimitService.consumeLoginFailure(ip, data.email);
       }
 
       throw error;
@@ -53,7 +61,14 @@ export class AuthController {
   }
 
   @Post('signout')
-  async signOut(@Res({ passthrough: true }) res: Response) {
+  @UseGuards(RateLimitGuard)
+  @RateLimitPolicy('auth-signout')
+  async signOut(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const accessToken = req.cookies?.access_token as string | undefined;
+    await this.authService.signOut(accessToken);
     res.clearCookie('access_token', getAccessTokenCookieOptions());
 
     return {

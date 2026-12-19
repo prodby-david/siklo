@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 export interface JwtPayload {
   sub: string;
   sessionVersion: number;
+  exp?: number;
 }
 
 @Injectable()
@@ -16,10 +17,7 @@ export class TokenService {
       sessionVersion,
     };
 
-    const accessToken = await this.token.signAsync(payload, {
-      secret: process.env.JWT_ACCESS_TOKEN,
-      expiresIn: '1d',
-    });
+    const accessToken = await this.token.signAsync(payload);
 
     return {
       accessToken,
@@ -27,8 +25,6 @@ export class TokenService {
   }
 
   async verifyAccessToken(token: string): Promise<JwtPayload> {
-    return await this.token.verifyAsync<JwtPayload>(token, {
-      secret: process.env.JWT_ACCESS_TOKEN,
-    });
+    return await this.token.verifyAsync<JwtPayload>(token);
   }
 }

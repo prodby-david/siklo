@@ -26,14 +26,17 @@ import { PrismaService } from '@/database/prisma.service';
 
 describe('AiController', () => {
   let controller: AiController;
+  let aiService: { handleMessage: jest.Mock };
 
   beforeEach(async () => {
+    aiService = { handleMessage: jest.fn() };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AiController],
       providers: [
         {
           provide: AiService,
-          useValue: { handleMessage: jest.fn() },
+          useValue: aiService,
         },
         {
           provide: JwtService,
@@ -51,5 +54,54 @@ describe('AiController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('forwards messages and userId to AiService', async () => {
+    const body = {
+      messages: [
+        {
+          id: 'msg-1',
+          role: 'user' as const,
+          parts: [{ type: 'text' as const, text: 'Hello' }],
+        },
+      ],
+    };
+    aiService.handleMessage.mockResolvedValue({
+      text: 'Hi there!',
+      toolResults: [],
+    });
+
+    const result = await controller.chatAI(body, 'user-1');
+
+    expect(aiService.handleMessage).toHaveBeenCalledWith(
+      body.messages,
+      'user-1',
+    );
+    expect(result).toEqual({
+      reply: 'Hi there!',
+      toolResults: [],
+    });
+  });
+
+  it('returns fallback reply when model output text is empty', async () => {
+    const body = {
+      messages: [
+        {
+          role: 'user' as const,
+          parts: [{ type: 'text' as const, text: 'Create group' }],
+        },
+      ],
+    };
+    aiService.handleMessage.mockResolvedValue({
+      text: '',
+      toolResults: [{ action: 'CREATE_GROUP' }],
+    });
+
+    const result = await controller.chatAI(body, 'user-1');
+
+    expect(result).toEqual({
+      reply: 'I understood your request. How else can I assist you?',
+      toolResults: [{ action: 'CREATE_GROUP' }],
+    });
   });
 });

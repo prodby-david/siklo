@@ -38,10 +38,10 @@ describe('TokenService', () => {
         accessToken: 'mock-access-token',
       });
       expect(jwtService.signAsync).toHaveBeenCalledTimes(1);
-      expect(jwtService.signAsync).toHaveBeenCalledWith(
-        { sub: 'user-123', sessionVersion: 2 },
-        { secret: process.env.JWT_ACCESS_TOKEN, expiresIn: '1d' },
-      );
+      expect(jwtService.signAsync).toHaveBeenCalledWith({
+        sub: 'user-123',
+        sessionVersion: 2,
+      });
     });
   });
 
@@ -53,9 +53,7 @@ describe('TokenService', () => {
       const result = await service.verifyAccessToken('some-token');
 
       expect(result).toEqual(mockPayload);
-      expect(jwtService.verifyAsync).toHaveBeenCalledWith('some-token', {
-        secret: process.env.JWT_ACCESS_TOKEN,
-      });
+      expect(jwtService.verifyAsync).toHaveBeenCalledWith('some-token');
     });
   });
 });

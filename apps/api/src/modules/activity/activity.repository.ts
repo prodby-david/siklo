@@ -1,23 +1,34 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@/generated/prisma/client';
+import { ActivityType, Prisma } from '@/generated/prisma/client';
 import { PrismaService } from '@/database/prisma.service';
-import { CreateActivityDTO } from './schema/create-activity.schema';
+
+export interface CreateActivityInput {
+  userId: string;
+  groupId: string;
+  activityType: ActivityType;
+  description: string;
+}
 
 @Injectable()
 export class ActivityRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async createActivity(
-    tx: Prisma.TransactionClient | PrismaService | any,
-    dto: CreateActivityDTO,
+    dto: CreateActivityInput,
+    tx?: Prisma.TransactionClient,
   ) {
     const client = tx ?? this.prisma;
     return client.activity.create({
       data: {
         userId: dto.userId,
         groupId: dto.groupId,
-        activity: dto.activityType as any,
+        activity: dto.activityType,
         description: dto.description,
+      },
+      include: {
+        user: {
+          select: { id: true, name: true },
+        },
       },
     });
   }

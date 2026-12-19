@@ -34,6 +34,18 @@ export class UsersRepository {
     });
   }
 
+  async findUserAuthProfileById(id: string) {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        password: true,
+        sessionVersion: true,
+      },
+    });
+  }
+
   async findUserWithPasswordById(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
@@ -54,26 +66,34 @@ export class UsersRepository {
   }
 
   async changePassword(id: string, password: string) {
-    return this.prisma.$transaction(async (tx) => {
-      return tx.user.update({
-        where: { id },
-        data: {
-          password,
-          sessionVersion: { increment: 1 },
-        },
-        select: {
-          id: true,
-        },
-      });
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        password,
+        sessionVersion: { increment: 1 },
+      },
+      select: {
+        id: true,
+      },
     });
   }
 
-  async updateUserProfile(id: string, data: UserProfileSettingDTO) {
+  async updateUserProfile(
+    id: string,
+    data: Omit<UserProfileSettingDTO, 'currentPassword'>,
+    incrementSessionVersion = false,
+  ) {
     return this.prisma.user.update({
       where: { id },
-      data,
+      data: {
+        ...data,
+        ...(incrementSessionVersion
+          ? { sessionVersion: { increment: 1 } }
+          : {}),
+      },
       select: {
         id: true,
+        sessionVersion: true,
       },
     });
   }

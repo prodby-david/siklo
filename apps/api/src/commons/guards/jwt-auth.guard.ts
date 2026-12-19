@@ -24,25 +24,24 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Access token missing');
     }
 
+    let payload: JwtPayload;
     try {
-      const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: process.env.JWT_ACCESS_TOKEN,
-      });
-
-      const user = await this.prisma.user.findUnique({
-        where: { id: payload.sub },
-        select: { sessionVersion: true },
-      });
-
-      if (!user || user.sessionVersion !== payload.sessionVersion) {
-        throw new UnauthorizedException('Invalid session');
-      }
-
-      request.user = payload;
-
-      return true;
+      payload = await this.jwtService.verifyAsync<JwtPayload>(token);
     } catch {
       throw new UnauthorizedException('Invalid token');
     }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { sessionVersion: true },
+    });
+
+    if (!user || user.sessionVersion !== payload.sessionVersion) {
+      throw new UnauthorizedException('Invalid session');
+    }
+
+    request.user = payload;
+
+    return true;
   }
 }

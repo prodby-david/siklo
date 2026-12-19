@@ -1,26 +1,27 @@
 import { Module } from '@nestjs/common';
 import { GroupsController } from './groups.controller';
-import { GroupsService } from './groups.service';
 import { GroupsRepository } from './groups.repository';
 import { GroupsCoreService } from './services/groups-core.service';
+import { GroupsCycleService } from './services/groups-cycle.service';
 import { GroupsMembersService } from './services/groups-members.service';
 import { GroupsTurnsService } from './services/groups-turns.service';
 import { ActivityModule } from '../activity/activity.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { WebsocketModule } from '../websocket/websocket.module';
 
 @Module({
-  imports: [ActivityModule, NotificationsModule],
+  imports: [ActivityModule, NotificationsModule, WebsocketModule],
   controllers: [GroupsController],
   providers: [
-    GroupsService,
     GroupsRepository,
     GroupsCoreService,
+    GroupsCycleService,
     GroupsMembersService,
     GroupsTurnsService,
   ],
   exports: [
-    GroupsService,
     GroupsCoreService,
+    GroupsCycleService,
     GroupsMembersService,
     GroupsTurnsService,
   ],

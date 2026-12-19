@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
+import { PaymentStatus, RoundStatus } from '@/generated/prisma/client';
 import { PaymentsRepository } from '../payments.repository';
+import { GroupsCoreService } from '../../groups/services/groups-core.service';
 import { GroupWithMembershipsAndRounds } from '../payments.types';
-import { PAYMENT_STATUS } from '../constants/payment.constants';
-import { computeGroupCompletion } from '@/commons/utils/computeGroupCompletion';
+import { computeGroupCompletion } from '@siklo/shared-schemas';
+import { calculateContributionDue } from '../utils/paymentCalculator';
 
 function sortByCycleAndRound<
   T extends { cycleNumber: number; roundNumber: number },
@@ -16,7 +18,35 @@ function sortByCycleAndRound<
 
 @Injectable()
 export class PaymentsScheduleService {
-  constructor(private readonly paymentsRepository: PaymentsRepository) {}
+  constructor(
+    private readonly paymentsRepository: PaymentsRepository,
+    private readonly groupsCoreService: GroupsCoreService,
+  ) {}
+
+  async getPendingPayments(groupId?: string, organizerUserId?: string) {
+    if (!organizerUserId) {
+      throw new ForbiddenException(
+        'Authentication required to view pending verification queue',
+      );
+    }
+
+    if (groupId) {
+      const group = await this.groupsCoreService.getGroupAccessSummary(
+        groupId,
+        organizerUserId,
+      );
+      if (group.organizerId !== organizerUserId) {
+        throw new ForbiddenException(
+          'Only the organizer can view pending verification queue',
+        );
+      }
+      return this.paymentsRepository.findPendingPaymentsByGroupId(groupId);
+    }
+
+    return this.paymentsRepository.findPendingPaymentsByOrganizerId(
+      organizerUserId,
+    );
+  }
 
   async getNearestUnpaidContribution(userId: string) {
     const activeGroups =
@@ -34,8 +64,6 @@ export class PaymentsScheduleService {
       nearestDueDate: due.dueDate,
       dueGroupName: due.groupName,
       dueGroupId: due.groupId,
-      nearestGroupName: due.groupName,
-      nearestGroupId: due.groupId,
       activeGroupsCount: nonCompletedGroups.length,
       nextPayoutDate: payout.date,
       nextPayoutAmount: payout.amount,
@@ -68,7 +96,7 @@ export class PaymentsScheduleService {
       const paidRoundIds = new Set(
         (group.payments || [])
           .filter(
-            (p) => p.status === PAYMENT_STATUS.VERIFIED && p.userId === userId,
+            (p) => p.status === PaymentStatus.VERIFIED && p.userId === userId,
           )
           .map((p) => p.roundId),
       );
@@ -78,13 +106,47 @@ export class PaymentsScheduleService {
       );
       if (!nextUnpaid) continue;
 
-      const dueIso = nextUnpaid.targetDate
-        ? new Date(nextUnpaid.targetDate).toISOString()
+      const targetDate = nextUnpaid.targetDate
+        ? new Date(nextUnpaid.targetDate)
         : null;
+      const dueIso = targetDate ? targetDate.toISOString() : null;
 
-      if (!earliestDue || (dueIso && dueIso < (earliestDue.dueDate || ''))) {
+      const hasPaidOrganizerFee = (group.payments || []).some(
+        (p) =>
+          p.status === PaymentStatus.VERIFIED &&
+          p.userId === userId &&
+          (p.organizerFeeAmount ?? 0) > 0,
+      );
+
+      const { totalAmount } = targetDate
+        ? calculateContributionDue({
+            now: new Date(),
+            targetDate,
+            gracePeriodDays: group.gracePeriodDays ?? 0,
+            contributionAmount: group.contributionAmount,
+            latePenaltyAmountRate: group.latePenaltyAmount ?? 0,
+            organizerFeeAmount: group.organizerFeeAmount ?? 0,
+            isOrganizer: group.organizerId === userId,
+            hasPaidOrganizerFee,
+          })
+        : calculateContributionDue({
+            now: new Date(0),
+            targetDate: new Date(0),
+            gracePeriodDays: 0,
+            contributionAmount: group.contributionAmount,
+            latePenaltyAmountRate: 0,
+            organizerFeeAmount: group.organizerFeeAmount ?? 0,
+            isOrganizer: group.organizerId === userId,
+            hasPaidOrganizerFee,
+          });
+
+      if (
+        !earliestDue ||
+        (dueIso !== null &&
+          (!earliestDue.dueDate || dueIso < earliestDue.dueDate))
+      ) {
         earliestDue = {
-          amount: group.contributionAmount,
+          amount: totalAmount,
           dueDate: dueIso,
           groupName: group.name,
           groupId: group.id,
@@ -119,12 +181,13 @@ export class PaymentsScheduleService {
       const membership = group.memberships.find((m) => m.userId === userId);
       if (!membership) continue;
 
-      const payoutAmount = group.contributionAmount * group.maxMembers;
+      const payoutAmount =
+        group.contributionAmount *
+        (group.memberships.length || group.maxMembers);
 
       const nextOwnRound = sortByCycleAndRound(group.rounds ?? []).find(
         (round) =>
-          round.recipientId === userId &&
-          round.status !== ('RECEIVED' as const),
+          round.recipientId === userId && round.status !== RoundStatus.RECEIVED,
       );
       if (!nextOwnRound) continue;
 
@@ -134,7 +197,8 @@ export class PaymentsScheduleService {
 
       if (
         !earliestPayout ||
-        (payoutIso && payoutIso < (earliestPayout.date || ''))
+        (payoutIso !== null &&
+          (!earliestPayout.date || payoutIso < earliestPayout.date))
       ) {
         earliestPayout = {
           date: payoutIso,

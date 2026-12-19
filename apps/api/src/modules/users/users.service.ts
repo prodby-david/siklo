@@ -1,11 +1,14 @@
 import {
+  BadRequestException,
   Injectable,
   ConflictException,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { UsersRepository } from './users.repository';
 import { AuthService } from '../auth/auth.service';
+import { WebsocketService } from '../websocket/websocket.service';
 import {
   type CreateUserDTO,
   type ChangePasswordDTO,
@@ -18,17 +21,8 @@ export class UsersService {
   constructor(
     private readonly usersRepository: UsersRepository,
     private readonly authService: AuthService,
+    @Optional() private readonly websocketService?: WebsocketService,
   ) {}
-
-  private async getExistingUser(userId: string) {
-    const user = await this.usersRepository.findUserById(userId);
-
-    if (!user) {
-      throw new NotFoundException('User not found.');
-    }
-
-    return user;
-  }
 
   private async getExistingUserWithPassword(userId: string) {
     const user = await this.usersRepository.findUserWithPasswordById(userId);
@@ -49,24 +43,77 @@ export class UsersService {
 
     const hashedPassword = await this.authService.hashPassword(user.password);
 
-    await this.usersRepository.createUser({
+    const createdUser = await this.usersRepository.createUser({
       ...user,
       password: hashedPassword,
     });
 
+    const tokens = await this.authService.generateTokensForUser(
+      createdUser.id,
+      0,
+    );
+
     return {
       message: 'Account successfully created.',
+      accessToken: tokens.accessToken,
     };
   }
 
   async getCurrentUserName(userId: string) {
-    return this.getExistingUser(userId);
+    const user = await this.usersRepository.findUserById(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found.');
+    }
+
+    return user;
   }
 
   async updateUserProfile(id: string, dto: UserProfileSettingDTO) {
-    await this.getExistingUser(id);
+    const existingUser = await this.usersRepository.findUserAuthProfileById(id);
 
-    await this.usersRepository.updateUserProfile(id, dto);
+    if (!existingUser) {
+      throw new NotFoundException('User not found.');
+    }
+
+    const { currentPassword, ...profileData } = dto;
+    const isEmailChanged = profileData.email !== existingUser.email;
+
+    if (isEmailChanged) {
+      if (!currentPassword) {
+        throw new BadRequestException(
+          'Current password is required to change your email address.',
+        );
+      }
+
+      const isCurrentPasswordValid = await this.authService.comparePassword(
+        currentPassword,
+        existingUser.password,
+      );
+
+      if (!isCurrentPasswordValid) {
+        throw new BadRequestException('Invalid current password.');
+      }
+    }
+
+    const updated = await this.usersRepository.updateUserProfile(
+      id,
+      profileData,
+      isEmailChanged,
+    );
+
+    if (isEmailChanged) {
+      await this.websocketService?.disconnectUser(id);
+      const tokens = await this.authService.generateTokensForUser(
+        id,
+        updated.sessionVersion,
+      );
+
+      return {
+        message: 'Profile updated successfully.',
+        accessToken: tokens.accessToken,
+      };
+    }
 
     return {
       message: 'Profile updated successfully.',
@@ -88,6 +135,7 @@ export class UsersService {
     const hashedPassword = await this.authService.hashPassword(dto.newPassword);
 
     await this.usersRepository.changePassword(id, hashedPassword);
+    await this.websocketService?.disconnectUser(id);
 
     return {
       message: 'Password changed successfully.',
@@ -95,23 +143,18 @@ export class UsersService {
   }
 
   async updatePaymentAccounts(id: string, dto: PaymentAccountDetailsDTO) {
-    await this.getExistingUser(id);
-
     await this.usersRepository.updatePaymentAccounts(id, dto);
 
     return {
       message: 'Payment accounts updated successfully.',
     };
   }
+
   async getUserByEmail(email: string) {
     const user = await this.usersRepository.findByEmail(email);
     if (!user) {
       throw new NotFoundException('User with this email does not exist.');
     }
     return user;
-  }
-
-  async getUserEmail(email: string) {
-    return this.getUserByEmail(email);
   }
 }

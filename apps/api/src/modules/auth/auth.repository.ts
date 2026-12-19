@@ -15,4 +15,16 @@ export class AuthRepository {
       },
     });
   }
+
+  async incrementSessionVersion(
+    userId: string,
+    expectedSessionVersion: number,
+  ) {
+    return this.prisma.user.updateMany({
+      where: { id: userId, sessionVersion: expectedSessionVersion },
+      data: {
+        sessionVersion: { increment: 1 },
+      },
+    });
+  }
 }

@@ -4,9 +4,10 @@ import { AuthController } from './auth.controller';
 import { TokenModule } from '../token/token.module';
 import { AuthRepository } from './auth.repository';
 import { RateLimitModule } from '@/infrastructure/rate-limit/rate-limit.module';
+import { WebsocketModule } from '../websocket/websocket.module';
 
 @Module({
-  imports: [TokenModule, RateLimitModule],
+  imports: [TokenModule, RateLimitModule, WebsocketModule],
   providers: [AuthService, AuthRepository],
   exports: [AuthService],
   controllers: [AuthController],

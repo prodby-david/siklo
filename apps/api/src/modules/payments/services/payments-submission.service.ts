@@ -9,11 +9,13 @@ import { SubmitPaymentDTO, RejectPaymentDTO } from '@siklo/shared-schemas';
 import { ActivityService } from '../../activity/activity.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PaymentsRepository } from '../payments.repository';
-import { PAYMENT_STATUS } from '../constants/payment.constants';
-import { calculatePenaltyAmount } from '../utils/paymentCalculator';
+import { calculateContributionDue } from '../utils/paymentCalculator';
+import { selectCurrentCollectionRound } from '../utils/selectCurrentCollectionRound';
 import { PrismaService } from '@/database/prisma.service';
 import {
+  PaymentStatus,
   PaymentVerificationSource,
+  Prisma,
   RoundStatus,
 } from '@/generated/prisma/client';
 
@@ -46,7 +48,7 @@ export class PaymentsSubmissionService {
       );
     }
 
-    if (payment.status !== PAYMENT_STATUS.PENDING) {
+    if (payment.status !== PaymentStatus.PENDING) {
       throw new ConflictException(
         `This payment has already been processed and can no longer be ${action}ed`,
       );
@@ -61,196 +63,230 @@ export class PaymentsSubmissionService {
   }
 
   async submitPayment(dto: SubmitPaymentDTO, userId: string) {
-    const round = await this.paymentsRepository.findRoundByRoundId(dto.roundId);
-    if (!round) {
-      throw new NotFoundException('Payment round not found');
-    }
+    const result = await this.prisma.$transaction(async (tx) => {
+      const round = await this.paymentsRepository.findRoundByRoundId(
+        dto.roundId,
+        tx,
+      );
+      if (!round) {
+        throw new NotFoundException('Payment round not found');
+      }
 
-    const group = await this.paymentsRepository.findGroupByGroupId(
-      round.groupId,
-    );
-    if (!group) {
-      throw new NotFoundException('Group not found');
-    }
+      await this.paymentsRepository.lockGroupForUpdate(tx, round.groupId);
 
-    if (!group.startDate) {
-      throw new ConflictException('Group cycle has not started yet');
-    }
+      const group = await this.paymentsRepository.findGroupByGroupId(
+        round.groupId,
+        tx,
+      );
+      if (!group) {
+        throw new NotFoundException('Group not found');
+      }
 
-    if (round.status !== RoundStatus.PENDING) {
-      throw new ConflictException('This payment round is no longer open');
-    }
-
-    const memberCount = group.memberships?.length || group.maxMembers || 1;
-    const currentRound =
-      await this.paymentsRepository.findCurrentCollectionRoundByGroupId(
+      const membership = await this.paymentsRepository.findMembership(
+        userId,
         group.id,
-        memberCount,
+        tx,
       );
-    if (!currentRound || currentRound.id !== round.id) {
-      throw new ConflictException(
-        'Payments are only open for the current round',
-      );
-    }
+      if (!membership) {
+        throw new ForbiddenException('You are not a member of this group');
+      }
 
-    if (!group.allowedPaymentMethods.includes(dto.paymentMethod)) {
-      throw new BadRequestException(
-        'This payment method is not allowed for the group',
-      );
-    }
+      if (!group.startDate) {
+        throw new ConflictException('Group cycle has not started yet');
+      }
 
-    const membership = await this.paymentsRepository.findMembership(
-      userId,
-      group.id,
-    );
-    if (!membership) {
-      throw new ForbiddenException('You are not a member of this group');
-    }
+      if (round.status !== RoundStatus.PENDING) {
+        throw new ConflictException('This payment round is no longer open');
+      }
 
-    const isOrganizerPayment = userId === group.organizerId;
+      const memberCount = group.memberships?.length || group.maxMembers || 1;
 
-    const { savedPayment, cycleNumber, turnNumber } =
-      await this.prisma.$transaction(async (tx) => {
-        const existingPayment =
-          await this.paymentsRepository.findPaymentByGroupRoundAndUser(
-            group.id,
-            round.id,
-            userId,
-            tx,
-          );
-
-        if (
-          existingPayment &&
-          existingPayment.status === PAYMENT_STATUS.VERIFIED
-        ) {
-          throw new ConflictException(
-            'Your contribution for this cycle has already been verified and paid.',
-          );
-        }
-
-        if (
-          existingPayment &&
-          existingPayment.status === PAYMENT_STATUS.PENDING &&
-          !isOrganizerPayment
-        ) {
-          throw new ConflictException(
-            'Your contribution is already awaiting organizer verification.',
-          );
-        }
-
-        const now = new Date();
-        const penaltyAmount = calculatePenaltyAmount(
-          now,
-          round.targetDate,
-          group.gracePeriodDays,
-          group.contributionAmount,
-          group.latePenaltyAmount,
+      if (!group.allowedPaymentMethods.includes(dto.paymentMethod)) {
+        throw new BadRequestException(
+          'This payment method is not allowed for the group',
         );
+      }
 
-        const hasPaidOrganizerFee =
-          await this.paymentsRepository.findPriorVerifiedOrganizerFeePayment(
-            group.id,
-            userId,
-            tx,
-          );
+      const isOrganizerPayment = userId === group.organizerId;
 
-        const isFeeApplicable =
-          !isOrganizerPayment &&
-          (group.organizerFeeAmount || 0) > 0 &&
-          !hasPaidOrganizerFee;
+      const rounds =
+        await this.paymentsRepository.findRoundsWithVerifiedPaymentCounts(
+          group.id,
+          tx,
+        );
+      const currentRound = selectCurrentCollectionRound(rounds, memberCount);
+      if (!currentRound || currentRound.id !== round.id) {
+        throw new ConflictException(
+          'Payments are only open for the current round',
+        );
+      }
 
-        const organizerFeeAmount =
-          isFeeApplicable && dto.includeOrganizerFee === true
-            ? group.organizerFeeAmount || 0
-            : 0;
-
-        const totalAmount =
-          group.contributionAmount + penaltyAmount + organizerFeeAmount;
-
-        const paymentState = isOrganizerPayment
-          ? {
-              status: PAYMENT_STATUS.VERIFIED,
-              verificationSource:
-                PaymentVerificationSource.ORGANIZER_SELF_ATTESTED,
-              verifiedAt: now,
-            }
-          : {
-              status: PAYMENT_STATUS.PENDING,
-              verificationSource: null,
-              verifiedAt: null,
-            };
-
-        const refLabel = dto.referenceNumber
-          ? ` (Ref: ${dto.referenceNumber})`
-          : '';
-
-        const savedPayment = existingPayment
-          ? await this.paymentsRepository.updatePaymentRecord(
-              existingPayment.id,
-              {
-                paymentMethod: dto.paymentMethod,
-                baseAmount: group.contributionAmount,
-                penaltyAmount,
-                organizerFeeAmount,
-                totalAmount,
-                referenceNumber: dto.referenceNumber,
-                proofUrl: dto.proofUrl,
-                rejectionReason: null,
-                rejectionProofUrl: null,
-                ...paymentState,
-              },
-              tx,
-            )
-          : await this.paymentsRepository.createPayment(
-              {
-                groupId: group.id,
-                roundId: round.id,
-                userId,
-                paymentMethod: dto.paymentMethod,
-                baseAmount: group.contributionAmount,
-                penaltyAmount,
-                organizerFeeAmount,
-                totalAmount,
-                referenceNumber: dto.referenceNumber,
-                proofUrl: dto.proofUrl,
-                ...paymentState,
-              },
-              tx,
-            );
-
-        await this.activityService.createActivity(
-          {
-            userId: isOrganizerPayment ? userId : group.organizerId,
-            groupId: group.id,
-            activityType: isOrganizerPayment ? 'PAYMENT_VERIFIED' : 'PAYMENT',
-            description: isOrganizerPayment
-              ? `${membership.user.name} declared their organizer contribution for Cycle #${round.cycleNumber} Turn #${round.roundNumber}${refLabel}.`
-              : `${membership.user.name} submitted payment proof for Cycle #${round.cycleNumber} Turn #${round.roundNumber}${refLabel}`,
-          },
+      const existingPayment =
+        await this.paymentsRepository.findPaymentByGroupRoundAndUser(
+          group.id,
+          round.id,
+          userId,
           tx,
         );
 
-        return {
-          savedPayment,
-          cycleNumber: round.cycleNumber,
-          turnNumber: round.roundNumber,
-        };
-      });
+      if (
+        existingPayment &&
+        existingPayment.status === PaymentStatus.VERIFIED
+      ) {
+        throw new ConflictException(
+          'Your contribution for this cycle has already been verified and paid.',
+        );
+      }
 
-    if (!isOrganizerPayment) {
-      await this.notificationsService.createNotification({
-        userId: group.organizerId,
+      if (
+        existingPayment &&
+        existingPayment.status === PaymentStatus.PENDING &&
+        !isOrganizerPayment
+      ) {
+        throw new ConflictException(
+          'Your contribution is already awaiting organizer verification.',
+        );
+      }
+
+      const now = new Date();
+      const penaltyReferenceTime = existingPayment?.createdAt
+        ? new Date(Math.min(now.getTime(), existingPayment.createdAt.getTime()))
+        : now;
+      const hasPaidOrganizerFee =
+        await this.paymentsRepository.findPriorVerifiedOrganizerFeePayment(
+          group.id,
+          userId,
+          tx,
+        );
+
+      const { penaltyAmount, organizerFeeAmount, totalAmount } =
+        calculateContributionDue({
+          now: penaltyReferenceTime,
+          targetDate: round.targetDate,
+          gracePeriodDays: group.gracePeriodDays,
+          contributionAmount: group.contributionAmount,
+          latePenaltyAmountRate: group.latePenaltyAmount,
+          organizerFeeAmount: group.organizerFeeAmount || 0,
+          isOrganizer: isOrganizerPayment,
+          hasPaidOrganizerFee: Boolean(hasPaidOrganizerFee),
+        });
+
+      const paymentState = isOrganizerPayment
+        ? {
+            status: PaymentStatus.VERIFIED,
+            verificationSource:
+              PaymentVerificationSource.ORGANIZER_SELF_ATTESTED,
+            verifiedAt: now,
+          }
+        : {
+            status: PaymentStatus.PENDING,
+            verificationSource: null,
+            verifiedAt: null,
+          };
+
+      const refLabel = dto.referenceNumber
+        ? ` (Ref: ${dto.referenceNumber})`
+        : '';
+
+      let savedPayment;
+      try {
+        if (existingPayment) {
+          const allowedStatuses = isOrganizerPayment
+            ? [PaymentStatus.REJECTED, PaymentStatus.PENDING]
+            : [PaymentStatus.REJECTED];
+          savedPayment = await this.paymentsRepository.resubmitPaymentRecord(
+            existingPayment.id,
+            allowedStatuses,
+            {
+              paymentMethod: dto.paymentMethod,
+              baseAmount: group.contributionAmount,
+              penaltyAmount,
+              organizerFeeAmount,
+              totalAmount,
+              referenceNumber: dto.referenceNumber,
+              proofUrl: dto.proofUrl,
+              rejectionReason: null,
+              rejectionProofUrl: null,
+              ...paymentState,
+            },
+            tx,
+          );
+
+          if (!savedPayment) {
+            throw new ConflictException(
+              'This payment has already been updated. Please refresh and try again.',
+            );
+          }
+        } else {
+          savedPayment = await this.paymentsRepository.createPayment(
+            {
+              groupId: group.id,
+              roundId: round.id,
+              userId,
+              paymentMethod: dto.paymentMethod,
+              baseAmount: group.contributionAmount,
+              penaltyAmount,
+              organizerFeeAmount,
+              totalAmount,
+              referenceNumber: dto.referenceNumber,
+              proofUrl: dto.proofUrl,
+              ...paymentState,
+            },
+            tx,
+          );
+        }
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        ) {
+          throw new ConflictException(
+            'Your contribution for this round has already been submitted.',
+          );
+        }
+        throw error;
+      }
+
+      const activity = await this.activityService.createActivity(
+        {
+          userId,
+          groupId: group.id,
+          activityType: isOrganizerPayment ? 'PAYMENT_VERIFIED' : 'PAYMENT',
+          description: isOrganizerPayment
+            ? `${membership.user.name} declared their organizer contribution for Cycle #${round.cycleNumber} Turn #${round.roundNumber}${refLabel}.`
+            : `${membership.user.name} submitted payment proof for Cycle #${round.cycleNumber} Turn #${round.roundNumber}${refLabel}`,
+        },
+        tx,
+      );
+
+      return {
+        savedPayment,
+        cycleNumber: round.cycleNumber,
+        turnNumber: round.roundNumber,
+        activity,
         groupId: group.id,
+        organizerId: group.organizerId,
+        memberName: membership.user.name,
+        isOrganizerPayment,
+      };
+    });
+
+    this.activityService.broadcastActivity(result.activity);
+
+    if (!result.isOrganizerPayment) {
+      await this.notificationsService.createNotification({
+        userId: result.organizerId,
+        groupId: result.groupId,
         notificationType: 'PAYMENT',
-        description: `${membership.user.name} submitted payment proof for Cycle #${cycleNumber} (Turn #${turnNumber}). Please review and verify.`,
+        description: `${result.memberName} submitted payment proof for Cycle #${result.cycleNumber} (Turn #${result.turnNumber}). Please review and verify.`,
       });
     }
 
     return {
-      message: isOrganizerPayment
+      message: result.isOrganizerPayment
         ? 'Organizer contribution recorded as self-attested'
         : 'Payment proof submitted successfully',
-      payment: savedPayment,
+      payment: result.savedPayment,
     };
   }
 
@@ -262,31 +298,42 @@ export class PaymentsSubmissionService {
         'verify',
       );
 
-    const updatedPayment = await this.prisma.$transaction(async (tx) => {
-      const verified =
-        await this.paymentsRepository.updatePaymentStatusVerified(
-          paymentId,
+    const { updatedPayment, activity } = await this.prisma.$transaction(
+      async (tx) => {
+        const verified =
+          await this.paymentsRepository.updatePaymentStatusVerified(
+            paymentId,
+            payment.updatedAt,
+            tx,
+          );
+
+        if (!verified) {
+          throw new ConflictException(
+            'This payment has already been processed and can no longer be verified',
+          );
+        }
+
+        const activity = await this.activityService.createActivity(
+          {
+            userId: payment.userId,
+            groupId: payment.groupId,
+            activityType: 'PAYMENT_VERIFIED',
+            description: `${memberName}'s payment for Turn #${turnNum} (Cycle ${cycleNum}) was verified and approved by organizer.`,
+          },
           tx,
         );
 
-      await this.activityService.createActivity(
-        {
-          userId: payment.userId,
-          groupId: payment.groupId,
-          activityType: 'PAYMENT_VERIFIED',
-          description: `${memberName}'s payment for Turn #${turnNum} (Cycle ${cycleNum}) was verified and approved by organizer.`,
-        },
-        tx,
-      );
+        return { updatedPayment: verified, activity };
+      },
+    );
 
-      return verified;
-    });
+    this.activityService.broadcastActivity(activity);
 
     await this.notificationsService.createNotification({
       userId: payment.userId,
       groupId: payment.groupId,
       notificationType: 'PAYMENT',
-      description: `Your payment of ₱${payment.totalAmount.toLocaleString()} for Turn #${turnNum} (Cycle ${cycleNum}) was approved and verified by the organizer.`,
+      description: `Your payment of ₱${updatedPayment.totalAmount.toLocaleString()} for Turn #${turnNum} (Cycle ${cycleNum}) was approved and verified by the organizer.`,
     });
 
     return {
@@ -307,27 +354,38 @@ export class PaymentsSubmissionService {
         'reject',
       );
 
-    const updatedPayment = await this.prisma.$transaction(async (tx) => {
-      const rejected =
-        await this.paymentsRepository.updatePaymentStatusRejected(
-          paymentId,
-          dto.rejectionReason,
-          dto.rejectionProofUrl,
+    const { updatedPayment, activity } = await this.prisma.$transaction(
+      async (tx) => {
+        const rejected =
+          await this.paymentsRepository.updatePaymentStatusRejected(
+            paymentId,
+            payment.updatedAt,
+            dto.rejectionReason,
+            dto.rejectionProofUrl,
+            tx,
+          );
+
+        if (!rejected) {
+          throw new ConflictException(
+            'This payment has already been processed and can no longer be rejected',
+          );
+        }
+
+        const activity = await this.activityService.createActivity(
+          {
+            userId: payment.userId,
+            groupId: payment.groupId,
+            activityType: 'PAYMENT_REJECTED',
+            description: `${memberName}'s payment for Turn #${turnNum} (Cycle ${cycleNum}) was rejected: ${dto.rejectionReason}`,
+          },
           tx,
         );
 
-      await this.activityService.createActivity(
-        {
-          userId: payment.userId,
-          groupId: payment.groupId,
-          activityType: 'PAYMENT_REJECTED',
-          description: `${memberName}'s payment for Turn #${turnNum} (Cycle ${cycleNum}) was rejected: ${dto.rejectionReason}`,
-        },
-        tx,
-      );
+        return { updatedPayment: rejected, activity };
+      },
+    );
 
-      return rejected;
-    });
+    this.activityService.broadcastActivity(activity);
 
     await this.notificationsService.createNotification({
       userId: payment.userId,

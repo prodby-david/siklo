@@ -1,4 +1,4 @@
-import { COMPLETED_ROUND_STATUSES } from './computeGroupCompletion';
+import { COMPLETED_ROUND_STATUSES } from '@siklo/shared-schemas';
 
 export interface NextPayoutRoundInput {
   cycleNumber: number;

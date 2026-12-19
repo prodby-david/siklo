@@ -3,12 +3,13 @@ import {
   ConflictException,
   ForbiddenException,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@/generated/prisma/client';
 import { GroupsCoreService } from './groups-core.service';
 import { GroupsRepository } from '../groups.repository';
 import { PrismaService } from '@/database/prisma.service';
 import { ActivityService } from '../../activity/activity.service';
-import { NotificationsService } from '../../notifications/notifications.service';
 
 jest.mock('@/commons/utils/generateInviteCode', () => ({
   __esModule: true,
@@ -18,19 +19,22 @@ jest.mock('@/commons/utils/generateInviteCode', () => ({
 describe('GroupsCoreService', () => {
   let service: GroupsCoreService;
   let groupsRepository: {
+    lockGroupForUpdate: jest.Mock;
+    lockUserForUpdate: jest.Mock;
     findGroupByName: jest.Mock;
-    createGroup: jest.Mock;
     getUserGroup: jest.Mock;
     getGroupById: jest.Mock;
-    findGroupByInviteCode: jest.Mock;
-    getGroupPreviewByInviteCode: jest.Mock;
+    findGroupAccessSummary: jest.Mock;
     createMembership: jest.Mock;
-    countUserMemberships: jest.Mock;
     updateGroup: jest.Mock;
+    findGroupForInvite: jest.Mock;
     findOwnedGroupsForPlanLimit: jest.Mock;
+    findUserMembershipsForGroupLimit: jest.Mock;
   };
-  let activityService: { createActivity: jest.Mock };
-  let notificationService: { createNotification: jest.Mock };
+  let activityService: {
+    createActivity: jest.Mock;
+    broadcastActivity: jest.Mock;
+  };
   let prisma: {
     $transaction: jest.Mock;
     user: { findUnique: jest.Mock };
@@ -38,24 +42,24 @@ describe('GroupsCoreService', () => {
 
   beforeEach(async () => {
     groupsRepository = {
+      lockGroupForUpdate: jest.fn().mockResolvedValue([]),
+      lockUserForUpdate: jest.fn().mockResolvedValue([]),
       findGroupByName: jest.fn(),
-      createGroup: jest.fn(),
       getUserGroup: jest.fn(),
       getGroupById: jest.fn(),
-      findGroupByInviteCode: jest.fn(),
-      getGroupPreviewByInviteCode: jest.fn(),
+      findGroupAccessSummary: jest.fn(),
       createMembership: jest.fn(),
-      countUserMemberships: jest.fn().mockResolvedValue(0),
       updateGroup: jest.fn(),
+      findGroupForInvite: jest.fn(),
       findOwnedGroupsForPlanLimit: jest.fn().mockResolvedValue([]),
+      findUserMembershipsForGroupLimit: jest.fn().mockResolvedValue([]),
     };
 
     activityService = {
-      createActivity: jest.fn().mockResolvedValue({}),
-    };
-
-    notificationService = {
-      createNotification: jest.fn().mockResolvedValue({}),
+      createActivity: jest
+        .fn()
+        .mockResolvedValue({ id: 'act-1', groupId: 'group-1' }),
+      broadcastActivity: jest.fn(),
     };
 
     prisma = {
@@ -70,7 +74,6 @@ describe('GroupsCoreService', () => {
         GroupsCoreService,
         { provide: GroupsRepository, useValue: groupsRepository },
         { provide: ActivityService, useValue: activityService },
-        { provide: NotificationsService, useValue: notificationService },
         { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
@@ -78,388 +81,636 @@ describe('GroupsCoreService', () => {
     service = module.get<GroupsCoreService>(GroupsCoreService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createGroup', () => {
-    it('should create a group successfully', async () => {
-      const dto = {
-        name: 'Core Test Group',
-        description: 'Test Description',
-        contributionAmount: 1000,
-        billingCycle: 'WEEKLY' as const,
-        payoutSequence: 'RANDOM' as const,
-        cycleDuration: 4,
-        maxMembers: 5,
-        allowedPaymentMethods: ['E_WALLET' as const],
-        gracePeriodDays: 0,
-        latePenaltyAmount: 0,
-        isOrganizerParticipating: true,
-        organizerFeeAmount: 0,
-      };
+    const baseDto = {
+      name: 'Core Test Group',
+      description: 'Test Description',
+      contributionAmount: 1000,
+      billingCycle: 'WEEKLY' as const,
+      payoutSequence: 'RANDOM' as const,
+      cycleDuration: 4,
+      maxMembers: 5,
+      allowedPaymentMethods: ['E_WALLET' as const],
+      gracePeriodDays: 0,
+      latePenaltyAmount: 0,
+      isOrganizerParticipating: true,
+      organizerFeeAmount: 0,
+    };
+
+    it('creates a group with startDate: null, locks user, and broadcasts activity post-commit', async () => {
       const userId = 'user-1';
+      const mockCreate = jest
+        .fn()
+        .mockResolvedValue({ id: 'group-1', ...baseDto });
 
       groupsRepository.findGroupByName.mockResolvedValue(null);
-      prisma.$transaction.mockImplementation(async (cb) => {
-        return cb({
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
           user: {
             findUnique: jest.fn().mockResolvedValue({
               id: userId,
               paymentAccounts: { gcashNumber: '09123456789' },
-              subscriptionPlan: 'STARTER',
+              subscriptionPlan: 'FREE',
             }),
           },
-          group: {
-            create: jest.fn().mockResolvedValue({ id: 'group-1', ...dto }),
-          },
-        });
-      });
+          group: { create: mockCreate },
+        }),
+      );
 
-      const result = await service.createGroup(dto, userId);
+      const result = await service.createGroup(baseDto, userId);
 
-      expect(result.message).toBe('Group created successfully');
+      expect(groupsRepository.lockUserForUpdate).toHaveBeenCalledWith(
+        expect.anything(),
+        userId,
+      );
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            startDate: null,
+          }),
+        }),
+      );
+      expect(activityService.broadcastActivity).toHaveBeenCalledTimes(1);
       expect(result.group.id).toBe('group-1');
     });
 
-    it('should create a cash-only group without saved payment accounts', async () => {
-      const dto = {
-        name: 'Cash Only Circle',
-        description: 'Cash test',
-        contributionAmount: 1000,
-        billingCycle: 'WEEKLY' as const,
-        payoutSequence: 'RANDOM' as const,
-        cycleDuration: 4,
-        maxMembers: 5,
-        allowedPaymentMethods: ['CASH' as const],
-        gracePeriodDays: 0,
-        latePenaltyAmount: 0,
-        isOrganizerParticipating: true,
-        organizerFeeAmount: 0,
-      };
+    it('enforces FREE plan maxMembersPerGroup (10) and maxActiveOwnedGroups (1)', async () => {
       const userId = 'user-1';
-
-      groupsRepository.findGroupByName.mockResolvedValue(null);
-      prisma.$transaction.mockImplementation(async (cb) => {
-        return cb({
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
           user: {
             findUnique: jest.fn().mockResolvedValue({
               id: userId,
               paymentAccounts: null,
-              subscriptionPlan: 'STARTER',
+              subscriptionPlan: 'FREE',
             }),
           },
-          group: {
-            create: jest.fn().mockResolvedValue({ id: 'group-cash', ...dto }),
-          },
-        });
-      });
-
-      const result = await service.createGroup(dto, userId);
-
-      expect(result.message).toBe('Group created successfully');
-      expect(result.group.id).toBe('group-cash');
-    });
-
-    it('should throw ForbiddenException when e-wallet is selected without a usable number', async () => {
-      const dto = {
-        name: 'No Setup Group',
-        description: 'Test',
-        contributionAmount: 1000,
-        billingCycle: 'WEEKLY' as const,
-        payoutSequence: 'RANDOM' as const,
-        cycleDuration: 4,
-        maxMembers: 5,
-        allowedPaymentMethods: ['E_WALLET' as const],
-        gracePeriodDays: 0,
-        latePenaltyAmount: 0,
-        isOrganizerParticipating: true,
-        organizerFeeAmount: 0,
-      };
-      const userId = 'user-1';
-
-      prisma.$transaction.mockImplementation(async (cb) => {
-        return cb({
-          user: {
-            findUnique: jest.fn().mockResolvedValue({
-              id: userId,
-              paymentAccounts: { gcashName: 'Juan' },
-              subscriptionPlan: 'STARTER',
-            }),
-          },
-        });
-      });
-
-      await expect(service.createGroup(dto, userId)).rejects.toThrow(
-        ForbiddenException,
+        }),
       );
+
+      await expect(
+        service.createGroup(
+          { ...baseDto, allowedPaymentMethods: ['CASH'], maxMembers: 11 },
+          userId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      groupsRepository.findOwnedGroupsForPlanLimit.mockResolvedValue([
+        {
+          startDate: null,
+          cycleDuration: 1,
+          maxMembers: 3,
+          organizerId: userId,
+          organizerFeeAmount: 0,
+          memberships: [{ userId }],
+          payments: [],
+          rounds: [],
+        },
+      ]);
+
+      await expect(
+        service.createGroup(
+          { ...baseDto, allowedPaymentMethods: ['CASH'], maxMembers: 5 },
+          userId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
 
-    it('should throw ForbiddenException when bank transfer is selected without a bank account', async () => {
-      const dto = {
-        name: 'Missing Bank Group',
-        description: 'Test',
-        contributionAmount: 1000,
-        billingCycle: 'WEEKLY' as const,
-        payoutSequence: 'RANDOM' as const,
-        cycleDuration: 4,
-        maxMembers: 5,
-        allowedPaymentMethods: ['BANK_TRANSFER' as const],
-        gracePeriodDays: 0,
-        latePenaltyAmount: 0,
-        isOrganizerParticipating: true,
-        organizerFeeAmount: 0,
-      };
+    it('ignores completed owned groups for plan limits and forces organizerFeeAmount to 0 if participating', async () => {
       const userId = 'user-1';
+      const mockCreate = jest.fn().mockResolvedValue({ id: 'group-2' });
 
-      prisma.$transaction.mockImplementation(async (cb) => {
-        return cb({
-          user: {
-            findUnique: jest.fn().mockResolvedValue({
-              id: userId,
-              paymentAccounts: { gcashNumber: '09123456789' },
-              subscriptionPlan: 'STARTER',
-            }),
-          },
-        });
-      });
-
-      await expect(service.createGroup(dto, userId)).rejects.toThrow(
-        ForbiddenException,
-      );
-    });
-
-    it('should throw ConflictException if group name exists', async () => {
-      const dto = {
-        name: 'Existing Group',
-        description: 'Test',
-        contributionAmount: 1000,
-        billingCycle: 'WEEKLY' as const,
-        payoutSequence: 'RANDOM' as const,
-        cycleDuration: 4,
-        maxMembers: 5,
-        allowedPaymentMethods: ['E_WALLET' as const],
-        gracePeriodDays: 0,
-        latePenaltyAmount: 0,
-        isOrganizerParticipating: true,
-        organizerFeeAmount: 0,
-      };
-      const userId = 'user-1';
-
-      prisma.$transaction.mockImplementation(async (cb) => {
-        groupsRepository.findGroupByName.mockResolvedValue({ id: 'existing' });
-        return cb({
-          user: {
-            findUnique: jest.fn().mockResolvedValue({
-              id: userId,
-              paymentAccounts: { gcashNumber: '09123456789' },
-              subscriptionPlan: 'STARTER',
-            }),
-          },
-        });
-      });
-
-      await expect(service.createGroup(dto, userId)).rejects.toThrow(
-        ConflictException,
-      );
-    });
-
-    it('should force organizerFeeAmount to 0 when isOrganizerParticipating is true', async () => {
-      const dto = {
-        name: 'Participating Group',
-        description: 'Test',
-        contributionAmount: 1000,
-        billingCycle: 'WEEKLY' as const,
-        payoutSequence: 'RANDOM' as const,
-        cycleDuration: 4,
-        maxMembers: 5,
-        allowedPaymentMethods: ['E_WALLET' as const],
-        gracePeriodDays: 0,
-        latePenaltyAmount: 0,
-        isOrganizerParticipating: true,
-        organizerFeeAmount: 100,
-      };
-      const userId = 'user-1';
-      const mockCreate = jest.fn().mockImplementation(({ data }) => ({
-        id: 'group-1',
-        ...data,
-      }));
-
+      groupsRepository.findOwnedGroupsForPlanLimit.mockResolvedValue([
+        {
+          startDate: new Date(),
+          cycleDuration: 1,
+          maxMembers: 1,
+          organizerId: userId,
+          organizerFeeAmount: 0,
+          memberships: [{ userId }],
+          payments: [{ status: 'VERIFIED', userId, organizerFeeAmount: 0 }],
+          rounds: [{ status: 'RECEIVED' }],
+        },
+      ]);
       groupsRepository.findGroupByName.mockResolvedValue(null);
-      prisma.$transaction.mockImplementation(async (cb) => {
-        return cb({
+
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
           user: {
             findUnique: jest.fn().mockResolvedValue({
               id: userId,
-              paymentAccounts: { gcashNumber: '09123456789' },
-              subscriptionPlan: 'STARTER',
+              paymentAccounts: null,
+              subscriptionPlan: 'FREE',
             }),
           },
-          group: {
-            create: mockCreate,
-          },
-        });
-      });
+          group: { create: mockCreate },
+        }),
+      );
 
-      const result = await service.createGroup(dto, userId);
+      await service.createGroup(
+        {
+          ...baseDto,
+          allowedPaymentMethods: ['CASH'],
+          isOrganizerParticipating: true,
+          organizerFeeAmount: 200,
+        },
+        userId,
+      );
 
-      expect(result.message).toBe('Group created successfully');
       expect(mockCreate).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            isOrganizerParticipating: true,
             organizerFeeAmount: 0,
           }),
         }),
       );
-      expect(groupsRepository.createMembership).toHaveBeenCalledWith(
-        expect.anything(),
-        { groupId: 'group-1', userId },
-        1,
-      );
     });
 
-    it('should throw BadRequestException when isOrganizerParticipating is false and fee is 0', async () => {
-      const dto = {
-        name: 'Manager Group No Fee',
-        description: 'Test',
-        contributionAmount: 1000,
-        billingCycle: 'WEEKLY' as const,
-        payoutSequence: 'RANDOM' as const,
-        cycleDuration: 4,
-        maxMembers: 5,
-        allowedPaymentMethods: ['E_WALLET' as const],
-        gracePeriodDays: 0,
-        latePenaltyAmount: 0,
-        isOrganizerParticipating: false,
-        organizerFeeAmount: 0,
-      };
+    it('rejects manager-only group when organizerFeeAmount <= 0', async () => {
       const userId = 'user-1';
-
       groupsRepository.findGroupByName.mockResolvedValue(null);
-      prisma.$transaction.mockImplementation(async (cb) => {
-        return cb({
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
           user: {
             findUnique: jest.fn().mockResolvedValue({
               id: userId,
-              paymentAccounts: { gcashNumber: '09123456789' },
-              subscriptionPlan: 'STARTER',
+              paymentAccounts: null,
+              subscriptionPlan: 'PRO',
             }),
           },
-        });
-      });
-
-      await expect(service.createGroup(dto, userId)).rejects.toThrow(
-        BadRequestException,
-      );
-    });
-
-    it('should allow manager-only group when fee is greater than 0 without slot #1 membership', async () => {
-      const dto = {
-        name: 'Manager Group With Fee',
-        description: 'Test',
-        contributionAmount: 1000,
-        billingCycle: 'WEEKLY' as const,
-        payoutSequence: 'RANDOM' as const,
-        cycleDuration: 4,
-        maxMembers: 5,
-        allowedPaymentMethods: ['E_WALLET' as const],
-        gracePeriodDays: 0,
-        latePenaltyAmount: 0,
-        isOrganizerParticipating: false,
-        organizerFeeAmount: 150,
-      };
-      const userId = 'user-1';
-      const mockCreate = jest.fn().mockImplementation(({ data }) => ({
-        id: 'group-2',
-        ...data,
-      }));
-
-      groupsRepository.createMembership.mockClear();
-      groupsRepository.findGroupByName.mockResolvedValue(null);
-      prisma.$transaction.mockImplementation(async (cb) => {
-        return cb({
-          user: {
-            findUnique: jest.fn().mockResolvedValue({
-              id: userId,
-              paymentAccounts: { gcashNumber: '09123456789' },
-              subscriptionPlan: 'STARTER',
-            }),
-          },
-          group: {
-            create: mockCreate,
-          },
-        });
-      });
-
-      const result = await service.createGroup(dto, userId);
-
-      expect(result.message).toBe('Group created successfully');
-      expect(mockCreate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            isOrganizerParticipating: false,
-            organizerFeeAmount: 150,
-          }),
         }),
       );
-      expect(groupsRepository.createMembership).not.toHaveBeenCalled();
+
+      await expect(
+        service.createGroup(
+          {
+            ...baseDto,
+            allowedPaymentMethods: ['CASH'],
+            isOrganizerParticipating: false,
+            organizerFeeAmount: 0,
+          },
+          userId,
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects participating organizer who already belongs to 3 active groups', async () => {
+      const userId = 'user-1';
+      const activeGroup = {
+        startDate: null,
+        cycleDuration: 1,
+        maxMembers: 5,
+        organizerId: 'other-org',
+        organizerFeeAmount: 0,
+        memberships: [{ userId }],
+        payments: [],
+        rounds: [],
+      };
+
+      groupsRepository.findUserMembershipsForGroupLimit.mockResolvedValue([
+        { group: activeGroup },
+        { group: activeGroup },
+        { group: activeGroup },
+      ]);
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          user: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: userId,
+              paymentAccounts: null,
+              subscriptionPlan: 'PRO',
+            }),
+          },
+        }),
+      );
+
+      await expect(
+        service.createGroup(
+          {
+            ...baseDto,
+            allowedPaymentMethods: ['CASH'],
+            isOrganizerParticipating: true,
+            organizerFeeAmount: 0,
+          },
+          userId,
+        ),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('ignores completed memberships when checking participating organizer 3-group limit', async () => {
+      const userId = 'user-1';
+      const mockCreate = jest.fn().mockResolvedValue({ id: 'group-4' });
+      const activeGroup = {
+        startDate: null,
+        cycleDuration: 1,
+        maxMembers: 5,
+        organizerId: 'other-org',
+        organizerFeeAmount: 0,
+        memberships: [{ userId }],
+        payments: [],
+        rounds: [],
+      };
+      const completedGroup = {
+        startDate: new Date(),
+        cycleDuration: 1,
+        maxMembers: 1,
+        organizerId: 'other-org',
+        organizerFeeAmount: 0,
+        memberships: [{ userId }],
+        payments: [{ status: 'VERIFIED', userId, organizerFeeAmount: 0 }],
+        rounds: [{ status: 'RECEIVED' }],
+      };
+
+      groupsRepository.findUserMembershipsForGroupLimit.mockResolvedValue([
+        { group: activeGroup },
+        { group: activeGroup },
+        { group: completedGroup },
+      ]);
+      groupsRepository.findGroupByName.mockResolvedValue(null);
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          user: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: userId,
+              paymentAccounts: null,
+              subscriptionPlan: 'PRO',
+            }),
+          },
+          group: { create: mockCreate },
+        }),
+      );
+
+      await service.createGroup(
+        {
+          ...baseDto,
+          allowedPaymentMethods: ['CASH'],
+          isOrganizerParticipating: true,
+          organizerFeeAmount: 0,
+        },
+        userId,
+      );
+
+      expect(mockCreate).toHaveBeenCalled();
+    });
+
+    it('allows manager-only organizer to create a group even with 3 active memberships', async () => {
+      const userId = 'user-1';
+      const mockCreate = jest.fn().mockResolvedValue({ id: 'group-mgr' });
+      const activeGroup = {
+        startDate: null,
+        cycleDuration: 1,
+        maxMembers: 5,
+        organizerId: 'other-org',
+        organizerFeeAmount: 0,
+        memberships: [{ userId }],
+        payments: [],
+        rounds: [],
+      };
+
+      groupsRepository.findUserMembershipsForGroupLimit.mockResolvedValue([
+        { group: activeGroup },
+        { group: activeGroup },
+        { group: activeGroup },
+      ]);
+      groupsRepository.findGroupByName.mockResolvedValue(null);
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          user: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: userId,
+              paymentAccounts: null,
+              subscriptionPlan: 'PRO',
+            }),
+          },
+          group: { create: mockCreate },
+        }),
+      );
+
+      await service.createGroup(
+        {
+          ...baseDto,
+          allowedPaymentMethods: ['CASH'],
+          isOrganizerParticipating: false,
+          organizerFeeAmount: 100,
+        },
+        userId,
+      );
+
+      expect(
+        groupsRepository.findUserMembershipsForGroupLimit,
+      ).not.toHaveBeenCalled();
+      expect(mockCreate).toHaveBeenCalled();
     });
   });
 
-  describe('startGroupCycle', () => {
-    it('should start cycle successfully', async () => {
-      const groupId = 'group-1';
-      const userId = 'organizer-1';
-      const mockGroup = {
-        id: groupId,
-        organizerId: userId,
-        startDate: null,
-        payoutSequence: 'RANDOM',
-        name: 'Test Group',
-        _count: { memberships: 3 },
-      };
-
-      groupsRepository.getGroupById.mockResolvedValue(mockGroup);
-      prisma.$transaction.mockImplementation(async (cb) => {
-        return cb({
-          membership: {
-            findMany: jest.fn().mockResolvedValue([
-              { id: 'm1', userId: 'u1' },
-              { id: 'm2', userId: 'u2' },
-              { id: 'm3', userId: 'u3' },
-            ]),
-            update: jest.fn().mockResolvedValue({}),
+  describe('getGroupById', () => {
+    it('redacts peer paymentAccounts, receipts, disbursement proofs, and non-organizer inviteCode while preserving own, recipient, and organizer views', async () => {
+      groupsRepository.getGroupById.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'org-1',
+        inviteCode: 'SECRET123456',
+        memberships: [
+          {
+            userId: 'org-1',
+            position: 1,
+            user: {
+              id: 'org-1',
+              name: 'Org',
+              avatarUrl: null,
+              paymentAccounts: { gcashNumber: '09111111111' },
+            },
           },
+          {
+            userId: 'member-2',
+            position: 2,
+            user: {
+              id: 'member-2',
+              name: 'Member 2',
+              avatarUrl: null,
+              paymentAccounts: { gcashNumber: '09222222222' },
+            },
+          },
+        ],
+        rounds: [
+          {
+            id: 'r-1',
+            cycleNumber: 1,
+            roundNumber: 1,
+            recipientId: 'org-1',
+            status: 'RECEIVED',
+            disbursementProofUrl: 'data:image/png;base64,disb-1',
+            disbursementReferenceNumber: 'REF-DISB-1',
+            receiptNotes: 'Private org note',
+          },
+          {
+            id: 'r-2',
+            cycleNumber: 1,
+            roundNumber: 2,
+            recipientId: 'member-2',
+            status: 'DISBURSED',
+            disbursementProofUrl: 'data:image/png;base64,disb-2',
+            disbursementReferenceNumber: 'REF-DISB-2',
+            receiptNotes: 'Private member-2 note',
+          },
+        ],
+        payments: [
+          {
+            id: 'p-1',
+            roundId: 'r-1',
+            userId: 'org-1',
+            status: 'VERIFIED',
+            proofUrl: 'data:image/png;base64,org-proof',
+            referenceNumber: 'ORG-REF-1',
+            rejectionProofUrl: 'data:image/png;base64,org-rej',
+            rejectionReason: 'Unclear photo',
+          },
+          {
+            id: 'p-2',
+            roundId: 'r-1',
+            userId: 'member-2',
+            status: 'REJECTED',
+            proofUrl: 'data:image/png;base64,m2-proof',
+            referenceNumber: 'M2-REF-1',
+            rejectionProofUrl: 'data:image/png;base64,m2-rej',
+            rejectionReason: 'Amount mismatch',
+          },
+        ],
+      });
+
+      const asMember2 = await service.getGroupById('group-1', 'member-2');
+      expect(asMember2.inviteCode).toBeNull();
+      expect(asMember2.memberships[0].user).not.toHaveProperty(
+        'paymentAccounts',
+      );
+      expect(asMember2.memberships[1].user).toHaveProperty('paymentAccounts', {
+        gcashNumber: '09222222222',
+      });
+      expect(asMember2.payments[0]).toMatchObject({
+        id: 'p-1',
+        proofUrl: null,
+        referenceNumber: null,
+        rejectionProofUrl: null,
+        rejectionReason: null,
+      });
+      expect(asMember2.payments[1]).toMatchObject({
+        id: 'p-2',
+        proofUrl: 'data:image/png;base64,m2-proof',
+        referenceNumber: 'M2-REF-1',
+        rejectionProofUrl: 'data:image/png;base64,m2-rej',
+        rejectionReason: 'Amount mismatch',
+      });
+      expect(asMember2.rounds[0]).toMatchObject({
+        id: 'r-1',
+        disbursementProofUrl: null,
+        disbursementReferenceNumber: null,
+        receiptNotes: null,
+      });
+      expect(asMember2.rounds[1]).toMatchObject({
+        id: 'r-2',
+        disbursementProofUrl: 'data:image/png;base64,disb-2',
+        disbursementReferenceNumber: 'REF-DISB-2',
+        receiptNotes: 'Private member-2 note',
+      });
+
+      const asOrganizer = await service.getGroupById('group-1', 'org-1');
+      expect(asOrganizer.inviteCode).toBe('SECRET123456');
+      expect(asOrganizer.memberships[1].user).toHaveProperty(
+        'paymentAccounts',
+        {
+          gcashNumber: '09222222222',
+        },
+      );
+      expect(asOrganizer.payments[1].proofUrl).toBe(
+        'data:image/png;base64,m2-proof',
+      );
+      expect(asOrganizer.rounds[1].disbursementProofUrl).toBe(
+        'data:image/png;base64,disb-2',
+      );
+    });
+  });
+
+  describe('updateGroup', () => {
+    it('validates maxMembers against plan limits and occupied slots and maps P2002 to ConflictException', async () => {
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
           group: {
-            update: jest.fn().mockResolvedValue({
-              ...mockGroup,
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-1',
+              organizerId: 'organizer-1',
+              startDate: null,
+              memberships: [{ position: 1 }, { position: 4 }],
+            }),
+          },
+          user: {
+            findUnique: jest.fn().mockResolvedValue({
+              subscriptionPlan: 'FREE',
+              paymentAccounts: null,
+            }),
+          },
+        }),
+      );
+
+      await expect(
+        service.updateGroup('group-1', { maxMembers: 11 }, 'organizer-1'),
+      ).rejects.toThrow(ForbiddenException);
+
+      await expect(
+        service.updateGroup('group-1', { maxMembers: 3 }, 'organizer-1'),
+      ).rejects.toThrow(ConflictException);
+
+      groupsRepository.updateGroup.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+          code: 'P2002',
+          clientVersion: '7.0.0',
+        }),
+      );
+
+      await expect(
+        service.updateGroup('group-1', { name: 'Taken Name' }, 'organizer-1'),
+      ).rejects.toThrow(ConflictException);
+
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-1',
+              organizerId: 'organizer-1',
+              startDate: new Date(),
+              cycleDuration: 1,
+              maxMembers: 1,
+              organizerFeeAmount: 0,
+              memberships: [{ userId: 'organizer-1', position: 1 }],
+              payments: [
+                {
+                  status: 'VERIFIED',
+                  userId: 'organizer-1',
+                  organizerFeeAmount: 0,
+                },
+              ],
+              rounds: [{ status: 'RECEIVED' }],
+            }),
+          },
+        }),
+      );
+
+      await expect(
+        service.updateGroup(
+          'group-1',
+          { description: 'Post-completion edit' },
+          'organizer-1',
+        ),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe('deleteGroup', () => {
+    it('locks group and checks organizer and unstarted status inside transaction', async () => {
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-1',
+              organizerId: 'organizer-1',
               startDate: new Date(),
             }),
           },
-        });
+        }),
+      );
+
+      await expect(
+        service.deleteGroup('group-1', 'organizer-1'),
+      ).rejects.toThrow(ConflictException);
+
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-1',
+              organizerId: 'organizer-1',
+              startDate: null,
+              memberships: [{ userId: 'organizer-1' }, { userId: 'member-2' }],
+            }),
+          },
+        }),
+      );
+
+      await expect(
+        service.deleteGroup('group-1', 'organizer-1'),
+      ).rejects.toThrow(ConflictException);
+
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue(null),
+          },
+        }),
+      );
+
+      await expect(
+        service.deleteGroup('group-1', 'organizer-1'),
+      ).rejects.toThrow(NotFoundException);
+
+      const deleteGroupRecord = jest.fn().mockResolvedValue({});
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-1',
+              organizerId: 'organizer-1',
+              startDate: null,
+              memberships: [{ userId: 'organizer-1' }],
+            }),
+            delete: deleteGroupRecord,
+          },
+        }),
+      );
+
+      await expect(
+        service.deleteGroup('group-1', 'organizer-1'),
+      ).resolves.toEqual({ message: 'Group deleted successfully' });
+      expect(deleteGroupRecord).toHaveBeenCalledWith({
+        where: { id: 'group-1' },
       });
 
-      const result = await service.startGroupCycle(groupId, userId);
-
-      expect(result.startDate).toBeDefined();
-    });
-
-    it('should throw ForbiddenException if not organizer', async () => {
-      const groupId = 'group-1';
-      const userId = 'member-1';
-      const mockGroup = {
-        id: groupId,
-        organizerId: 'organizer-1',
-        startDate: null,
-        _count: { memberships: 3 },
-      };
-
-      groupsRepository.getGroupById.mockResolvedValue(mockGroup);
-
-      await expect(service.startGroupCycle(groupId, userId)).rejects.toThrow(
-        ForbiddenException,
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-2',
+              organizerId: 'organizer-1',
+              startDate: null,
+              memberships: [{ userId: 'member-1' }],
+            }),
+            delete: jest.fn(),
+          },
+        }),
       );
+
+      await expect(
+        service.deleteGroup('group-2', 'organizer-1'),
+      ).rejects.toThrow(ConflictException);
+
+      const deleteManagedGroup = jest.fn().mockResolvedValue({});
+      prisma.$transaction.mockImplementation(async (cb) =>
+        cb({
+          group: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'group-2',
+              organizerId: 'organizer-1',
+              startDate: null,
+              memberships: [],
+            }),
+            delete: deleteManagedGroup,
+          },
+        }),
+      );
+
+      await expect(
+        service.deleteGroup('group-2', 'organizer-1'),
+      ).resolves.toEqual({ message: 'Group deleted successfully' });
+      expect(deleteManagedGroup).toHaveBeenCalledWith({
+        where: { id: 'group-2' },
+      });
     });
   });
 
@@ -468,6 +719,8 @@ describe('GroupsCoreService', () => {
       {
         id: 'group-pending',
         name: 'Pending Group',
+        organizerId: 'other-org',
+        inviteCode: 'SECRET123',
         startDate: null,
         cycleDuration: 1,
         maxMembers: 3,
@@ -478,125 +731,42 @@ describe('GroupsCoreService', () => {
       {
         id: 'group-active',
         name: 'Active Group',
+        organizerId: 'user-1',
+        inviteCode: 'ORG123',
         startDate: new Date(),
         cycleDuration: 1,
         maxMembers: 3,
-        rounds: [
-          { id: 'r1', cycleNumber: 1, roundNumber: 1, status: 'PENDING' },
-        ],
-        payments: [],
+        rounds: [{ id: 'r1', cycleNumber: 1, roundNumber: 1, status: 'PAID' }],
+        payments: [{ status: 'VERIFIED', userId: 'user-1' }],
         memberships: [{ userId: 'user-1' }],
       },
       {
         id: 'group-completed',
         name: 'Completed Group',
+        organizerId: 'other-org',
+        inviteCode: null,
         startDate: new Date(),
         cycleDuration: 1,
         maxMembers: 1,
         rounds: [
           { id: 'r1', cycleNumber: 1, roundNumber: 1, status: 'RECEIVED' },
         ],
-        payments: [{ status: 'VERIFIED' }],
+        payments: [{ status: 'VERIFIED', userId: 'user-1' }],
         memberships: [{ userId: 'user-1' }],
       },
     ];
 
-    it('should return all groups when no status filter is provided', async () => {
+    it('treats legacy PAID rounds as active and redacts inviteCode for non-organizers', async () => {
       groupsRepository.getUserGroup.mockResolvedValue(mockGroups);
-      const result = await service.getUsersGroup('user-1');
-      expect(result).toHaveLength(3);
-    });
 
-    it('should filter active groups correctly', async () => {
-      groupsRepository.getUserGroup.mockResolvedValue(mockGroups);
-      const result = await service.getUsersGroup('user-1', 'ACTIVE');
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('group-active');
-      expect(result[0].status).toBe('ACTIVE');
-    });
+      const pending = await service.getUsersGroup('user-1', 'PENDING');
+      const active = await service.getUsersGroup('user-1', 'ACTIVE');
+      const completed = await service.getUsersGroup('user-1', 'COMPLETED');
 
-    it('should filter pending groups correctly', async () => {
-      groupsRepository.getUserGroup.mockResolvedValue(mockGroups);
-      const result = await service.getUsersGroup('user-1', 'PENDING');
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('group-pending');
-      expect(result[0].status).toBe('PENDING');
-    });
-
-    it('should filter completed groups correctly', async () => {
-      groupsRepository.getUserGroup.mockResolvedValue(mockGroups);
-      const result = await service.getUsersGroup('user-1', 'COMPLETED');
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('group-completed');
-      expect(result[0].status).toBe('COMPLETED');
-    });
-  });
-
-  describe('updateGroup', () => {
-    it('should allow updating allowedPaymentMethods to CASH without saved accounts', async () => {
-      groupsRepository.getGroupById.mockResolvedValue({
-        id: 'group-1',
-        organizerId: 'organizer-1',
-        startDate: null,
-      });
-      prisma.user.findUnique.mockResolvedValue({
-        paymentAccounts: null,
-      });
-      groupsRepository.updateGroup.mockResolvedValue({
-        id: 'group-1',
-        allowedPaymentMethods: ['CASH'],
-      });
-
-      const result = await service.updateGroup(
-        'group-1',
-        { allowedPaymentMethods: ['CASH'] },
-        'organizer-1',
-      );
-
-      expect(result.message).toBe('Group updated successfully');
-      expect(groupsRepository.updateGroup).toHaveBeenCalledWith('group-1', {
-        allowedPaymentMethods: ['CASH'],
-      });
-    });
-
-    it('should throw ForbiddenException when enabling E_WALLET without saved e-wallet account', async () => {
-      groupsRepository.getGroupById.mockResolvedValue({
-        id: 'group-1',
-        organizerId: 'organizer-1',
-        startDate: null,
-      });
-      prisma.user.findUnique.mockResolvedValue({
-        paymentAccounts: null,
-      });
-
-      await expect(
-        service.updateGroup(
-          'group-1',
-          { allowedPaymentMethods: ['E_WALLET'] },
-          'organizer-1',
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(groupsRepository.updateGroup).not.toHaveBeenCalled();
-    });
-
-    it('should throw ForbiddenException when enabling BANK_TRANSFER without saved bank account', async () => {
-      groupsRepository.getGroupById.mockResolvedValue({
-        id: 'group-1',
-        organizerId: 'organizer-1',
-        startDate: null,
-      });
-      prisma.user.findUnique.mockResolvedValue({
-        paymentAccounts: { gcashNumber: '09171234567' },
-      });
-
-      await expect(
-        service.updateGroup(
-          'group-1',
-          { allowedPaymentMethods: ['BANK_TRANSFER'] },
-          'organizer-1',
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(groupsRepository.updateGroup).not.toHaveBeenCalled();
+      expect(pending[0].inviteCode).toBeNull();
+      expect(active[0].inviteCode).toBe('ORG123');
+      expect(active.map((g) => g.id)).toEqual(['group-active']);
+      expect(completed.map((g) => g.id)).toEqual(['group-completed']);
     });
   });
 });

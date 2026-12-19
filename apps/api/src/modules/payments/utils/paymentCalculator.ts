@@ -1,5 +1,8 @@
-import { BILLING_CYCLE_DAYS } from '@/commons/constants/billing-cycle.constants';
-import { BillingCycle } from '@/generated/prisma/client';
+import {
+  calculateEffectiveDeadline,
+  calculateDaysOverdue,
+  calculateRoundedLatePenalty,
+} from '@siklo/shared-schemas';
 
 export function calculatePenaltyAmount(
   now: Date,
@@ -8,47 +11,60 @@ export function calculatePenaltyAmount(
   contributionAmount: number,
   latePenaltyAmountRate: number,
 ): number {
-  const dueDateWithGrace = new Date(targetDate);
-  dueDateWithGrace.setDate(dueDateWithGrace.getDate() + gracePeriodDays);
-
-  if (now > dueDateWithGrace) {
-    const daysOverdue = Math.ceil(
-      (now.getTime() - dueDateWithGrace.getTime()) / (1000 * 3600 * 24),
-    );
-    return (
-      Math.max(0, daysOverdue) *
-      (contributionAmount * (latePenaltyAmountRate / 100))
-    );
-  }
-
-  return 0;
+  const effectiveDeadline = calculateEffectiveDeadline(
+    targetDate,
+    gracePeriodDays,
+  );
+  const daysOverdue = calculateDaysOverdue(effectiveDeadline, now);
+  return calculateRoundedLatePenalty(
+    contributionAmount,
+    latePenaltyAmountRate,
+    daysOverdue,
+  );
 }
 
-export function calculateTargetDate(
-  startDate: string | Date | null | undefined,
-  step: number,
-  intervalDays: number,
-): Date {
-  const startMs = startDate ? new Date(startDate).getTime() : Date.now();
-  return new Date(startMs + step * intervalDays * 24 * 60 * 60 * 1000);
+export interface CalculateContributionDueInput {
+  now: Date;
+  targetDate: Date;
+  gracePeriodDays: number;
+  contributionAmount: number;
+  latePenaltyAmountRate: number;
+  organizerFeeAmount: number;
+  isOrganizer: boolean;
+  hasPaidOrganizerFee: boolean;
 }
 
-export function calculateRoundStep(
-  cycleNumber: number,
-  position: number,
-  totalMembers: number,
-): number {
-  return (cycleNumber - 1) * totalMembers + position;
+export interface ContributionDueBreakdown {
+  baseAmount: number;
+  penaltyAmount: number;
+  organizerFeeAmount: number;
+  totalAmount: number;
 }
 
-export function calculateMemberTargetDate(
-  startDate: string | Date | null | undefined,
-  billingCycle: BillingCycle,
-  cycleNumber: number,
-  position: number,
-  totalMembers: number,
-): Date {
-  const intervalDays = BILLING_CYCLE_DAYS[billingCycle] || 30;
-  const step = calculateRoundStep(cycleNumber, position, totalMembers);
-  return calculateTargetDate(startDate, step, intervalDays);
+export function calculateContributionDue(
+  input: CalculateContributionDueInput,
+): ContributionDueBreakdown {
+  const penaltyAmount = calculatePenaltyAmount(
+    input.now,
+    input.targetDate,
+    input.gracePeriodDays,
+    input.contributionAmount,
+    input.latePenaltyAmountRate,
+  );
+
+  const isFeeApplicable =
+    !input.isOrganizer &&
+    (input.organizerFeeAmount || 0) > 0 &&
+    !input.hasPaidOrganizerFee;
+
+  const organizerFeeAmount = isFeeApplicable
+    ? input.organizerFeeAmount || 0
+    : 0;
+
+  return {
+    baseAmount: input.contributionAmount,
+    penaltyAmount,
+    organizerFeeAmount,
+    totalAmount: input.contributionAmount + penaltyAmount + organizerFeeAmount,
+  };
 }

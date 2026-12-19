@@ -1,35 +1,39 @@
-import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
-import { ActivityRepository } from './activity.repository';
-import { CreateActivityDTO } from './schema/create-activity.schema';
+import { Injectable, ForbiddenException } from '@nestjs/common';
+import {
+  ActivityRepository,
+  type CreateActivityInput,
+} from './activity.repository';
 import { Prisma } from '@/generated/prisma/client';
 import { PrismaService } from '@/database/prisma.service';
 import { WebsocketService } from '../websocket/websocket.service';
 
+type CreatedActivity = Awaited<
+  ReturnType<ActivityRepository['createActivity']>
+>;
+
 @Injectable()
 export class ActivityService {
-  private readonly logger = new Logger(ActivityService.name);
   constructor(
     private readonly activityRepo: ActivityRepository,
     private readonly prisma: PrismaService,
     private readonly websocket: WebsocketService,
   ) {}
 
-  async createActivity(data: CreateActivityDTO, tx?: Prisma.TransactionClient) {
-    const client = tx ?? this.prisma;
-    const newActivity = await this.activityRepo.createActivity(client, data);
+  async createActivity(
+    data: CreateActivityInput,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const newActivity = await this.activityRepo.createActivity(data, tx);
 
-    const group = await client.group.findUnique({
-      where: { id: data.groupId },
-    });
-
-    if (!group) {
-      this.logger.warn(`Group ${data.groupId} not found — skipping broadcast`);
-      return newActivity;
+    if (!tx) {
+      this.broadcastActivity(newActivity);
     }
 
-    this.websocket.broadcastActivity(data.groupId, newActivity);
-
     return newActivity;
+  }
+
+  broadcastActivity(activity: Pick<CreatedActivity, 'groupId'>) {
+    this.websocket.broadcastActivity(activity.groupId, activity);
   }
 
   async getGroupActivities(groupId: string, userId: string) {
@@ -38,6 +42,7 @@ export class ActivityService {
         id: groupId,
         OR: [{ organizerId: userId }, { memberships: { some: { userId } } }],
       },
+      select: { id: true },
     });
 
     if (!group) {

@@ -30,6 +30,10 @@ export interface CreatePaymentRecordData {
 export class PaymentsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async lockGroupForUpdate(tx: Prisma.TransactionClient, groupId: string) {
+    return tx.$queryRaw`SELECT id FROM "Group" WHERE id = ${groupId} FOR UPDATE`;
+  }
+
   async createPayment(
     data: CreatePaymentRecordData,
     tx?: Prisma.TransactionClient,
@@ -51,33 +55,50 @@ export class PaymentsRepository {
     });
   }
 
-  async updatePaymentStatusVerified(id: string, tx?: Prisma.TransactionClient) {
+  async updatePaymentStatusVerified(
+    id: string,
+    expectedUpdatedAt: Date,
+    tx?: Prisma.TransactionClient,
+  ) {
     const db = tx ?? this.prisma;
-    return db.payment.update({
-      where: { id },
+    const result = await db.payment.updateMany({
+      where: {
+        id,
+        status: PaymentStatus.PENDING,
+        updatedAt: expectedUpdatedAt,
+      },
       data: {
         status: PaymentStatus.VERIFIED,
         verificationSource: PaymentVerificationSource.ORGANIZER_APPROVED,
         verifiedAt: new Date(),
       },
     });
+    if (result.count !== 1) return null;
+    return db.payment.findUnique({ where: { id } });
   }
 
   async updatePaymentStatusRejected(
     id: string,
+    expectedUpdatedAt: Date,
     rejectionReason: string,
     rejectionProofUrl?: string,
     tx?: Prisma.TransactionClient,
   ) {
     const db = tx ?? this.prisma;
-    return db.payment.update({
-      where: { id },
+    const result = await db.payment.updateMany({
+      where: {
+        id,
+        status: PaymentStatus.PENDING,
+        updatedAt: expectedUpdatedAt,
+      },
       data: {
         status: PaymentStatus.REJECTED,
         rejectionReason,
         rejectionProofUrl,
       },
     });
+    if (result.count !== 1) return null;
+    return db.payment.findUnique({ where: { id } });
   }
 
   async findPendingPaymentsByGroupId(groupId: string) {
@@ -92,6 +113,7 @@ export class PaymentsRepository {
         group: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: 'asc' },
+      take: 100,
     });
   }
 
@@ -107,11 +129,17 @@ export class PaymentsRepository {
         group: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: 'asc' },
+      take: 100,
     });
   }
 
-  async findMembership(userId: string, groupId: string) {
-    return this.prisma.membership.findUnique({
+  async findMembership(
+    userId: string,
+    groupId: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const db = tx ?? this.prisma;
+    return db.membership.findUnique({
       where: {
         userId_groupId: {
           userId,
@@ -122,8 +150,9 @@ export class PaymentsRepository {
     });
   }
 
-  async findGroupByGroupId(groupId: string) {
-    return this.prisma.group.findUnique({
+  async findGroupByGroupId(groupId: string, tx?: Prisma.TransactionClient) {
+    const db = tx ?? this.prisma;
+    return db.group.findUnique({
       where: { id: groupId },
       include: {
         memberships: {
@@ -133,14 +162,19 @@ export class PaymentsRepository {
     });
   }
 
-  async findRoundByRoundId(roundId: string) {
-    return this.prisma.round.findUnique({
+  async findRoundByRoundId(roundId: string, tx?: Prisma.TransactionClient) {
+    const db = tx ?? this.prisma;
+    return db.round.findUnique({
       where: { id: roundId },
     });
   }
 
-  async findCurrentRoundByGroupId(groupId: string) {
-    return this.prisma.round.findFirst({
+  async findCurrentRoundByGroupId(
+    groupId: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const db = tx ?? this.prisma;
+    return db.round.findFirst({
       where: {
         groupId,
         status: RoundStatus.PENDING,
@@ -149,11 +183,12 @@ export class PaymentsRepository {
     });
   }
 
-  async findCurrentCollectionRoundByGroupId(
+  async findRoundsWithVerifiedPaymentCounts(
     groupId: string,
-    memberCount: number,
+    tx?: Prisma.TransactionClient,
   ) {
-    const rounds = await this.prisma.round.findMany({
+    const db = tx ?? this.prisma;
+    return db.round.findMany({
       where: { groupId },
       orderBy: [{ cycleNumber: 'asc' }, { roundNumber: 'asc' }],
       include: {
@@ -166,126 +201,65 @@ export class PaymentsRepository {
         },
       },
     });
-
-    const activeCycle = rounds.find(
-      (round) =>
-        round._count.payments < memberCount ||
-        round.status !== RoundStatus.RECEIVED,
-    )?.cycleNumber;
-
-    if (!activeCycle) return null;
-
-    return (
-      rounds.find(
-        (round) =>
-          round.cycleNumber === activeCycle &&
-          round.status === RoundStatus.PENDING &&
-          round._count.payments < memberCount,
-      ) ?? null
-    );
   }
 
   async findUserActiveGroupsWithMemberships(userId: string) {
     return this.prisma.group.findMany({
       where: {
         startDate: { not: null },
+        OR: [
+          { organizerId: userId },
+          {
+            memberships: {
+              some: { userId },
+            },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        name: true,
+        startDate: true,
+        contributionAmount: true,
+        maxMembers: true,
+        cycleDuration: true,
+        organizerId: true,
+        organizerFeeAmount: true,
+        gracePeriodDays: true,
+        latePenaltyAmount: true,
         memberships: {
-          some: { userId },
+          select: {
+            userId: true,
+            position: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
         },
-      },
-      include: {
-        memberships: {
-          include: { user: { select: { id: true, name: true } } },
+        rounds: {
+          select: {
+            id: true,
+            cycleNumber: true,
+            roundNumber: true,
+            recipientId: true,
+            targetDate: true,
+            status: true,
+          },
         },
-        rounds: true,
-        payments: true,
-      },
-    });
-  }
-
-  async findNextPendingRoundForRecipient(userId: string) {
-    return this.prisma.round.findFirst({
-      where: {
-        recipientId: userId,
-        status: 'PENDING',
-      },
-      orderBy: { targetDate: 'asc' },
-      include: {
-        group: true,
-      },
-    });
-  }
-
-  async findRoundByGroupCycleAndNumber(
-    groupId: string,
-    cycleNumber: number,
-    roundNumber: number,
-    tx?: Prisma.TransactionClient,
-  ) {
-    const db = tx ?? this.prisma;
-    return db.round.findUnique({
-      where: {
-        groupId_cycleNumber_roundNumber: {
-          groupId,
-          cycleNumber,
-          roundNumber,
+        payments: {
+          select: {
+            id: true,
+            roundId: true,
+            userId: true,
+            status: true,
+            organizerFeeAmount: true,
+          },
         },
       },
     });
-  }
-
-  async createRound(
-    data: {
-      groupId: string;
-      cycleNumber: number;
-      roundNumber: number;
-      recipientId: string;
-      targetDate: Date;
-    },
-    tx?: Prisma.TransactionClient,
-  ) {
-    const db = tx ?? this.prisma;
-    return db.round.create({
-      data,
-    });
-  }
-
-  async findOrCreateRound(
-    data: {
-      groupId: string;
-      cycleNumber: number;
-      roundNumber: number;
-      recipientId: string;
-      targetDate: Date;
-    },
-    tx?: Prisma.TransactionClient,
-  ) {
-    const existing = await this.findRoundByGroupCycleAndNumber(
-      data.groupId,
-      data.cycleNumber,
-      data.roundNumber,
-      tx,
-    );
-    if (existing) return existing;
-
-    try {
-      return await this.createRound(data, tx);
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        const raced = await this.findRoundByGroupCycleAndNumber(
-          data.groupId,
-          data.cycleNumber,
-          data.roundNumber,
-          tx,
-        );
-        if (!raced) throw error;
-        return raced;
-      }
-      throw error;
-    }
   }
 
   async findPaymentByGroupRoundAndUser(
@@ -300,21 +274,6 @@ export class PaymentsRepository {
         groupId,
         roundId,
         userId,
-      },
-    });
-  }
-
-  async findPriorVerifiedPayment(
-    groupId: string,
-    userId: string,
-    tx?: Prisma.TransactionClient,
-  ) {
-    const db = tx ?? this.prisma;
-    return db.payment.findFirst({
-      where: {
-        groupId,
-        userId,
-        status: PaymentStatus.VERIFIED,
       },
     });
   }
@@ -335,8 +294,9 @@ export class PaymentsRepository {
     });
   }
 
-  async updatePaymentRecord(
+  async resubmitPaymentRecord(
     id: string,
+    allowedCurrentStatuses: PaymentStatus[],
     data: {
       status?: PaymentStatus;
       verificationSource?: PaymentVerificationSource | null;
@@ -354,61 +314,62 @@ export class PaymentsRepository {
     tx?: Prisma.TransactionClient,
   ) {
     const db = tx ?? this.prisma;
-    return db.payment.update({
-      where: { id },
+    const result = await db.payment.updateMany({
+      where: {
+        id,
+        status: { in: allowedCurrentStatuses },
+      },
       data,
     });
+
+    if (result.count !== 1) return null;
+    return db.payment.findUnique({ where: { id } });
   }
 
-  async findVerifiedPaymentsByGroupId(groupId: string) {
-    return this.prisma.payment.findMany({
-      where: {
-        groupId,
-        status: PaymentStatus.VERIFIED,
-      },
-      include: {
-        round: true,
-      },
-    });
-  }
-
-  async countUnpaidRoundsBeforeCycle(groupId: string, cycleNumber: number) {
-    return this.prisma.round.count({
-      where: {
-        groupId,
-        cycleNumber: { lt: cycleNumber },
-        status: RoundStatus.PENDING,
-      },
-    });
-  }
-
-  async findNextUnpaidRoundAfter(
-    groupId: string,
-    cycleNumber: number,
-    roundNumber: number,
-  ) {
-    return this.prisma.round.findFirst({
-      where: {
-        groupId,
-        status: RoundStatus.PENDING,
-        OR: [
-          { cycleNumber: { gt: cycleNumber } },
-          { cycleNumber, roundNumber: { gt: roundNumber } },
-        ],
-      },
-      orderBy: [{ cycleNumber: 'asc' }, { roundNumber: 'asc' }],
-    });
-  }
-
-  async updateRoundStatus(
+  async findVerifiedPaymentsByRoundId(
     roundId: string,
-    status: RoundStatus,
     tx?: Prisma.TransactionClient,
   ) {
     const db = tx ?? this.prisma;
-    return db.round.update({
-      where: { id: roundId },
-      data: { status },
+    return db.payment.findMany({
+      where: {
+        roundId,
+        status: PaymentStatus.VERIFIED,
+      },
+      select: {
+        userId: true,
+      },
+    });
+  }
+
+  async findGroupCompletionState(
+    groupId: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const db = tx ?? this.prisma;
+    return db.group.findUnique({
+      where: { id: groupId },
+      select: {
+        startDate: true,
+        organizerId: true,
+        organizerFeeAmount: true,
+        maxMembers: true,
+        cycleDuration: true,
+        memberships: {
+          select: { userId: true },
+        },
+        payments: {
+          where: { status: PaymentStatus.VERIFIED },
+          select: {
+            status: true,
+            userId: true,
+            organizerFeeAmount: true,
+          },
+        },
+        rounds: {
+          select: { status: true },
+        },
+      },
     });
   }
 

@@ -37,10 +37,11 @@ describe('JwtAuthGuard', () => {
     prisma.user.findUnique.mockResolvedValue({ sessionVersion: 3 });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(jwtService.verifyAsync).toHaveBeenCalledWith('access-token');
     expect(request.user).toEqual({ sub: 'user-1', sessionVersion: 3 });
   });
 
-  it('rejects a token issued before the session version changed', async () => {
+  it('rejects a token issued before the session version changed with Invalid session', async () => {
     const { context } = createContext('access-token');
     jwtService.verifyAsync.mockResolvedValue({
       sub: 'user-1',
@@ -49,7 +50,43 @@ describe('JwtAuthGuard', () => {
     prisma.user.findUnique.mockResolvedValue({ sessionVersion: 3 });
 
     await expect(guard.canActivate(context)).rejects.toThrow(
-      UnauthorizedException,
+      new UnauthorizedException('Invalid session'),
+    );
+  });
+
+  it('rejects when user does not exist with Invalid session', async () => {
+    const { context } = createContext('access-token');
+    jwtService.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      sessionVersion: 0,
+    });
+    prisma.user.findUnique.mockResolvedValue(null);
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      new UnauthorizedException('Invalid session'),
+    );
+  });
+
+  it('rejects an invalid or expired JWT with Invalid token', async () => {
+    const { context } = createContext('bad-token');
+    jwtService.verifyAsync.mockRejectedValue(new Error('jwt malformed'));
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      new UnauthorizedException('Invalid token'),
+    );
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('propagates database failures instead of turning them into 401', async () => {
+    const { context } = createContext('access-token');
+    jwtService.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      sessionVersion: 0,
+    });
+    prisma.user.findUnique.mockRejectedValue(new Error('DB connection lost'));
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      'DB connection lost',
     );
   });
 
@@ -57,7 +94,7 @@ describe('JwtAuthGuard', () => {
     const { context } = createContext();
 
     await expect(guard.canActivate(context)).rejects.toThrow(
-      UnauthorizedException,
+      new UnauthorizedException('Access token missing'),
     );
   });
 });

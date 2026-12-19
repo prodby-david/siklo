@@ -2,8 +2,23 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": ".",
   "testEnvironment": "node",
+  "moduleNameMapper": {
+    "^@/generated/prisma/client$": "<rootDir>/../src/generated/prisma/client.ts",
+    "^@/(.*)$": "<rootDir>/../src/$1",
+    "^@siklo/shared-schemas$": "<rootDir>/../../../packages/shared-schemas/src/index.ts",
+    "^(\\.{1,2}/.*)\\.js$": "$1"
+  },
   "testRegex": ".e2e-spec.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "module": "commonjs",
+          "moduleResolution": "node",
+          "resolvePackageJsonExports": false
+        }
+      }
+    ]
   }
 }
