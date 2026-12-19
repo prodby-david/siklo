@@ -58,6 +58,8 @@ model Group {
   activities    Activity[]
   payments      Payment[]
   notifications Notification[]
+
+  @@index([organizerId])
 }
 
 model Round {
@@ -75,24 +77,23 @@ model Round {
   receiptNotes                String?
   updatedAt                   DateTime    @updatedAt
 
-  group     Group     @relation(fields: [groupId], references: [id])
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
   recipient User      @relation("RoundRecipient", fields: [recipientId], references: [id])
   payments  Payment[]
 
   @@unique([groupId, cycleNumber, roundNumber])
+  @@index([groupId, status, cycleNumber, roundNumber])
 }
 
 model Membership {
-  id                     String             @id @default(uuid())
-  userId                 String
-  groupId                String
-  position               Int
-  preferredPaymentMethod PaymentMethodType?
-  paymentAccountDetails  String?
-  joinedAt               DateTime           @default(now())
+  id       String   @id @default(uuid())
+  userId   String
+  groupId  String
+  position Int
+  joinedAt DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id])
-  group Group @relation(fields: [groupId], references: [id])
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   @@unique([userId, groupId])
   @@unique([groupId, position])
@@ -118,11 +119,14 @@ model Payment {
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
-  group Group @relation(fields: [groupId], references: [id])
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id])
-  round Round @relation(fields: [roundId], references: [id])
+  round Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
 
   @@unique([groupId, roundId, userId])
+  @@index([roundId, status])
+  @@index([groupId, status, createdAt])
+  @@index([groupId, userId, status])
 }
 
 model Activity {
@@ -134,10 +138,10 @@ model Activity {
   createdAt   DateTime     @default(now())
 
   user  User  @relation(fields: [userId], references: [id])
-  group Group @relation(fields: [groupId], references: [id])
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
-  @@index([groupId])
-  @@index([userId])
+  @@index([groupId, createdAt(sort: Desc)])
+  @@index([groupId, activity, createdAt(sort: Desc)])
 }
 
 model Notification {
@@ -150,10 +154,10 @@ model Notification {
   createdAt        DateTime         @default(now())
 
   user  User  @relation(fields: [userId], references: [id])
-  group Group @relation(fields: [groupId], references: [id])
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   @@index([groupId])
-  @@index([userId])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 model Invite {
@@ -170,8 +174,7 @@ model Invite {
   invitee   User      @relation("ReceivedInvite", fields: [inviteeId], references: [id])
 
   @@unique([groupId, inviteeId])
-  @@index([organizerId])
-  @@index([inviteeId, status])
+  @@index([inviteeId, status, createdAt(sort: Desc)])
 }
 
 enum InviteStatus {

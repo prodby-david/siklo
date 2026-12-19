@@ -1,0 +1,2 @@
+ALTER TABLE "Payment" DROP CONSTRAINT "Payment_roundId_fkey";
+ALTER TABLE "Payment" ADD CONSTRAINT "Payment_roundId_fkey" FOREIGN KEY ("roundId") REFERENCES "Round"("id") ON DELETE CASCADE ON UPDATE CASCADE;
