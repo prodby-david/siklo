@@ -12,6 +12,8 @@ import { ActivityService } from '../activity/activity.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { GroupsCoreService } from '../groups/services/groups-core.service';
 import { PrismaService } from '@/database/prisma.service';
+import { S3Service } from '@/infrastructure/s3/s3.service';
+import { UploadsService } from '../uploads/uploads.service';
 
 describe('Payments modules', () => {
   let submissionService: PaymentsSubmissionService;
@@ -47,6 +49,13 @@ describe('Payments modules', () => {
     createNotificationsMany: jest.Mock;
   };
   let groupsCoreService: { getGroupAccessSummary: jest.Mock };
+  let s3Service: {
+    signOptionalKey: jest.Mock;
+    deleteObjectSafely: jest.Mock;
+  };
+  let uploadsService: {
+    validateUploadedImage: jest.Mock;
+  };
 
   beforeEach(async () => {
     paymentsRepository = {
@@ -93,6 +102,17 @@ describe('Payments modules', () => {
       ),
     };
 
+    s3Service = {
+      signOptionalKey: jest.fn(async (key: string | null | undefined) =>
+        key ? `https://signed.example/${key}` : null,
+      ),
+      deleteObjectSafely: jest.fn().mockResolvedValue(undefined),
+    };
+
+    uploadsService = {
+      validateUploadedImage: jest.fn().mockResolvedValue(undefined),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PaymentsSubmissionService,
@@ -103,6 +123,8 @@ describe('Payments modules', () => {
         { provide: NotificationsService, useValue: notificationsService },
         { provide: GroupsCoreService, useValue: groupsCoreService },
         { provide: PrismaService, useValue: prismaService },
+        { provide: S3Service, useValue: s3Service },
+        { provide: UploadsService, useValue: uploadsService },
       ],
     }).compile();
 
@@ -201,6 +223,46 @@ describe('Payments modules', () => {
         submissionService.verifyPayment('payment-1', 'organizer-1'),
       ).rejects.toThrow(ConflictException);
     });
+
+    it('omits rejectionReason from public activity while keeping it in private payer notification', async () => {
+      paymentsRepository.findPaymentById.mockResolvedValue({
+        id: 'pay-1',
+        userId: 'member-1',
+        groupId: 'group-1',
+        totalAmount: 1000,
+        status: 'PENDING',
+        updatedAt,
+        group: { organizerId: 'organizer-1' },
+        user: { name: 'Member 1' },
+        round: { cycleNumber: 1, roundNumber: 1 },
+      });
+      paymentsRepository.updatePaymentStatusRejected.mockResolvedValue({
+        id: 'pay-1',
+        status: 'REJECTED',
+      });
+
+      await submissionService.rejectPayment(
+        'pay-1',
+        { rejectionReason: 'Private screenshot mismatch' },
+        'organizer-1',
+      );
+
+      expect(activityService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          activityType: 'PAYMENT_REJECTED',
+          description: expect.not.stringContaining(
+            'Private screenshot mismatch',
+          ),
+        }),
+        expect.anything(),
+      );
+      expect(notificationsService.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'member-1',
+          description: expect.stringContaining('Private screenshot mismatch'),
+        }),
+      );
+    });
   });
 
   describe('submitPayment', () => {
@@ -250,6 +312,7 @@ describe('Payments modules', () => {
         {
           roundId: 'round-1',
           paymentMethod: 'CASH',
+          referenceNumber: 'SECRET-PAY-REF',
         },
         'member-1',
       );
@@ -273,6 +336,7 @@ describe('Payments modules', () => {
         expect.objectContaining({
           userId: 'member-1',
           activityType: 'PAYMENT',
+          description: expect.not.stringContaining('SECRET-PAY-REF'),
         }),
         expect.anything(),
       );
@@ -372,12 +436,23 @@ describe('Payments modules', () => {
       });
 
       const result = await submissionService.submitPayment(
-        { roundId: 'round-1', paymentMethod: 'CASH' },
+        {
+          roundId: 'round-1',
+          paymentMethod: 'CASH',
+          referenceNumber: 'ORG-SECRET-REF',
+        },
         'organizer-1',
       );
 
       expect(result.message).toBe(
         'Organizer contribution recorded as self-attested',
+      );
+      expect(activityService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          activityType: 'PAYMENT_VERIFIED',
+          description: expect.not.stringContaining('ORG-SECRET-REF'),
+        }),
+        expect.anything(),
       );
       expect(notificationsService.createNotification).not.toHaveBeenCalled();
     });
@@ -596,11 +671,22 @@ describe('Payments modules', () => {
       });
 
       const result = await payoutService.disbursePayout(
-        { roundId: 'r-1', paymentMethod: 'CASH' },
+        {
+          roundId: 'r-1',
+          paymentMethod: 'CASH',
+          referenceNumber: 'SECRET-DISB-REF',
+        },
         'organizer-1',
       );
 
       expect(result.round.status).toBe('DISBURSED');
+      expect(activityService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          activityType: 'PAYOUT_DISBURSED',
+          description: expect.not.stringContaining('SECRET-DISB-REF'),
+        }),
+        expect.anything(),
+      );
       expect(activityService.broadcastActivity).toHaveBeenCalledTimes(1);
     });
   });
@@ -658,8 +744,16 @@ describe('Payments modules', () => {
       ]);
 
       await payoutService.confirmPayoutReceipt(
-        { roundId: 'round-1' },
+        { roundId: 'round-1', notes: 'PRIVATE-RECEIPT-NOTE' },
         'user-1',
+      );
+
+      expect(activityService.createActivity).toHaveBeenCalledWith(
+        expect.objectContaining({
+          activityType: 'PAYOUT_RECEIVED',
+          description: expect.not.stringContaining('PRIVATE-RECEIPT-NOTE'),
+        }),
+        expect.anything(),
       );
 
       expect(paymentsRepository.lockGroupForUpdate).toHaveBeenCalledWith(
@@ -1035,6 +1129,107 @@ describe('Payments modules', () => {
       expect(result.nearestDueDate).toBe('2026-08-01T00:00:00.000Z');
       expect(result.nextPayoutAmount).toBe(3000);
       expect(result.nextPayoutGroupId).toBe('group-real-date');
+    });
+
+    it('signs proofUrl and rejectionProofUrl on getPendingPayments', async () => {
+      const proofKey =
+        'groups/member-1/payment-proof/11111111-1111-4111-8111-111111111111.jpg';
+      paymentsRepository.findPendingPaymentsByOrganizerId.mockResolvedValue([
+        {
+          id: 'pay-1',
+          proofUrl: proofKey,
+          rejectionProofUrl: null,
+        },
+      ]);
+
+      const pending = await scheduleService.getPendingPayments(
+        undefined,
+        'org-1',
+      );
+
+      expect(pending[0].proofUrl).toBe(`https://signed.example/${proofKey}`);
+      expect(pending[0].rejectionProofUrl).toBeNull();
+    });
+  });
+
+  describe('S3 object validation and cleanup on resubmission', () => {
+    it('validates new proof key and deletes old proofUrl and rejectionProofUrl after commit', async () => {
+      const oldProofKey =
+        'groups/member-1/payment-proof/11111111-1111-4111-8111-111111111111.jpg';
+      const oldRejectionKey =
+        'groups/org-1/rejection-proof/22222222-2222-4222-8222-222222222222.jpg';
+      const newProofKey =
+        'groups/member-1/payment-proof/33333333-3333-4333-8333-333333333333.jpg';
+
+      paymentsRepository.findRoundByRoundId.mockResolvedValue({
+        id: 'round-1',
+        groupId: 'group-1',
+        cycleNumber: 1,
+        roundNumber: 1,
+        status: 'PENDING',
+        targetDate: new Date('2026-12-31T00:00:00.000Z'),
+      });
+      paymentsRepository.findGroupByGroupId.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'org-1',
+        startDate: new Date('2026-12-01T00:00:00.000Z'),
+        contributionAmount: 1000,
+        maxMembers: 3,
+        gracePeriodDays: 0,
+        latePenaltyAmount: 0,
+        organizerFeeAmount: 0,
+        allowedPaymentMethods: ['E_WALLET'],
+        memberships: [
+          { userId: 'member-1' },
+          { userId: 'member-2' },
+          { userId: 'org-1' },
+        ],
+      });
+      paymentsRepository.findMembership.mockResolvedValue({
+        userId: 'member-1',
+        user: { id: 'member-1', name: 'Member 1' },
+      });
+      paymentsRepository.findRoundsWithVerifiedPaymentCounts.mockResolvedValue([
+        {
+          id: 'round-1',
+          cycleNumber: 1,
+          roundNumber: 1,
+          status: 'PENDING',
+          _count: { payments: 0 },
+        },
+      ]);
+      paymentsRepository.findPaymentByGroupRoundAndUser.mockResolvedValue({
+        id: 'pay-1',
+        status: 'REJECTED',
+        proofUrl: oldProofKey,
+        rejectionProofUrl: oldRejectionKey,
+        createdAt: new Date('2026-12-05T00:00:00.000Z'),
+      });
+      paymentsRepository.resubmitPaymentRecord.mockResolvedValue({
+        id: 'pay-1',
+        proofUrl: newProofKey,
+        status: 'PENDING',
+      });
+
+      await submissionService.submitPayment(
+        {
+          roundId: 'round-1',
+          paymentMethod: 'E_WALLET',
+          referenceNumber: 'REF-NEW',
+          proofUrl: newProofKey,
+        },
+        'member-1',
+      );
+
+      expect(uploadsService.validateUploadedImage).toHaveBeenCalledWith(
+        newProofKey,
+        'member-1',
+        'payment-proof',
+      );
+      expect(s3Service.deleteObjectSafely).toHaveBeenCalledWith(oldProofKey);
+      expect(s3Service.deleteObjectSafely).toHaveBeenCalledWith(
+        oldRejectionKey,
+      );
     });
   });
 });

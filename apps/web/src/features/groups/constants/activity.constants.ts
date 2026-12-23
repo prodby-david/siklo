@@ -1,9 +1,7 @@
 import {
   Banknote,
-  AlertTriangle,
   CheckCircle2,
   Wallet,
-  ShieldAlert,
   Play,
   XCircle,
   RefreshCw,
@@ -22,11 +20,6 @@ export const ACTIVITY_TYPE_CONFIG: Record<string, ActivityConfig> = {
     icon: Banknote,
     iconColor: "text-brand-accent bg-brand-accent/10 border-brand-accent/20",
     label: "Payment",
-  },
-  PAYMENT_OVERDUE: {
-    icon: AlertTriangle,
-    iconColor: "text-warning bg-warning-bg border-warning/20",
-    label: "Payment Overdue",
   },
   PAYMENT_VERIFIED: {
     icon: CheckCircle2,
@@ -47,11 +40,6 @@ export const ACTIVITY_TYPE_CONFIG: Record<string, ActivityConfig> = {
     icon: CheckCircle2,
     iconColor: "text-success bg-success-bg border-success/20",
     label: "Payout Received",
-  },
-  PENALTY_APPLIED: {
-    icon: ShieldAlert,
-    iconColor: "text-danger bg-danger-bg border-danger/20",
-    label: "Penalty Applied",
   },
   CYCLE_STARTED: {
     icon: Play,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -16,8 +17,8 @@ import {
   Send,
 } from "lucide-react";
 import {
-  disbursePayoutSchema,
-  DisbursePayoutDTO,
+  disbursePayoutFormSchema,
+  type DisbursePayoutFormDTO,
   hasPaymentAccountForMethod,
   PaymentAccountDetailsDTO,
 } from "@siklo/shared-schemas";
@@ -27,6 +28,7 @@ import PayoutRecipientAccounts from "../elements/PayoutRecipientAccounts";
 import PaymentErrorAlert from "../elements/PaymentErrorAlert";
 import Loader from "@/shared/components/loader/Loader";
 import { toast } from "sonner";
+import { getApiErrorMessage } from "@/shared/utils/error.helper";
 import useReceiptImageUpload from "../../hooks/useReceiptImageUpload";
 import type {
   DisbursePayoutModalProps,
@@ -68,6 +70,9 @@ export default function DisbursePayoutModal({
     recipientPaymentAccounts,
   );
 
+  const [isUploading, setIsUploading] = useState(false);
+  const isBusy = isUploading || isDisbursing;
+
   const {
     register,
     handleSubmit,
@@ -75,13 +80,12 @@ export default function DisbursePayoutModal({
     clearErrors,
     control,
     formState: { errors },
-  } = useForm<DisbursePayoutDTO>({
-    resolver: zodResolver(disbursePayoutSchema),
+  } = useForm<DisbursePayoutFormDTO>({
+    resolver: zodResolver(disbursePayoutFormSchema),
     defaultValues: {
       roundId,
       paymentMethod: defaultPaymentMethod,
       referenceNumber: "",
-      proofUrl: "",
     },
   });
 
@@ -90,25 +94,56 @@ export default function DisbursePayoutModal({
   const isCashMethod = selectedMethod === "CASH";
 
   const {
+    selectedBlob,
     previewImage,
     errorMessage: uploadError,
+    setErrorMessage: setUploadError,
     handleImageUpload,
     handleClearImage,
-  } = useReceiptImageUpload({
-    onImageSet: (base64Url) => setValue("proofUrl", base64Url, { shouldValidate: true }),
-    onImageClear: () => setValue("proofUrl", "", { shouldValidate: true }),
-  });
+    uploadSelectedImage,
+  } = useReceiptImageUpload();
 
   const handleSelectMethod = (method: PaymentMethod) => {
     setValue("paymentMethod", method, { shouldValidate: true });
     if (method === "CASH") {
-      clearErrors(["referenceNumber", "proofUrl"]);
+      clearErrors(["referenceNumber"]);
+      setUploadError(null);
     }
   };
 
-  const handleFormSubmit = async (data: DisbursePayoutDTO) => {
+  const handleFormSubmit = async (data: DisbursePayoutFormDTO) => {
+    setUploadError(null);
+
+    if (data.paymentMethod !== "CASH" && !selectedBlob) {
+      const proofMessage = "Transfer proof screenshot or receipt is required";
+      setUploadError(proofMessage);
+      toast.error(proofMessage);
+      return;
+    }
+
+    let proofUrl: string | undefined;
+    if (selectedBlob) {
+      setIsUploading(true);
+      try {
+        proofUrl = await uploadSelectedImage("disbursement-proof", { roundId });
+      } catch (error: unknown) {
+        const message = getApiErrorMessage(
+          error,
+          "Failed to upload transfer proof. Please try again.",
+        );
+        setUploadError(message);
+        toast.error(message);
+        return;
+      } finally {
+        setIsUploading(false);
+      }
+    }
+
     try {
-      await onDisburse(data);
+      await onDisburse({
+        ...data,
+        proofUrl,
+      });
       handleClearImage();
       onClose();
     } catch {
@@ -116,9 +151,9 @@ export default function DisbursePayoutModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !isBusy && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
-        {isDisbursing && <Loader text="Disbursing payout..." />}
+        {isBusy && <Loader text="Disbursing payout..." />}
         <div className="space-y-4">
           <DialogHeader>
             <DialogTitle className="siklo-display flex items-center gap-2 text-lg text-foreground">
@@ -215,17 +250,13 @@ export default function DisbursePayoutModal({
                 previewImage={previewImage}
                 onImageChange={handleImageUpload}
                 onClearImage={handleClearImage}
+                disabled={isBusy}
                 label={
                   isCashMethod
                     ? "Handover Photo / Signed Receipt (Optional)"
                     : "Transfer Proof Screenshot / Receipt"
                 }
               />
-              {errors.proofUrl && (
-                <p className="text-[11px] font-semibold text-danger">
-                  {errors.proofUrl.message}
-                </p>
-              )}
               <PaymentErrorAlert message={uploadError} />
             </div>
 
@@ -234,7 +265,7 @@ export default function DisbursePayoutModal({
                 type="button"
                 variant="outline"
                 onClick={onClose}
-                disabled={isDisbursing}
+                disabled={isBusy}
                 className="h-11 w-full cursor-pointer rounded-sm border-neutral-border text-xs font-bold text-foreground hover:bg-surface-sunken sm:w-auto"
               >
                 Cancel
@@ -242,11 +273,11 @@ export default function DisbursePayoutModal({
 
               <Button
                 type="submit"
-                disabled={isDisbursing}
+                disabled={isBusy}
                 className="h-11 w-full cursor-pointer rounded-sm bg-brand-accent px-5 text-xs font-extrabold text-brand-accent-foreground shadow-accent hover:bg-brand-accent-hover sm:w-auto"
               >
                 <Send className="mr-1.5 h-4 w-4" />
-                {isDisbursing ? "Disbursing..." : "Disburse & Advance Round"}
+                {isBusy ? "Disbursing..." : "Disburse & Advance Round"}
               </Button>
             </div>
           </form>

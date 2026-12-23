@@ -1,15 +1,21 @@
 "use client";
 
-import { useRef, useState, ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  UPLOAD_MAX_BYTES,
+} from "@siklo/shared-schemas";
 import UserAvatar from "@/shared/components/avatar/UserAvatar";
 import AvatarCropModal from "./AvatarCropModal";
+
+const ALLOWED_AVATAR_MIME_TYPES = new Set<string>(ALLOWED_IMAGE_MIME_TYPES);
 
 interface AvatarUploaderProps {
   currentAvatarUrl?: string | null;
   name?: string;
-  onAvatarChange: (base64Url: string | null) => void;
+  onAvatarChange: (avatarBlob: Blob | null) => void;
   disabled?: boolean;
 }
 
@@ -20,15 +26,34 @@ export default function AvatarUploader({
   disabled = false,
 }: AvatarUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const rawImageUrlRef = useRef<string | null>(null);
   const [rawImageSrc, setRawImageSrc] = useState<string | null>(null);
   const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+
+  const revokeRawImageUrl = () => {
+    if (rawImageUrlRef.current) {
+      URL.revokeObjectURL(rawImageUrlRef.current);
+      rawImageUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      revokeRawImageUrl();
+    };
+  }, []);
+
+  const handleCloseCropModal = () => {
+    setIsCropModalOpen(false);
+    setRawImageSrc(null);
+    revokeRawImageUrl();
+  };
 
   const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
+    if (!ALLOWED_AVATAR_MIME_TYPES.has(file.type)) {
       toast.error("Please upload a PNG, JPG, or WEBP image.");
       return;
     }
@@ -38,25 +63,23 @@ export default function AvatarUploader({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = reader.result as string;
-      setRawImageSrc(result);
-      setIsCropModalOpen(true);
-    };
-    reader.readAsDataURL(file);
+    revokeRawImageUrl();
+    const objectUrl = URL.createObjectURL(file);
+    rawImageUrlRef.current = objectUrl;
+    setRawImageSrc(objectUrl);
+    setIsCropModalOpen(true);
     e.target.value = "";
   };
 
-  const handleApplyCrop = (croppedDataUrl: string) => {
-    if (croppedDataUrl.length > 2_000_000) {
+  const handleApplyCrop = (croppedBlob: Blob) => {
+    if (croppedBlob.size > UPLOAD_MAX_BYTES.avatar) {
       toast.error(
         "Cropped profile image is too large. Please choose a smaller image.",
       );
       return;
     }
 
-    onAvatarChange(croppedDataUrl);
+    onAvatarChange(croppedBlob);
   };
 
   const handleRemove = () => {
@@ -130,10 +153,7 @@ export default function AvatarUploader({
         <AvatarCropModal
           imageSrc={rawImageSrc}
           isOpen={isCropModalOpen}
-          onClose={() => {
-            setIsCropModalOpen(false);
-            setRawImageSrc(null);
-          }}
+          onClose={handleCloseCropModal}
           onApplyCrop={handleApplyCrop}
         />
       )}

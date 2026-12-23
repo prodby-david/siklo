@@ -26,10 +26,10 @@ export default function DisbursePayoutAction({
   const buttonLabel = isDisbursingPayout
     ? "Disbursing..."
     : isFinalTurnInCycle && isFinalCycle
-      ? `Release Final Payout & Complete Group (₱${poolTotal.toLocaleString()})`
+      ? `Release Final Payout (₱${poolTotal.toLocaleString()})`
       : isFinalTurnInCycle
-        ? `Release Payout & Start Cycle #${currentCycle + 1} (₱${poolTotal.toLocaleString()})`
-        : `Release Payout & Start Turn #${selectedTurn + 1} (₱${poolTotal.toLocaleString()})`;
+        ? `Release Cycle #${currentCycle} Final Payout (₱${poolTotal.toLocaleString()})`
+        : `Release Turn #${selectedTurn} Payout (₱${poolTotal.toLocaleString()})`;
 
   return (
     <>
@@ -59,8 +59,8 @@ export default function DisbursePayoutAction({
             if (onDisbursePayout) {
               await onDisbursePayout({
                 paymentMethod: data.paymentMethod,
-                referenceNumber: data.referenceNumber || "",
-                proofUrl: data.proofUrl || "",
+                referenceNumber: data.referenceNumber || undefined,
+                proofUrl: data.proofUrl || undefined,
               });
             }
           }}

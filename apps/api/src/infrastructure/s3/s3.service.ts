@@ -1,4 +1,8 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   DeleteObjectCommand,
@@ -11,6 +15,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 @Injectable()
 export class S3Service {
+  private readonly logger = new Logger(S3Service.name);
   private s3Client: S3Client | null = null;
   private bucketName: string | null = null;
 
@@ -37,6 +42,7 @@ export class S3Service {
     this.bucketName = bucket;
     this.s3Client = new S3Client({
       region,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
       credentials: {
         accessKeyId,
         secretAccessKey,
@@ -74,6 +80,25 @@ export class S3Service {
     return client.send(command);
   }
 
+  async readObjectHeaderBytes(
+    key: string,
+    byteCount = 12,
+  ): Promise<Uint8Array> {
+    const { client, bucket } = this.getClient();
+    const command = new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Range: `bytes=0-${byteCount - 1}`,
+    });
+
+    const response = await client.send(command);
+    if (!response.Body) {
+      return new Uint8Array();
+    }
+
+    return response.Body.transformToByteArray();
+  }
+
   async generateDownloadUrl(key: string): Promise<string> {
     const { client, bucket } = this.getClient();
     const command = new GetObjectCommand({
@@ -86,6 +111,16 @@ export class S3Service {
     });
   }
 
+  async signOptionalKey(
+    key: string | null | undefined,
+  ): Promise<string | null> {
+    if (!key) {
+      return null;
+    }
+
+    return this.generateDownloadUrl(key);
+  }
+
   async deleteObject(key: string): Promise<void> {
     const { client, bucket } = this.getClient();
     const command = new DeleteObjectCommand({
@@ -94,5 +129,18 @@ export class S3Service {
     });
 
     await client.send(command);
+  }
+
+  async deleteObjectSafely(key: string | null | undefined): Promise<void> {
+    if (!key) {
+      return;
+    }
+
+    try {
+      await this.deleteObject(key);
+    } catch (error: unknown) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Failed to delete S3 object "${key}": ${reason}`);
+    }
   }
 }

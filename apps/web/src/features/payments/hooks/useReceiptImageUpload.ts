@@ -1,31 +1,43 @@
 "use client";
 
-import { useState, ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  UPLOAD_MAX_BYTES,
+  type UploadCategory,
+} from "@siklo/shared-schemas";
+import { uploadImageToS3 } from "@/shared/utils/uploadImageToS3";
 
-const ALLOWED_RECEIPT_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+const ALLOWED_RECEIPT_MIME_TYPES = new Set<string>(ALLOWED_IMAGE_MIME_TYPES);
 
-interface UseReceiptImageUploadOptions {
-  onImageSet?: (base64Url: string) => void;
-  onImageClear?: () => void;
-}
-
-export function useReceiptImageUpload(options?: UseReceiptImageUploadOptions) {
+export function useReceiptImageUpload() {
+  const [selectedBlob, setSelectedBlob] = useState<Blob | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+  const uploadedKeyRef = useRef<{ blob: Blob; key: string } | null>(null);
 
-  const reencodeImageToCleanDataUrl = async (
-    targetFile: File,
-  ): Promise<string> => {
+  const revokePreviewUrl = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      revokePreviewUrl();
+    };
+  }, []);
+
+  const reencodeImageToCleanBlob = async (targetFile: File): Promise<Blob> => {
     const objectUrl = URL.createObjectURL(targetFile);
     try {
       const image = await new Promise<HTMLImageElement>((resolve, reject) => {
         const img = document.createElement("img");
         img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error("Failed to read the selected image."));
+        img.onerror = () =>
+          reject(new Error("Failed to read the selected image."));
         img.src = objectUrl;
       });
 
@@ -49,14 +61,25 @@ export function useReceiptImageUpload(options?: UseReceiptImageUploadOptions) {
       }
       context.drawImage(image, 0, 0);
 
-      const cleanDataUrl = canvas.toDataURL(outputMime, 0.9);
-      if (
-        !cleanDataUrl.startsWith("data:image/") ||
-        cleanDataUrl.length > 7_000_000
-      ) {
+      const cleanBlob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error("Failed to encode the selected image."));
+              return;
+            }
+            resolve(blob);
+          },
+          outputMime,
+          0.9,
+        );
+      });
+
+      if (cleanBlob.size > UPLOAD_MAX_BYTES["payment-proof"]) {
         throw new Error("Receipt image size exceeds allowed limit.");
       }
-      return cleanDataUrl;
+
+      return cleanBlob;
     } finally {
       URL.revokeObjectURL(objectUrl);
     }
@@ -72,16 +95,20 @@ export function useReceiptImageUpload(options?: UseReceiptImageUploadOptions) {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > UPLOAD_MAX_BYTES["payment-proof"]) {
       setErrorMessage("Receipt image size must be less than 5MB.");
       return;
     }
 
-    reencodeImageToCleanDataUrl(file)
-      .then((cleanDataUrl) => {
-        setPreviewImage(cleanDataUrl);
+    reencodeImageToCleanBlob(file)
+      .then((cleanBlob) => {
+        revokePreviewUrl();
+        const nextPreviewUrl = URL.createObjectURL(cleanBlob);
+        previewUrlRef.current = nextPreviewUrl;
+        uploadedKeyRef.current = null;
+        setSelectedBlob(cleanBlob);
+        setPreviewImage(nextPreviewUrl);
         setErrorMessage(null);
-        options?.onImageSet?.(cleanDataUrl);
       })
       .catch((error: unknown) => {
         const message =
@@ -94,17 +121,38 @@ export function useReceiptImageUpload(options?: UseReceiptImageUploadOptions) {
   };
 
   const handleClearImage = () => {
+    revokePreviewUrl();
+    uploadedKeyRef.current = null;
+    setSelectedBlob(null);
     setPreviewImage(null);
     setErrorMessage(null);
-    options?.onImageClear?.();
+  };
+
+  const uploadSelectedImage = async (
+    category: UploadCategory,
+    target?: { roundId?: string; paymentId?: string },
+  ): Promise<string | undefined> => {
+    if (!selectedBlob) {
+      return undefined;
+    }
+
+    if (uploadedKeyRef.current?.blob === selectedBlob) {
+      return uploadedKeyRef.current.key;
+    }
+
+    const key = await uploadImageToS3(selectedBlob, category, target);
+    uploadedKeyRef.current = { blob: selectedBlob, key };
+    return key;
   };
 
   return {
+    selectedBlob,
     previewImage,
     errorMessage,
     setErrorMessage,
     handleImageUpload,
     handleClearImage,
+    uploadSelectedImage,
   };
 }
 

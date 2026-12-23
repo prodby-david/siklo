@@ -10,6 +10,7 @@ import { GroupsCoreService } from './groups-core.service';
 import { GroupsRepository } from '../groups.repository';
 import { PrismaService } from '@/database/prisma.service';
 import { ActivityService } from '../../activity/activity.service';
+import { S3Service } from '@/infrastructure/s3/s3.service';
 
 jest.mock('@/commons/utils/generateInviteCode', () => ({
   __esModule: true,
@@ -38,6 +39,9 @@ describe('GroupsCoreService', () => {
   let prisma: {
     $transaction: jest.Mock;
     user: { findUnique: jest.Mock };
+  };
+  let s3Service: {
+    signOptionalKey: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -69,12 +73,19 @@ describe('GroupsCoreService', () => {
       },
     };
 
+    s3Service = {
+      signOptionalKey: jest.fn(async (key: string | null | undefined) =>
+        key ? `https://signed.example/${key}` : null,
+      ),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GroupsCoreService,
         { provide: GroupsRepository, useValue: groupsRepository },
         { provide: ActivityService, useValue: activityService },
         { provide: PrismaService, useValue: prisma },
+        { provide: S3Service, useValue: s3Service },
       ],
     }).compile();
 
@@ -438,7 +449,8 @@ describe('GroupsCoreService', () => {
             roundNumber: 1,
             recipientId: 'org-1',
             status: 'RECEIVED',
-            disbursementProofUrl: 'data:image/png;base64,disb-1',
+            disbursementProofUrl:
+              'groups/org-1/disbursement-proof/11111111-1111-4111-8111-111111111111.png',
             disbursementReferenceNumber: 'REF-DISB-1',
             receiptNotes: 'Private org note',
           },
@@ -448,7 +460,8 @@ describe('GroupsCoreService', () => {
             roundNumber: 2,
             recipientId: 'member-2',
             status: 'DISBURSED',
-            disbursementProofUrl: 'data:image/png;base64,disb-2',
+            disbursementProofUrl:
+              'groups/org-1/disbursement-proof/22222222-2222-4222-8222-222222222222.png',
             disbursementReferenceNumber: 'REF-DISB-2',
             receiptNotes: 'Private member-2 note',
           },
@@ -459,9 +472,11 @@ describe('GroupsCoreService', () => {
             roundId: 'r-1',
             userId: 'org-1',
             status: 'VERIFIED',
-            proofUrl: 'data:image/png;base64,org-proof',
+            proofUrl:
+              'groups/org-1/payment-proof/33333333-3333-4333-8333-333333333333.png',
             referenceNumber: 'ORG-REF-1',
-            rejectionProofUrl: 'data:image/png;base64,org-rej',
+            rejectionProofUrl:
+              'groups/org-1/rejection-proof/44444444-4444-4444-8444-444444444444.png',
             rejectionReason: 'Unclear photo',
           },
           {
@@ -469,9 +484,11 @@ describe('GroupsCoreService', () => {
             roundId: 'r-1',
             userId: 'member-2',
             status: 'REJECTED',
-            proofUrl: 'data:image/png;base64,m2-proof',
+            proofUrl:
+              'groups/member-2/payment-proof/55555555-5555-4555-8555-555555555555.png',
             referenceNumber: 'M2-REF-1',
-            rejectionProofUrl: 'data:image/png;base64,m2-rej',
+            rejectionProofUrl:
+              'groups/org-1/rejection-proof/66666666-6666-4666-8666-666666666666.png',
             rejectionReason: 'Amount mismatch',
           },
         ],
@@ -494,9 +511,11 @@ describe('GroupsCoreService', () => {
       });
       expect(asMember2.payments[1]).toMatchObject({
         id: 'p-2',
-        proofUrl: 'data:image/png;base64,m2-proof',
+        proofUrl:
+          'https://signed.example/groups/member-2/payment-proof/55555555-5555-4555-8555-555555555555.png',
         referenceNumber: 'M2-REF-1',
-        rejectionProofUrl: 'data:image/png;base64,m2-rej',
+        rejectionProofUrl:
+          'https://signed.example/groups/org-1/rejection-proof/66666666-6666-4666-8666-666666666666.png',
         rejectionReason: 'Amount mismatch',
       });
       expect(asMember2.rounds[0]).toMatchObject({
@@ -507,10 +526,17 @@ describe('GroupsCoreService', () => {
       });
       expect(asMember2.rounds[1]).toMatchObject({
         id: 'r-2',
-        disbursementProofUrl: 'data:image/png;base64,disb-2',
+        disbursementProofUrl:
+          'https://signed.example/groups/org-1/disbursement-proof/22222222-2222-4222-8222-222222222222.png',
         disbursementReferenceNumber: 'REF-DISB-2',
         receiptNotes: 'Private member-2 note',
       });
+      expect(s3Service.signOptionalKey).not.toHaveBeenCalledWith(
+        'groups/org-1/payment-proof/33333333-3333-4333-8333-333333333333.png',
+      );
+      expect(s3Service.signOptionalKey).not.toHaveBeenCalledWith(
+        'groups/org-1/disbursement-proof/11111111-1111-4111-8111-111111111111.png',
+      );
 
       const asOrganizer = await service.getGroupById('group-1', 'org-1');
       expect(asOrganizer.inviteCode).toBe('SECRET123456');
@@ -521,10 +547,10 @@ describe('GroupsCoreService', () => {
         },
       );
       expect(asOrganizer.payments[1].proofUrl).toBe(
-        'data:image/png;base64,m2-proof',
+        'https://signed.example/groups/member-2/payment-proof/55555555-5555-4555-8555-555555555555.png',
       );
       expect(asOrganizer.rounds[1].disbursementProofUrl).toBe(
-        'data:image/png;base64,disb-2',
+        'https://signed.example/groups/org-1/disbursement-proof/22222222-2222-4222-8222-222222222222.png',
       );
     });
   });

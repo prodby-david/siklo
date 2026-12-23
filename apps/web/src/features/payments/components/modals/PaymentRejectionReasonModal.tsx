@@ -29,40 +29,51 @@ export default function PaymentRejectionReasonModal({
   onSuccess,
 }: PaymentRejectionReasonModalProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const { reject, isRejecting } = useRejectPayment();
+  const isBusy = isUploading || isRejecting;
 
   const {
     register,
     handleSubmit,
-    setValue,
     reset,
     formState: { errors },
   } = useForm<RejectPaymentDTO>({
     resolver: zodResolver(rejectPaymentSchema),
     defaultValues: {
       rejectionReason: "",
-      rejectionProofUrl: "",
     },
   });
 
   const {
+    selectedBlob,
     previewImage,
     errorMessage: uploadError,
     handleImageUpload,
     handleClearImage,
-  } = useReceiptImageUpload({
-    onImageSet: (base64Url) => setValue("rejectionProofUrl", base64Url),
-    onImageClear: () => setValue("rejectionProofUrl", ""),
-  });
+    uploadSelectedImage,
+  } = useReceiptImageUpload();
 
   const onSubmit = async (data: RejectPaymentDTO) => {
     setErrorMessage(null);
     try {
+      let rejectionProofUrl: string | undefined;
+      if (selectedBlob) {
+        setIsUploading(true);
+        try {
+          rejectionProofUrl = await uploadSelectedImage("rejection-proof", {
+            paymentId,
+          });
+        } finally {
+          setIsUploading(false);
+        }
+      }
+
       await reject({
         paymentId,
         data: {
           rejectionReason: data.rejectionReason.trim(),
-          rejectionProofUrl: data.rejectionProofUrl?.trim() || undefined,
+          rejectionProofUrl,
         },
       });
 
@@ -81,9 +92,9 @@ export default function PaymentRejectionReasonModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !isBusy && onClose()}>
       <DialogContent className="sm:max-w-md">
-        {isRejecting && <Loader text="Updating payment status..." />}
+        {isBusy && <Loader text="Updating payment status..." />}
         <form
           onSubmit={handleSubmit(onSubmit, (formErrors) => {
             const firstError = Object.values(formErrors)[0]?.message;
@@ -132,6 +143,7 @@ export default function PaymentRejectionReasonModal({
             onClearImage={handleClearImage}
             label="Organizer Rejection Proof Image (Optional)"
             isRejection={true}
+            disabled={isBusy}
           />
 
           <PaymentErrorAlert message={errorMessage || uploadError} />
@@ -139,17 +151,18 @@ export default function PaymentRejectionReasonModal({
           <div className="flex flex-col-reverse gap-2.5 border-t border-neutral-border pt-3 sm:flex-row">
             <button
               type="button"
+              disabled={isBusy}
               onClick={onClose}
-              className="h-11 w-full cursor-pointer rounded-sm border border-neutral-border bg-card text-xs font-bold text-foreground transition-colors hover:bg-surface-sunken sm:flex-1"
+              className="h-11 w-full cursor-pointer rounded-sm border border-neutral-border bg-card text-xs font-bold text-foreground transition-colors hover:bg-surface-sunken disabled:opacity-50 sm:flex-1"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isRejecting}
+              disabled={isBusy}
               className="h-11 w-full cursor-pointer rounded-sm bg-danger text-xs font-extrabold text-brand-accent-foreground transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-50 sm:flex-1"
             >
-              {isRejecting ? "Rejecting..." : "Confirm Rejection"}
+              {isBusy ? "Rejecting..." : "Confirm Rejection"}
             </button>
           </div>
         </form>

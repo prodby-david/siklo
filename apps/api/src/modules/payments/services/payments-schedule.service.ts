@@ -5,6 +5,7 @@ import { GroupsCoreService } from '../../groups/services/groups-core.service';
 import { GroupWithMembershipsAndRounds } from '../payments.types';
 import { computeGroupCompletion } from '@siklo/shared-schemas';
 import { calculateContributionDue } from '../utils/paymentCalculator';
+import { S3Service } from '@/infrastructure/s3/s3.service';
 
 function sortByCycleAndRound<
   T extends { cycleNumber: number; roundNumber: number },
@@ -21,6 +22,7 @@ export class PaymentsScheduleService {
   constructor(
     private readonly paymentsRepository: PaymentsRepository,
     private readonly groupsCoreService: GroupsCoreService,
+    private readonly s3Service: S3Service,
   ) {}
 
   async getPendingPayments(groupId?: string, organizerUserId?: string) {
@@ -30,6 +32,7 @@ export class PaymentsScheduleService {
       );
     }
 
+    let payments;
     if (groupId) {
       const group = await this.groupsCoreService.getGroupAccessSummary(
         groupId,
@@ -40,11 +43,23 @@ export class PaymentsScheduleService {
           'Only the organizer can view pending verification queue',
         );
       }
-      return this.paymentsRepository.findPendingPaymentsByGroupId(groupId);
+      payments =
+        await this.paymentsRepository.findPendingPaymentsByGroupId(groupId);
+    } else {
+      payments =
+        await this.paymentsRepository.findPendingPaymentsByOrganizerId(
+          organizerUserId,
+        );
     }
 
-    return this.paymentsRepository.findPendingPaymentsByOrganizerId(
-      organizerUserId,
+    return Promise.all(
+      payments.map(async (payment) => ({
+        ...payment,
+        proofUrl: await this.s3Service.signOptionalKey(payment.proofUrl),
+        rejectionProofUrl: await this.s3Service.signOptionalKey(
+          payment.rejectionProofUrl,
+        ),
+      })),
     );
   }
 

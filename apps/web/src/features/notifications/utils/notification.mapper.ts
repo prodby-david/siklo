@@ -14,7 +14,6 @@ function mapCategory(type: string): NotificationCategory {
     case "ANNOUNCEMENT":
       return "ANNOUNCEMENT";
     case "SYSTEM":
-    case "REMINDER":
     default:
       return "SYSTEM";
   }
@@ -28,8 +27,6 @@ function deriveTitle(type: string): string {
       return "Payout Update";
     case "ANNOUNCEMENT":
       return "Group Announcement";
-    case "REMINDER":
-      return "Payment Reminder";
     case "SYSTEM":
     default:
       return "System Notice";

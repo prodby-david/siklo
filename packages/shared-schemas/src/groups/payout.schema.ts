@@ -6,7 +6,13 @@ import {
 import { PAYMENT_METHODS } from "../enums/payment-method.js";
 import { validateDigitalTransferProof } from "../common/payment-proof.validation.js";
 
-export const disbursePayoutSchema = z
+const DISBURSE_PAYOUT_PROOF_MESSAGES = {
+  referenceMessage:
+    "Disbursement reference number is required (min 3 characters)",
+  proofMessage: "Transfer proof screenshot or receipt is required",
+};
+
+const disbursePayoutBaseSchema = z
   .object({
     roundId: uuidSchema,
     paymentMethod: z.enum(PAYMENT_METHODS),
@@ -18,12 +24,19 @@ export const disbursePayoutSchema = z
       .or(z.literal("")),
     proofUrl: optionalProofSchema,
   })
-  .strict()
+  .strict();
+
+export const disbursePayoutSchema = disbursePayoutBaseSchema.superRefine(
+  (data, ctx) =>
+    validateDigitalTransferProof(data, ctx, DISBURSE_PAYOUT_PROOF_MESSAGES),
+);
+
+export const disbursePayoutFormSchema = disbursePayoutBaseSchema
+  .omit({ proofUrl: true })
   .superRefine((data, ctx) =>
     validateDigitalTransferProof(data, ctx, {
-      referenceMessage:
-        "Disbursement reference number is required (min 3 characters)",
-      proofMessage: "Transfer proof screenshot or receipt is required",
+      ...DISBURSE_PAYOUT_PROOF_MESSAGES,
+      requireProof: false,
     }),
   );
 
@@ -39,6 +52,7 @@ export const confirmPayoutReceiptSchema = z
   .strict();
 
 export type DisbursePayoutDTO = z.infer<typeof disbursePayoutSchema>;
+export type DisbursePayoutFormDTO = z.infer<typeof disbursePayoutFormSchema>;
 export type ConfirmPayoutReceiptDTO = z.infer<
   typeof confirmPayoutReceiptSchema
 >;

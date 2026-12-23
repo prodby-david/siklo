@@ -17,13 +17,6 @@ import {
 } from './commons/utils/buildErrorResponse';
 import { normalizeOrigin } from './commons/utils/normalizeOrigin';
 
-const LARGE_BODY_ROUTES: Array<{ method: string; pattern: RegExp }> = [
-  { method: 'POST', pattern: /^\/payments\/?$/ },
-  { method: 'POST', pattern: /^\/payments\/disbursements\/?$/ },
-  { method: 'PATCH', pattern: /^\/payments\/[^/]+\/rejection\/?$/ },
-  { method: 'PATCH', pattern: /^\/users\/me\/profile\/?$/ },
-];
-
 export function configureApp(app: NestExpressApplication): { port: number } {
   const configService = app.get(ConfigService);
   const frontendUrl = configService.getOrThrow<string>('FRONTEND_URL');
@@ -90,24 +83,7 @@ export function configureApp(app: NestExpressApplication): { port: number } {
     next();
   });
 
-  const largeJsonParser = json({ limit: '8mb' });
-  const defaultJsonParser = json({ limit: '100kb' });
-
-  app.use((request: Request, response: Response, next: NextFunction) => {
-    const isLargeBodyRoute = LARGE_BODY_ROUTES.some(
-      (route) =>
-        route.method === request.method && route.pattern.test(request.path),
-    );
-
-    if (isLargeBodyRoute) {
-      largeJsonParser(request, response, next);
-      return;
-    }
-
-    next();
-  });
-
-  app.use(defaultJsonParser);
+  app.use(json({ limit: '100kb' }));
   app.use(urlencoded({ extended: false, limit: '100kb' }));
   app.useGlobalFilters(new HttpExceptionFilter());
 

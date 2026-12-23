@@ -9,6 +9,8 @@ import {
 import { UsersRepository } from './users.repository';
 import { AuthService } from '../auth/auth.service';
 import { WebsocketService } from '../websocket/websocket.service';
+import { S3Service } from '@/infrastructure/s3/s3.service';
+import { UploadsService } from '../uploads/uploads.service';
 import {
   POLICY_VERSION,
   type CreateUserDTO,
@@ -22,6 +24,8 @@ export class UsersService {
   constructor(
     private readonly usersRepository: UsersRepository,
     private readonly authService: AuthService,
+    private readonly s3Service: S3Service,
+    private readonly uploadsService: UploadsService,
     @Optional() private readonly websocketService?: WebsocketService,
   ) {}
 
@@ -76,7 +80,10 @@ export class UsersService {
       throw new NotFoundException('User not found.');
     }
 
-    return user;
+    return {
+      ...user,
+      avatarUrl: await this.s3Service.signOptionalKey(user.avatarUrl),
+    };
   }
 
   async updateUserProfile(id: string, dto: UserProfileSettingDTO) {
@@ -106,11 +113,33 @@ export class UsersService {
       }
     }
 
+    const normalizedAvatarUrl =
+      profileData.avatarUrl === '' ? null : profileData.avatarUrl;
+
+    await this.uploadsService.validateUploadedImage(
+      normalizedAvatarUrl,
+      id,
+      'avatar',
+    );
+
     const updated = await this.usersRepository.updateUserProfile(
       id,
-      profileData,
+      {
+        ...profileData,
+        ...(normalizedAvatarUrl !== undefined
+          ? { avatarUrl: normalizedAvatarUrl }
+          : {}),
+      },
       isEmailChanged,
     );
+
+    if (
+      normalizedAvatarUrl !== undefined &&
+      existingUser.avatarUrl &&
+      existingUser.avatarUrl !== normalizedAvatarUrl
+    ) {
+      await this.s3Service.deleteObjectSafely(existingUser.avatarUrl);
+    }
 
     if (isEmailChanged) {
       await this.websocketService?.disconnectUser(id);

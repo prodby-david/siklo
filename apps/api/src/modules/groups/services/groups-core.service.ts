@@ -20,6 +20,7 @@ import {
 } from '@siklo/shared-schemas';
 import { ActivityService } from '../../activity/activity.service';
 import { computeNextPayoutee } from '@/commons/utils/computeNextPayoutee';
+import { S3Service } from '@/infrastructure/s3/s3.service';
 
 @Injectable()
 export class GroupsCoreService {
@@ -27,6 +28,7 @@ export class GroupsCoreService {
     private readonly prisma: PrismaService,
     private readonly groupsRepository: GroupsRepository,
     private readonly activityService: ActivityService,
+    private readonly s3Service: S3Service,
   ) {}
 
   async getExistingGroup(groupId: string, userId: string) {
@@ -235,22 +237,41 @@ export class GroupsCoreService {
   async getUsersGroup(userId: string, status?: string) {
     const groups = await this.groupsRepository.getUserGroup(userId);
 
-    const processedGroups = groups.map((group) => {
-      const completion = computeGroupCompletion(group);
+    const processedGroups = await Promise.all(
+      groups.map(async (group) => {
+        const completion = computeGroupCompletion(group);
 
-      const computedStatus = completion.isComplete
-        ? 'COMPLETED'
-        : group.startDate
-          ? 'ACTIVE'
-          : 'PENDING';
+        const computedStatus = completion.isComplete
+          ? 'COMPLETED'
+          : group.startDate
+            ? 'ACTIVE'
+            : 'PENDING';
 
-      return {
-        ...group,
-        inviteCode: group.organizerId === userId ? group.inviteCode : null,
-        isCycleDone: completion.isComplete,
-        status: computedStatus,
-      };
-    });
+        const memberships = await Promise.all(
+          (group.memberships ?? []).map(async (member) =>
+            member.user
+              ? {
+                  ...member,
+                  user: {
+                    ...member.user,
+                    avatarUrl: await this.s3Service.signOptionalKey(
+                      member.user.avatarUrl,
+                    ),
+                  },
+                }
+              : member,
+          ),
+        );
+
+        return {
+          ...group,
+          memberships,
+          inviteCode: group.organizerId === userId ? group.inviteCode : null,
+          isCycleDone: completion.isComplete,
+          status: computedStatus,
+        };
+      }),
+    );
 
     if (status) {
       return processedGroups.filter((g) => g.status === status);
@@ -307,16 +328,49 @@ export class GroupsCoreService {
       };
     });
 
+    const [signedMemberships, signedPayments, signedRounds] = await Promise.all(
+      [
+        Promise.all(
+          memberships.map(async (member) => ({
+            ...member,
+            user: {
+              ...member.user,
+              avatarUrl: await this.s3Service.signOptionalKey(
+                member.user.avatarUrl,
+              ),
+            },
+          })),
+        ),
+        Promise.all(
+          payments.map(async (payment) => ({
+            ...payment,
+            proofUrl: await this.s3Service.signOptionalKey(payment.proofUrl),
+            rejectionProofUrl: await this.s3Service.signOptionalKey(
+              payment.rejectionProofUrl,
+            ),
+          })),
+        ),
+        Promise.all(
+          rounds.map(async (round) => ({
+            ...round,
+            disbursementProofUrl: await this.s3Service.signOptionalKey(
+              round.disbursementProofUrl,
+            ),
+          })),
+        ),
+      ],
+    );
+
     return {
       ...group,
       inviteCode: isOrganizer ? group.inviteCode : null,
-      memberships,
-      payments,
-      rounds,
+      memberships: signedMemberships,
+      payments: signedPayments,
+      rounds: signedRounds,
       nextPayoutee: computeNextPayoutee({
         ...group,
-        memberships,
-        rounds,
+        memberships: signedMemberships,
+        rounds: signedRounds,
       }),
     };
   }

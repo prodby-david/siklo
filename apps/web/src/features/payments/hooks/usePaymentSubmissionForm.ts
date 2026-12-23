@@ -27,6 +27,9 @@ interface UsePaymentSubmissionFormOptions {
   gracePeriodDays?: number;
   latePenaltyRate?: number;
   allowedMethods: PaymentMethod[];
+  hasProofImage?: boolean;
+  onUploadProof?: () => Promise<string | undefined>;
+  onProofError?: (message: string | null) => void;
   onSuccess?: () => void;
   overrideLateFee?: number;
 }
@@ -41,10 +44,14 @@ export function usePaymentSubmissionForm({
   gracePeriodDays = 0,
   latePenaltyRate = 0,
   allowedMethods,
+  hasProofImage = false,
+  onUploadProof,
+  onProofError,
   onSuccess,
   overrideLateFee,
 }: UsePaymentSubmissionFormOptions) {
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [isUploadingProof, setIsUploadingProof] = useState(false);
   const [currentTimestamp] = useState(() => Date.now());
 
   const isFeeEligible =
@@ -77,7 +84,6 @@ export function usePaymentSubmissionForm({
     defaultValues: {
       paymentMethod: allowedMethods[0] || "E_WALLET",
       referenceNumber: "",
-      proofUrl: "",
     },
   });
 
@@ -85,11 +91,31 @@ export function usePaymentSubmissionForm({
     control,
     name: "paymentMethod",
   });
-  const { submit, isSubmitting } = useSubmitPayment();
+  const { submit, isSubmitting: isMutating } = useSubmitPayment();
+  const isSubmitting = isUploadingProof || isMutating;
 
   const handleFormSubmit = async (data: PaymentSubmissionFormDTO) => {
     setSubmissionError(null);
+    onProofError?.(null);
+
+    if (data.paymentMethod !== "CASH" && !hasProofImage) {
+      const proofMessage = "Payment receipt or proof screenshot is required";
+      onProofError?.(proofMessage);
+      toast.error(proofMessage);
+      return;
+    }
+
     try {
+      let proofUrl: string | undefined;
+      if (hasProofImage && onUploadProof) {
+        setIsUploadingProof(true);
+        try {
+          proofUrl = await onUploadProof();
+        } finally {
+          setIsUploadingProof(false);
+        }
+      }
+
       await submit({
         roundId,
         paymentMethod: data.paymentMethod,
@@ -97,7 +123,7 @@ export function usePaymentSubmissionForm({
           data.paymentMethod === "CASH"
             ? undefined
             : data.referenceNumber?.trim() || undefined,
-        proofUrl: data.proofUrl || undefined,
+        proofUrl,
       });
       reset();
       onSuccess?.();

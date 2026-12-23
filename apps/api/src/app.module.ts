@@ -16,6 +16,7 @@ import { InvitesModule } from './modules/invites/invites.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module';
 import { S3Module } from './infrastructure/s3/s3.module';
+import { UploadsModule } from './modules/uploads/uploads.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { S3Module } from './infrastructure/s3/s3.module';
     RedisModule,
     RateLimitModule,
     S3Module,
+    UploadsModule,
   ],
 })
 export class AppModule {}

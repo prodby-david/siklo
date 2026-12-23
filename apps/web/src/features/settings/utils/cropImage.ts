@@ -3,8 +3,8 @@ import type { Area } from "react-easy-crop";
 export async function cropImage(
   imageSrc: string,
   pixelCrop: Area,
-  outputSize: number = 400
-): Promise<string> {
+  outputSize: number = 400,
+): Promise<Blob> {
   const image = new window.Image();
   image.src = imageSrc;
 
@@ -31,8 +31,20 @@ export async function cropImage(
     0,
     0,
     outputSize,
-    outputSize
+    outputSize,
   );
 
-  return canvas.toDataURL("image/jpeg", 0.9);
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error("Failed to encode cropped image"));
+          return;
+        }
+        resolve(blob);
+      },
+      "image/jpeg",
+      0.9,
+    );
+  });
 }

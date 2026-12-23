@@ -32,9 +32,12 @@ export const submitPaymentSchema = submitPaymentBaseSchema.superRefine(
 );
 
 export const paymentSubmissionFormSchema = submitPaymentBaseSchema
-  .omit({ roundId: true })
+  .omit({ roundId: true, proofUrl: true })
   .superRefine((data, ctx) =>
-    validateDigitalTransferProof(data, ctx, SUBMIT_PAYMENT_PROOF_MESSAGES),
+    validateDigitalTransferProof(data, ctx, {
+      ...SUBMIT_PAYMENT_PROOF_MESSAGES,
+      requireProof: false,
+    }),
   );
 
 export const rejectPaymentSchema = z

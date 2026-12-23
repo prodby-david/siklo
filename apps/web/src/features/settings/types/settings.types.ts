@@ -20,5 +20,5 @@ export interface ProfileEditSheetProps {
   isEmailChanged: boolean;
   avatarUrl?: string | null;
   userName?: string;
-  onAvatarChange: (base64Url: string | null) => void;
+  onAvatarChange: (avatarBlob: Blob | null) => void;
 }

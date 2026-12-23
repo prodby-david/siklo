@@ -19,7 +19,7 @@ interface AvatarCropModalProps {
   imageSrc: string;
   isOpen: boolean;
   onClose: () => void;
-  onApplyCrop: (croppedDataUrl: string) => void;
+  onApplyCrop: (croppedBlob: Blob) => void;
 }
 
 export default function AvatarCropModal({
@@ -45,8 +45,8 @@ export default function AvatarCropModal({
 
     try {
       setIsCropping(true);
-      const croppedUrl = await cropImage(imageSrc, croppedAreaPixels);
-      onApplyCrop(croppedUrl);
+      const croppedBlob = await cropImage(imageSrc, croppedAreaPixels);
+      onApplyCrop(croppedBlob);
       onClose();
     } catch {
       toast.error("Failed to crop image. Please try again.");

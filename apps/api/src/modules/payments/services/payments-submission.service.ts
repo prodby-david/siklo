@@ -12,6 +12,8 @@ import { PaymentsRepository } from '../payments.repository';
 import { calculateContributionDue } from '../utils/paymentCalculator';
 import { selectCurrentCollectionRound } from '../utils/selectCurrentCollectionRound';
 import { PrismaService } from '@/database/prisma.service';
+import { S3Service } from '@/infrastructure/s3/s3.service';
+import { UploadsService } from '../../uploads/uploads.service';
 import {
   PaymentStatus,
   PaymentVerificationSource,
@@ -26,6 +28,8 @@ export class PaymentsSubmissionService {
     private readonly activityService: ActivityService,
     private readonly notificationsService: NotificationsService,
     private readonly prisma: PrismaService,
+    private readonly s3Service: S3Service,
+    private readonly uploadsService: UploadsService,
   ) {}
 
   private async getPendingPaymentForOrganizer(
@@ -63,6 +67,14 @@ export class PaymentsSubmissionService {
   }
 
   async submitPayment(dto: SubmitPaymentDTO, userId: string) {
+    const normalizedProofUrl = dto.proofUrl?.trim() || undefined;
+
+    await this.uploadsService.validateUploadedImage(
+      normalizedProofUrl,
+      userId,
+      'payment-proof',
+    );
+
     const result = await this.prisma.$transaction(async (tx) => {
       const round = await this.paymentsRepository.findRoundByRoundId(
         dto.roundId,
@@ -184,10 +196,6 @@ export class PaymentsSubmissionService {
             verifiedAt: null,
           };
 
-      const refLabel = dto.referenceNumber
-        ? ` (Ref: ${dto.referenceNumber})`
-        : '';
-
       let savedPayment;
       try {
         if (existingPayment) {
@@ -204,7 +212,7 @@ export class PaymentsSubmissionService {
               organizerFeeAmount,
               totalAmount,
               referenceNumber: dto.referenceNumber,
-              proofUrl: dto.proofUrl,
+              proofUrl: normalizedProofUrl ?? null,
               rejectionReason: null,
               rejectionProofUrl: null,
               ...paymentState,
@@ -229,7 +237,7 @@ export class PaymentsSubmissionService {
               organizerFeeAmount,
               totalAmount,
               referenceNumber: dto.referenceNumber,
-              proofUrl: dto.proofUrl,
+              proofUrl: normalizedProofUrl,
               ...paymentState,
             },
             tx,
@@ -253,8 +261,8 @@ export class PaymentsSubmissionService {
           groupId: group.id,
           activityType: isOrganizerPayment ? 'PAYMENT_VERIFIED' : 'PAYMENT',
           description: isOrganizerPayment
-            ? `${membership.user.name} declared their organizer contribution for Cycle #${round.cycleNumber} Turn #${round.roundNumber}${refLabel}.`
-            : `${membership.user.name} submitted payment proof for Cycle #${round.cycleNumber} Turn #${round.roundNumber}${refLabel}`,
+            ? `${membership.user.name} declared their organizer contribution for Cycle #${round.cycleNumber} Turn #${round.roundNumber}.`
+            : `${membership.user.name} submitted payment proof for Cycle #${round.cycleNumber} Turn #${round.roundNumber}.`,
         },
         tx,
       );
@@ -268,8 +276,21 @@ export class PaymentsSubmissionService {
         organizerId: group.organizerId,
         memberName: membership.user.name,
         isOrganizerPayment,
+        previousProofUrl: existingPayment?.proofUrl ?? null,
+        previousRejectionProofUrl: existingPayment?.rejectionProofUrl ?? null,
       };
     });
+
+    if (
+      result.previousProofUrl &&
+      result.previousProofUrl !== normalizedProofUrl
+    ) {
+      await this.s3Service.deleteObjectSafely(result.previousProofUrl);
+    }
+
+    if (result.previousRejectionProofUrl) {
+      await this.s3Service.deleteObjectSafely(result.previousRejectionProofUrl);
+    }
 
     this.activityService.broadcastActivity(result.activity);
 
@@ -354,6 +375,15 @@ export class PaymentsSubmissionService {
         'reject',
       );
 
+    const normalizedRejectionProofUrl =
+      dto.rejectionProofUrl?.trim() || undefined;
+
+    await this.uploadsService.validateUploadedImage(
+      normalizedRejectionProofUrl,
+      organizerUserId,
+      'rejection-proof',
+    );
+
     const { updatedPayment, activity } = await this.prisma.$transaction(
       async (tx) => {
         const rejected =
@@ -361,7 +391,7 @@ export class PaymentsSubmissionService {
             paymentId,
             payment.updatedAt,
             dto.rejectionReason,
-            dto.rejectionProofUrl,
+            normalizedRejectionProofUrl,
             tx,
           );
 
@@ -376,7 +406,7 @@ export class PaymentsSubmissionService {
             userId: payment.userId,
             groupId: payment.groupId,
             activityType: 'PAYMENT_REJECTED',
-            description: `${memberName}'s payment for Turn #${turnNum} (Cycle ${cycleNum}) was rejected: ${dto.rejectionReason}`,
+            description: `${memberName}'s payment for Turn #${turnNum} (Cycle ${cycleNum}) was rejected by the organizer.`,
           },
           tx,
         );

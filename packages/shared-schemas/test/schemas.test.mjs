@@ -18,12 +18,15 @@ import {
   VERIFIED_PAYMENT_STATUS,
   computeGroupCompletion,
   paymentAccountDetailsSchema,
+  createPresignedUploadSchema,
 } from "../dist/index.js";
 
-const VALID_PNG_DATA_URL =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk";
-const VALID_JPEG_DATA_URL = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
-const VALID_WEBP_DATA_URL = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4";
+const VALID_AVATAR_KEY =
+  "users/11111111-1111-4111-8111-111111111111/avatar/22222222-2222-4222-8222-222222222222.jpg";
+const VALID_PNG_PROOF_KEY =
+  "groups/11111111-1111-4111-8111-111111111111/payment-proof/33333333-3333-4333-8333-333333333333.png";
+const VALID_WEBP_PROOF_KEY =
+  "groups/11111111-1111-4111-8111-111111111111/payment-proof/44444444-4444-4444-8444-444444444444.webp";
 
 describe("createGroupSchema", () => {
   const validGroup = {
@@ -129,7 +132,7 @@ describe("createUserSchema and userProfileSettingSchema", () => {
       email: "juan@example.com",
       password: "password123",
       contactNumber: "09171234567",
-      avatarUrl: "data:image/png;base64,iVBORw0KGgo",
+      avatarUrl: VALID_AVATAR_KEY,
       acceptedPolicies: true,
     });
     assert.equal("avatarUrl" in signupParsed, false);
@@ -138,9 +141,9 @@ describe("createUserSchema and userProfileSettingSchema", () => {
       name: "Juan Dela Cruz",
       email: "juan@example.com",
       contactNumber: "09171234567",
-      avatarUrl: VALID_PNG_DATA_URL,
+      avatarUrl: VALID_AVATAR_KEY,
     });
-    assert.equal(profileParsed.avatarUrl, VALID_PNG_DATA_URL);
+    assert.equal(profileParsed.avatarUrl, VALID_AVATAR_KEY);
   });
 
   it("enforces 11-digit 09 mobile format for contactNumber on signup and profile", () => {
@@ -206,19 +209,20 @@ describe("createUserSchema and userProfileSettingSchema", () => {
   });
 });
 
-describe("raster data URL magic-byte validation", () => {
+describe("S3 object key and presign upload validation", () => {
   const validRoundId = "11111111-1111-4111-8111-111111111111";
+  const validPaymentId = "55555555-5555-4555-8555-555555555555";
   const baseProfile = {
     name: "Juan Dela Cruz",
     email: "juan@example.com",
     contactNumber: "09171234567",
   };
 
-  it("accepts matching JPEG, PNG, and WebP headers", () => {
+  it("accepts valid 4-segment S3 image keys with jpg, png, or webp extensions", () => {
     for (const proofUrl of [
-      VALID_PNG_DATA_URL,
-      VALID_JPEG_DATA_URL,
-      VALID_WEBP_DATA_URL,
+      VALID_PNG_PROOF_KEY,
+      VALID_WEBP_PROOF_KEY,
+      "groups/user-1/disbursement-proof/66666666-6666-4666-8666-666666666666.jpg",
     ]) {
       const result = submitPaymentSchema.safeParse({
         roundId: validRoundId,
@@ -230,32 +234,77 @@ describe("raster data URL magic-byte validation", () => {
     }
   });
 
-  it("rejects spoofed MIME headers and SVG payloads", () => {
-    assert.equal(
-      userProfileSettingSchema.safeParse({
-        ...baseProfile,
-        avatarUrl: "data:image/png;base64,PHN2Zz4=",
-      }).success,
-      false,
-    );
-    assert.equal(
-      userProfileSettingSchema.safeParse({
-        ...baseProfile,
-        avatarUrl: "data:image/svg+xml;base64,PHN2Zz4=",
-      }).success,
-      false,
-    );
-    assert.equal(
-      userProfileSettingSchema.safeParse({
-        ...baseProfile,
-        avatarUrl: "data:image/webp;base64,UklGRh4AAABBVklG",
-      }).success,
-      false,
-    );
+  it("rejects data URLs, remote URLs, path traversal, and invalid extensions", () => {
+    for (const invalidKey of [
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk",
+      "https://bucket.s3.ap-southeast-1.amazonaws.com/users/u1/avatar/a.jpg",
+      "users/../avatar/22222222-2222-4222-8222-222222222222.jpg",
+      "users/user-1/avatar/22222222-2222-4222-8222-222222222222.svg",
+      "users/user-1/unknown/22222222-2222-4222-8222-222222222222.jpg",
+    ]) {
+      assert.equal(
+        userProfileSettingSchema.safeParse({
+          ...baseProfile,
+          avatarUrl: invalidKey,
+        }).success,
+        false,
+        `Expected ${invalidKey} to fail`,
+      );
+    }
+
     assert.equal(
       userProfileSettingSchema.safeParse({
         ...baseProfile,
         avatarUrl: "",
+      }).success,
+      true,
+    );
+  });
+
+  it("validates createPresignedUploadSchema category limits and required target IDs", () => {
+    assert.equal(
+      createPresignedUploadSchema.safeParse({
+        category: "avatar",
+        contentType: "image/jpeg",
+        contentLength: 500_000,
+      }).success,
+      true,
+    );
+
+    assert.equal(
+      createPresignedUploadSchema.safeParse({
+        category: "avatar",
+        contentType: "image/jpeg",
+        contentLength: 2_500_000,
+      }).success,
+      false,
+    );
+
+    assert.equal(
+      createPresignedUploadSchema.safeParse({
+        category: "payment-proof",
+        contentType: "image/png",
+        contentLength: 1_000_000,
+      }).success,
+      false,
+    );
+
+    assert.equal(
+      createPresignedUploadSchema.safeParse({
+        category: "payment-proof",
+        contentType: "image/png",
+        contentLength: 1_000_000,
+        roundId: validRoundId,
+      }).success,
+      true,
+    );
+
+    assert.equal(
+      createPresignedUploadSchema.safeParse({
+        category: "rejection-proof",
+        contentType: "image/webp",
+        contentLength: 1_000_000,
+        paymentId: validPaymentId,
       }).success,
       true,
     );

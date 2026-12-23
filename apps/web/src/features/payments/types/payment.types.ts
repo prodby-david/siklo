@@ -71,6 +71,7 @@ export interface PaymentReceiptUploaderProps {
   onClearImage: () => void;
   label?: string;
   isRejection?: boolean;
+  disabled?: boolean;
 }
 
 export interface PaymentSubmissionModalProps {

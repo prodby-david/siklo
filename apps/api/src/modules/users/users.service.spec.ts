@@ -10,6 +10,8 @@ import { UsersService } from './users.service';
 import { UsersRepository } from './users.repository';
 import { AuthService } from '../auth/auth.service';
 import { WebsocketService } from '../websocket/websocket.service';
+import { S3Service } from '@/infrastructure/s3/s3.service';
+import { UploadsService } from '../uploads/uploads.service';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -30,6 +32,13 @@ describe('UsersService', () => {
   };
   let websocketService: {
     disconnectUser: jest.Mock;
+  };
+  let s3Service: {
+    signOptionalKey: jest.Mock;
+    deleteObjectSafely: jest.Mock;
+  };
+  let uploadsService: {
+    validateUploadedImage: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -54,12 +63,25 @@ describe('UsersService', () => {
       disconnectUser: jest.fn().mockResolvedValue(undefined),
     };
 
+    s3Service = {
+      signOptionalKey: jest.fn(async (key: string | null | undefined) =>
+        key ? `https://signed.example/${key}` : null,
+      ),
+      deleteObjectSafely: jest.fn().mockResolvedValue(undefined),
+    };
+
+    uploadsService = {
+      validateUploadedImage: jest.fn().mockResolvedValue(undefined),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
         { provide: UsersRepository, useValue: usersRepository },
         { provide: AuthService, useValue: authService },
         { provide: WebsocketService, useValue: websocketService },
+        { provide: S3Service, useValue: s3Service },
+        { provide: UploadsService, useValue: uploadsService },
       ],
     }).compile();
 
@@ -132,13 +154,20 @@ describe('UsersService', () => {
   });
 
   describe('getCurrentUserName', () => {
-    it('should return user when found', async () => {
-      const mockUser = { name: 'John Doe' };
-      usersRepository.findUserById.mockResolvedValue(mockUser);
+    it('should return user with signed avatarUrl when found', async () => {
+      const avatarKey =
+        'users/user-123/avatar/11111111-1111-4111-8111-111111111111.jpg';
+      usersRepository.findUserById.mockResolvedValue({
+        name: 'John Doe',
+        avatarUrl: avatarKey,
+      });
 
       const result = await service.getCurrentUserName('user-123');
 
-      expect(result).toEqual(mockUser);
+      expect(result).toEqual({
+        name: 'John Doe',
+        avatarUrl: `https://signed.example/${avatarKey}`,
+      });
       expect(usersRepository.findUserById).toHaveBeenCalledWith('user-123');
     });
 
@@ -261,6 +290,39 @@ describe('UsersService', () => {
         message: 'Profile updated successfully.',
         accessToken: 'refreshed-token',
       });
+    });
+
+    it('validates new avatar key and deletes previous avatar key after update', async () => {
+      const oldKey =
+        'users/user-1/avatar/11111111-1111-4111-8111-111111111111.jpg';
+      const newKey =
+        'users/user-1/avatar/22222222-2222-4222-8222-222222222222.jpg';
+
+      usersRepository.findUserAuthProfileById.mockResolvedValue({
+        id: 'user-1',
+        email: 'jane@example.com',
+        password: 'stored-hash',
+        avatarUrl: oldKey,
+        sessionVersion: 2,
+      });
+      usersRepository.updateUserProfile.mockResolvedValue({
+        id: 'user-1',
+        sessionVersion: 2,
+      });
+
+      await service.updateUserProfile('user-1', {
+        name: 'Jane',
+        email: 'jane@example.com',
+        contactNumber: '09123456789',
+        avatarUrl: newKey,
+      });
+
+      expect(uploadsService.validateUploadedImage).toHaveBeenCalledWith(
+        newKey,
+        'user-1',
+        'avatar',
+      );
+      expect(s3Service.deleteObjectSafely).toHaveBeenCalledWith(oldKey);
     });
   });
 

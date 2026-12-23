@@ -236,7 +236,7 @@ describe('App Integration (e2e)', () => {
     expect(prismaMock.user.create).not.toHaveBeenCalled();
   });
 
-  it('enforces 100kb JSON limit on non-upload routes while allowing larger upload routes', async () => {
+  it('enforces uniform 100kb JSON limit across routes and validates S3 keys and presign requests', async () => {
     const oversizedPayload = 'a'.repeat(150 * 1024);
     const { accessToken } = await tokenService.generateAccessToken('user-1', 1);
 
@@ -256,17 +256,6 @@ describe('App Integration (e2e)', () => {
       })
       .expect(413);
 
-    prismaMock.user.findUnique.mockResolvedValue({
-      id: 'user-1',
-      email: 'test@example.com',
-      password: 'hashed-password',
-      sessionVersion: 1,
-    });
-    prismaMock.user.update.mockResolvedValue({
-      id: 'user-1',
-      sessionVersion: 1,
-    });
-
     await request(app.getHttpServer())
       .patch('/users/me/profile')
       .set('Origin', frontendOrigin)
@@ -275,9 +264,17 @@ describe('App Integration (e2e)', () => {
         name: 'Test User',
         email: 'test@example.com',
         contactNumber: '09123456789',
-        avatarUrl: `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk${oversizedPayload}`,
+        avatarUrl: oversizedPayload,
       })
-      .expect(200);
+      .expect(413);
+
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'user-1',
+      email: 'test@example.com',
+      password: 'hashed-password',
+      avatarUrl: null,
+      sessionVersion: 1,
+    });
 
     await request(app.getHttpServer())
       .patch('/users/me/profile')
@@ -288,6 +285,27 @@ describe('App Integration (e2e)', () => {
         email: 'test@example.com',
         contactNumber: '09123456789',
         avatarUrl: 'data:image/png;base64,PHN2Zz4=',
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('Origin', frontendOrigin)
+      .send({
+        category: 'avatar',
+        contentType: 'image/jpeg',
+        contentLength: 1024,
+      })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('Origin', frontendOrigin)
+      .set('Cookie', [`access_token=${accessToken}`])
+      .send({
+        category: 'avatar',
+        contentType: 'image/svg+xml',
+        contentLength: 1024,
       })
       .expect(400);
   });

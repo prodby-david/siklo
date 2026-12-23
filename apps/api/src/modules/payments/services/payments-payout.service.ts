@@ -17,6 +17,7 @@ import { NotificationsService } from '../../notifications/notifications.service'
 import { PaymentsRepository } from '../payments.repository';
 import { PrismaService } from '@/database/prisma.service';
 import { selectCurrentCollectionRound } from '../utils/selectCurrentCollectionRound';
+import { UploadsService } from '../../uploads/uploads.service';
 
 const DISBURSEMENT_CHANNEL_LABELS: Record<string, string> = {
   CASH: 'Cash / In-person Handover',
@@ -32,6 +33,7 @@ export class PaymentsPayoutService {
     private readonly groupsCoreService: GroupsCoreService,
     private readonly notificationsService: NotificationsService,
     private readonly prisma: PrismaService,
+    private readonly uploadsService: UploadsService,
   ) {}
 
   private calculatePoolTotal(
@@ -100,8 +102,15 @@ export class PaymentsPayoutService {
       DISBURSEMENT_CHANNEL_LABELS[dto.paymentMethod] ||
       dto.paymentMethod.replace('_', ' ');
 
-    const refInfo = dto.referenceNumber ? ` [Ref: ${dto.referenceNumber}]` : '';
-    const description = `Organizer disbursed the lump-sum payout of ₱${poolTotal.toLocaleString()} to ${recipientName} for Turn #${round.roundNumber} (Cycle ${round.cycleNumber}) via ${gatewayInfo}${refInfo}.`;
+    const normalizedProofUrl = dto.proofUrl?.trim() || null;
+
+    await this.uploadsService.validateUploadedImage(
+      normalizedProofUrl,
+      organizerUserId,
+      'disbursement-proof',
+    );
+
+    const description = `Organizer disbursed the lump-sum payout of ₱${poolTotal.toLocaleString()} to ${recipientName} for Turn #${round.roundNumber} (Cycle ${round.cycleNumber}) via ${gatewayInfo}.`;
 
     const { updatedRound, activity } = await this.prisma.$transaction(
       async (tx) => {
@@ -140,7 +149,7 @@ export class PaymentsPayoutService {
           {
             disbursedAt: new Date(),
             disbursementReferenceNumber: dto.referenceNumber || null,
-            disbursementProofUrl: dto.proofUrl || null,
+            disbursementProofUrl: normalizedProofUrl,
           },
           tx,
         );
@@ -227,11 +236,10 @@ export class PaymentsPayoutService {
       group.contributionAmount,
       totalMembers,
     );
-    const notesInfo = dto.notes ? ` (Note: ${dto.notes})` : '';
     const isOrganizerRecipient = group.organizerId === recipientUserId;
     const description = isOrganizerRecipient
-      ? `Organizer ${userMembership.user.name} self-confirmed receipt of ₱${poolTotal.toLocaleString()} payout for Turn #${round.roundNumber} (Cycle ${round.cycleNumber})${notesInfo}.`
-      : `${userMembership.user.name} confirmed receipt of ₱${poolTotal.toLocaleString()} payout for Turn #${round.roundNumber} (Cycle ${round.cycleNumber})${notesInfo}.`;
+      ? `Organizer ${userMembership.user.name} self-confirmed receipt of ₱${poolTotal.toLocaleString()} payout for Turn #${round.roundNumber} (Cycle ${round.cycleNumber}).`
+      : `${userMembership.user.name} confirmed receipt of ₱${poolTotal.toLocaleString()} payout for Turn #${round.roundNumber} (Cycle ${round.cycleNumber}).`;
 
     const result = await this.prisma.$transaction(async (tx) => {
       await this.paymentsRepository.lockGroupForUpdate(tx, group.id);

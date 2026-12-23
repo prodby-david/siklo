@@ -50,6 +50,7 @@ export class UsersRepository {
         id: true,
         email: true,
         password: true,
+        avatarUrl: true,
         sessionVersion: true,
       },
     });

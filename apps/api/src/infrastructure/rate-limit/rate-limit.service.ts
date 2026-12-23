@@ -13,7 +13,8 @@ export type RateLimitPolicyName =
   | 'invite-write'
   | 'notification-write'
   | 'payment-write'
-  | 'profile-write';
+  | 'profile-write'
+  | 'upload-write';
 
 interface LimiterSpec {
   keyPrefix: string;
@@ -64,6 +65,11 @@ const RATE_LIMIT_CONFIG = {
   'profile-write': {
     keyPrefix: 'rl:users:profile',
     points: 10,
+    duration: 15 * 60,
+  },
+  'upload-write': {
+    keyPrefix: 'rl:uploads:write',
+    points: 30,
     duration: 15 * 60,
   },
 } as const satisfies Record<string, LimiterSpec>;

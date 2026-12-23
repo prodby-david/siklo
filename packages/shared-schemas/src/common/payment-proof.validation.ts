@@ -9,6 +9,7 @@ interface DigitalProofPayload {
 interface DigitalProofMessages {
   referenceMessage: string;
   proofMessage: string;
+  requireProof?: boolean;
 }
 
 export function validateDigitalTransferProof(
@@ -26,7 +27,10 @@ export function validateDigitalTransferProof(
     });
   }
 
-  if (!data.proofUrl || data.proofUrl.trim().length === 0) {
+  if (
+    messages.requireProof !== false &&
+    (!data.proofUrl || data.proofUrl.trim().length === 0)
+  ) {
     ctx.addIssue({
       code: "custom",
       message: messages.proofMessage,

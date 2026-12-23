@@ -11,6 +11,7 @@ export default function PaymentReceiptUploader({
   onClearImage,
   label = "Payment Receipt / Proof Image",
   isRejection = false,
+  disabled = false,
 }: PaymentReceiptUploaderProps) {
   const [isZoomed, setIsZoomed] = useState(false);
 
@@ -32,8 +33,9 @@ export default function PaymentReceiptUploader({
         {previewImage && (
           <button
             type="button"
+            disabled={disabled}
             onClick={onClearImage}
-            className="text-danger hover:underline text-[10px] flex items-center gap-1 cursor-pointer"
+            className="text-danger hover:underline text-[10px] flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <X className="w-3 h-3" /> Clear Image
           </button>
@@ -91,7 +93,11 @@ export default function PaymentReceiptUploader({
         </>
       ) : (
         <label
-          className={`flex h-24 w-full cursor-pointer flex-col items-center justify-center rounded-sm border-2 border-dashed border-neutral-border-strong bg-surface-sunken/70 transition-colors hover:bg-surface-sunken ${hoverBorder}`}
+          className={`flex h-24 w-full flex-col items-center justify-center rounded-sm border-2 border-dashed border-neutral-border-strong bg-surface-sunken/70 transition-colors ${
+            disabled
+              ? "cursor-not-allowed opacity-60"
+              : `cursor-pointer hover:bg-surface-sunken ${hoverBorder}`
+          }`}
         >
           <div className="flex flex-col items-center justify-center px-4 py-3 text-center">
             <Upload className={`mb-1 h-5 w-5 ${iconColor}`} />
@@ -106,6 +112,7 @@ export default function PaymentReceiptUploader({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={onImageChange}
+            disabled={disabled}
             className="hidden"
           />
         </label>

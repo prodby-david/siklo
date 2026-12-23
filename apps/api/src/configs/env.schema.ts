@@ -25,12 +25,26 @@ export const envSchema = z
     AWS_S3_BUCKET: optionalNonEmptyString,
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === 'production' && !env.GOOGLE_GENERATIVE_AI_API_KEY) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'GOOGLE_GENERATIVE_AI_API_KEY is required in production',
-        path: ['GOOGLE_GENERATIVE_AI_API_KEY'],
-      });
+    if (env.NODE_ENV !== 'production') {
+      return;
+    }
+
+    const requiredProdKeys = [
+      'GOOGLE_GENERATIVE_AI_API_KEY',
+      'AWS_ACCESS_KEY_ID',
+      'AWS_SECRET_ACCESS_KEY',
+      'AWS_REGION',
+      'AWS_S3_BUCKET',
+    ] as const;
+
+    for (const key of requiredProdKeys) {
+      if (!env[key]) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `${key} is required in production`,
+          path: [key],
+        });
+      }
     }
   });
 

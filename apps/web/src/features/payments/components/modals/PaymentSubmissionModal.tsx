@@ -35,20 +35,18 @@ export default function PaymentSubmissionModal({
   overrideLateFee,
 }: PaymentSubmissionModalProps) {
   const {
+    selectedBlob,
     previewImage,
     errorMessage: uploadError,
+    setErrorMessage: setUploadError,
     handleImageUpload,
     handleClearImage,
-  } = useReceiptImageUpload({
-    onImageSet: (base64Url) =>
-      setValue("proofUrl", base64Url, { shouldValidate: true }),
-    onImageClear: () => setValue("proofUrl", "", { shouldValidate: true }),
-  });
+    uploadSelectedImage,
+  } = useReceiptImageUpload();
 
   const {
     register,
     control,
-    setValue,
     errors,
     isSubmitting,
     submissionError,
@@ -69,6 +67,9 @@ export default function PaymentSubmissionModal({
     latePenaltyRate,
     allowedMethods,
     overrideLateFee,
+    hasProofImage: Boolean(selectedBlob),
+    onUploadProof: () => uploadSelectedImage("payment-proof", { roundId }),
+    onProofError: setUploadError,
     onSuccess: () => {
       handleClearImage();
       onClose();
@@ -160,12 +161,8 @@ export default function PaymentSubmissionModal({
               previewImage={previewImage}
               onImageChange={handleImageUpload}
               onClearImage={handleClearImage}
+              disabled={isSubmitting}
             />
-            {errors.proofUrl && (
-              <p className="text-[11px] font-semibold text-danger">
-                {errors.proofUrl.message}
-              </p>
-            )}
           </div>
 
           <PaymentErrorAlert message={activeError} />

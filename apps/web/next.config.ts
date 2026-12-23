@@ -1,5 +1,19 @@
 import type { NextConfig } from "next";
 
+function parseOrigin(candidate: string | undefined): string | null {
+  if (!candidate) {
+    return null;
+  }
+
+  try {
+    return new URL(candidate).origin;
+  } catch {
+    return null;
+  }
+}
+
+const s3Origin = parseOrigin(process.env.NEXT_PUBLIC_S3_ORIGIN);
+
 function buildConnectSources(): string {
   const sources = new Set<string>(["'self'"]);
   const candidates = [
@@ -8,17 +22,21 @@ function buildConnectSources(): string {
   ].filter((value): value is string => Boolean(value));
 
   for (const candidate of candidates) {
-    try {
-      const origin = new URL(candidate).origin;
-      sources.add(origin);
-      if (origin.startsWith("https://")) {
-        sources.add(origin.replace(/^https:/, "wss:"));
-      } else if (origin.startsWith("http://")) {
-        sources.add(origin.replace(/^http:/, "ws:"));
-      }
-    } catch {
+    const origin = parseOrigin(candidate);
+    if (!origin) {
       continue;
     }
+
+    sources.add(origin);
+    if (origin.startsWith("https://")) {
+      sources.add(origin.replace(/^https:/, "wss:"));
+    } else if (origin.startsWith("http://")) {
+      sources.add(origin.replace(/^http:/, "ws:"));
+    }
+  }
+
+  if (s3Origin) {
+    sources.add(s3Origin);
   }
 
   return Array.from(sources).join(" ");
@@ -33,7 +51,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   scriptPolicy,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob:${s3Origin ? ` ${s3Origin}` : ""}`,
   "font-src 'self' data:",
   `connect-src ${buildConnectSources()}`,
   "frame-ancestors 'none'",

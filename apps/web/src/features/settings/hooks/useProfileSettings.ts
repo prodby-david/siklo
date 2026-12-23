@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -8,11 +9,11 @@ import {
 } from "@siklo/shared-schemas";
 import { updateProfileSettings } from "../api/userProfileSettings";
 import { toast } from "sonner";
-import { useState } from "react";
 import { useGetCurrentName } from "@/features/users/hooks/useGetCurrentName";
 import { useQueryClient } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@/shared/utils/error.helper";
 import { useSocket } from "@/shared/providers/SocketProvider";
+import { uploadImageToS3 } from "@/shared/utils/uploadImageToS3";
 
 export default function useProfileSettings() {
   const queryClient = useQueryClient();
@@ -22,22 +23,47 @@ export default function useProfileSettings() {
     handleSubmit,
     reset,
     register,
-    setValue,
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting: isFormSubmitting },
   } = useForm<UserProfileSettingDTO>({
     resolver: zodResolver(userProfileSettingSchema),
     values: {
       name: user?.name || "",
       email: user?.email || "",
       contactNumber: user?.contactNumber || "",
-      avatarUrl: user?.avatarUrl || null,
       currentPassword: "",
     },
   });
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const avatarUrl = useWatch({ control, name: "avatarUrl" });
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [pendingAvatar, setPendingAvatar] = useState<Blob | null | undefined>(
+    undefined,
+  );
+  const [blobPreviewUrl, setBlobPreviewUrl] = useState<string | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+  const uploadedAvatarRef = useRef<{ blob: Blob; key: string } | null>(null);
+
+  const revokePreviewUrl = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      revokePreviewUrl();
+    };
+  }, []);
+
+  const avatarUrl =
+    pendingAvatar === null
+      ? null
+      : pendingAvatar
+        ? blobPreviewUrl
+        : user?.avatarUrl || null;
+
   const watchedEmail = useWatch({ control, name: "email" });
   const isEmailChanged = Boolean(
     user?.email &&
@@ -45,20 +71,38 @@ export default function useProfileSettings() {
       watchedEmail.trim().toLowerCase() !== user.email.toLowerCase(),
   );
 
+  const resetPendingAvatar = () => {
+    revokePreviewUrl();
+    uploadedAvatarRef.current = null;
+    setPendingAvatar(undefined);
+    setBlobPreviewUrl(null);
+  };
+
   const openDrawer = () => setIsDrawerOpen(true);
   const closeDrawer = () => {
     reset({
       name: user?.name || "",
       email: user?.email || "",
       contactNumber: user?.contactNumber || "",
-      avatarUrl: user?.avatarUrl || null,
       currentPassword: "",
     });
+    resetPendingAvatar();
     setIsDrawerOpen(false);
   };
 
-  const handleAvatarChange = (newAvatar: string | null) => {
-    setValue("avatarUrl", newAvatar, { shouldDirty: true });
+  const handleAvatarChange = (newAvatar: Blob | null) => {
+    revokePreviewUrl();
+    uploadedAvatarRef.current = null;
+    if (newAvatar) {
+      const nextUrl = URL.createObjectURL(newAvatar);
+      previewUrlRef.current = nextUrl;
+      setBlobPreviewUrl(nextUrl);
+      setPendingAvatar(newAvatar);
+      return;
+    }
+
+    setBlobPreviewUrl(null);
+    setPendingAvatar(null);
   };
 
   const onSubmit = async (data: UserProfileSettingDTO) => {
@@ -72,17 +116,36 @@ export default function useProfileSettings() {
       return;
     }
 
-    const payload: UserProfileSettingDTO = {
-      name: data.name,
-      email: data.email,
-      contactNumber: data.contactNumber,
-      avatarUrl: data.avatarUrl,
-      ...(emailChanged && data.currentPassword
-        ? { currentPassword: data.currentPassword }
-        : {}),
-    };
-
     try {
+      let nextAvatarKey: string | null | undefined;
+
+      if (pendingAvatar instanceof Blob) {
+        if (uploadedAvatarRef.current?.blob === pendingAvatar) {
+          nextAvatarKey = uploadedAvatarRef.current.key;
+        } else {
+          setIsUploadingAvatar(true);
+          try {
+            const key = await uploadImageToS3(pendingAvatar, "avatar");
+            uploadedAvatarRef.current = { blob: pendingAvatar, key };
+            nextAvatarKey = key;
+          } finally {
+            setIsUploadingAvatar(false);
+          }
+        }
+      } else if (pendingAvatar === null) {
+        nextAvatarKey = null;
+      }
+
+      const payload: UserProfileSettingDTO = {
+        name: data.name,
+        email: data.email,
+        contactNumber: data.contactNumber,
+        ...(nextAvatarKey !== undefined ? { avatarUrl: nextAvatarKey } : {}),
+        ...(emailChanged && data.currentPassword
+          ? { currentPassword: data.currentPassword }
+          : {}),
+      };
+
       await updateProfileSettings(payload);
       if (emailChanged) {
         reconnect();
@@ -91,6 +154,7 @@ export default function useProfileSettings() {
         queryClient.invalidateQueries({ queryKey: ["current-name"] }),
         queryClient.invalidateQueries({ queryKey: ["groups"] }),
       ]);
+      resetPendingAvatar();
       toast.success("Profile updated successfully");
       setIsDrawerOpen(false);
     } catch (error: unknown) {
@@ -116,7 +180,7 @@ export default function useProfileSettings() {
     isEmailChanged,
     handleAvatarChange,
     errors,
-    isSubmitting,
+    isSubmitting: isUploadingAvatar || isFormSubmitting,
     isDrawerOpen,
     openDrawer,
     closeDrawer,

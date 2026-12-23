@@ -146,8 +146,8 @@ export function useGroupTurnShowcaseController({
       await disburse({
         roundId: matchedRound.id,
         paymentMethod: data.paymentMethod,
-        referenceNumber: data.referenceNumber || "",
-        proofUrl: data.proofUrl || "",
+        referenceNumber: data.referenceNumber || undefined,
+        proofUrl: data.proofUrl || undefined,
       });
     } catch (error: unknown) {
       toast.error(getApiErrorMessage(error, "Failed to disburse payout"));
