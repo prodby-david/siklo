@@ -2,10 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
-| **Source of Truth** | `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `docker-compose.yaml`, `docker-compose.prod.yaml`, `.github/workflows/ci.yml`, `apps/api/prisma/schema.prisma`, `apps/api/prisma.config.ts`, `apps/api/prisma/migrations/20261214000000_harden_indexes_and_constraints/migration.sql`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, `apps/api/src/configs/env.schema.ts`, `apps/api/src/database/prisma.service.ts`, `apps/api/src/infrastructure/redis/redis.service.ts`, `apps/api/src/infrastructure/rate-limit/rate-limit.service.ts`, `apps/api/src/infrastructure/s3/s3.service.ts`, `apps/api/src/modules/auth/*`, `apps/api/src/modules/token/*`, `apps/api/src/modules/users/*`, `apps/api/src/modules/groups/**`, `apps/api/src/modules/payments/**`, `apps/api/src/modules/ai/*`, `apps/api/src/modules/uploads/**`, `apps/api/src/modules/websocket/*`, `apps/web/src/shared/constants/financial-workflow.constants.ts`, `apps/web/src/features/auth/forgot-password/**`, `apps/web/src/features/groups/hooks/useCreateGroupController.ts`, `apps/web/src/features/groups/components/forms/GroupPaymentMethodSelector.tsx`, `apps/web/src/features/payments/hooks/useReceiptImageUpload.ts`, `apps/web/src/features/settings/components/AvatarUploader.tsx`, `packages/shared-schemas/src/**` |
+| **Source of Truth** | `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `docker-compose.yaml`, `docker-compose.prod.yaml`, `.github/workflows/ci.yml`, `apps/api/prisma/schema.prisma`, `apps/api/prisma.config.ts`, `apps/api/prisma/migrations/20261214000000_harden_indexes_and_constraints/migration.sql`, `apps/api/src/main.ts`, `apps/api/src/app.module.ts`, `apps/api/src/configs/env.schema.ts`, `apps/api/src/database/prisma.service.ts`, `apps/api/src/infrastructure/redis/redis.service.ts`, `apps/api/src/infrastructure/rate-limit/rate-limit.service.ts`, `apps/api/src/infrastructure/s3/s3.service.ts`, `apps/api/src/modules/auth/*`, `apps/api/src/modules/token/*`, `apps/api/src/modules/users/*`, `apps/api/src/modules/groups/**`, `apps/api/src/modules/payments/**`, `apps/api/src/modules/ai/*`, `apps/api/src/modules/websocket/*`, `apps/web/src/shared/constants/financial-workflow.constants.ts`, `apps/web/src/features/auth/forgot-password/**`, `apps/web/src/features/groups/hooks/useCreateGroupController.ts`, `apps/web/src/features/groups/components/forms/GroupPaymentMethodSelector.tsx`, `apps/web/src/features/payments/hooks/useReceiptImageUpload.ts`, `apps/web/src/features/settings/components/AvatarUploader.tsx`, `packages/shared-schemas/src/**` |
 | **Related Docs** | [Docs Index](../README.md), [Architecture Overview](../architecture/architecture.md), [System Design](../architecture/system-design.md), [Database Schema](../architecture/db-schema.md), [API Design](../architecture/api-design.md), [Security Architecture](../architecture/security.md), [PRD](../product/prd.md), [MVP Scope](../product/mvp-scope.md), [Coding Standard](./coding-standard.md), [Testing Strategy](./testing-strategy.md), [Known Issues](../project-management/known-issues.md) |
 
 ---
@@ -74,7 +73,7 @@
 
 - **Status:** Accepted (Active)
 - **Context:** Siklo needs browser-safe authentication across Next.js App Router pages, NestJS REST routes, and Socket.IO WebSockets, with immediate session revocation on sign-out or password change, without exposing tokens to `localStorage` or maintaining a refresh-token table.
-- **Decision:** Issue a single 1-day (`expiresIn: '1d'`) JWT signed with `JWT_ACCESS_TOKEN` containing `{ sub, sessionVersion }`, delivered via an `HttpOnly` cookie named `access_token` (`maxAge: 86_400_000`, `secure: isProduction`, `sameSite: isProduction ? 'none' : 'lax'`, `path: '/'`). Validate both JWT signature/expiry and `user.sessionVersion === payload.sessionVersion` against PostgreSQL on every protected HTTP request (`JwtAuthGuard`) and WebSocket handshake (`WebsocketGateway`). Increment `User.sessionVersion` and disconnect active user sockets on `POST /auth/signout` and `PATCH /users/me/password`. Pair with `FRONTEND_URL` Origin validation on all unsafe HTTP methods (`configureApp`) and Socket.IO `allowRequest` (`WebsocketGateway`) to mitigate CSRF.
+- **Decision:** Issue a single 1-day (`expiresIn: '1d'`) JWT signed with `JWT_ACCESS_TOKEN` containing `{ sub, sessionVersion }`, delivered via an `HttpOnly` cookie named `access_token` (`maxAge: 86_400_000`, `secure: isProduction`, `sameSite: isProduction ? 'none' : 'lax'`, `path: '/'`). Validate both JWT signature/expiry and `user.sessionVersion === payload.sessionVersion` against PostgreSQL on every protected HTTP request (`JwtAuthGuard`) and WebSocket handshake (`WebsocketGateway`). Increment `User.sessionVersion` and disconnect active user sockets on `POST /auth/signout`, `PATCH /users/me/password`, and email changes via `PATCH /users/me/profile`. Pair with `FRONTEND_URL` Origin validation on all unsafe HTTP methods (`configureApp`) and Socket.IO `allowRequest` (`WebsocketGateway`) to mitigate CSRF.
 - **Verified Evidence Paths:**
   - `apps/api/src/modules/auth/auth.constants.ts` (`ACCESS_TOKEN_MAX_AGE_MS`, `getAccessTokenCookieOptions`)
   - `apps/api/src/modules/auth/auth.controller.ts`, `apps/api/src/modules/auth/auth.service.ts`, `apps/api/src/modules/auth/auth.repository.ts`
@@ -84,7 +83,7 @@
   - `apps/api/src/main.ts` (`configureApp` CORS & Origin check)
   - `apps/api/src/modules/websocket/websocket.gateway.ts`
 - **Consequences:**
-  - *Positive:* Protects tokens from XSS via `HttpOnly`, provides immediate global logout/password-change invalidation without a `RefreshToken` table, and covers both REST and Socket.IO handshakes. (Supersedes stale `JWT_REFRESH_TOKEN` mentions in root `README.md`.)
+  - *Positive:* Protects tokens from XSS via `HttpOnly`, provides immediate global logout/password-change/email-change invalidation without a `RefreshToken` table, and covers both REST and Socket.IO handshakes.
   - *Negative:* Every guarded HTTP request executes a `User.findUnique` (`sessionVersion`) query; production `sameSite: 'none'` relies strictly on HTTPS + Origin header enforcement; fixed 24-hour session lifetime with no silent refresh rotation.
 - **Revisit Triggers:** If non-browser mobile clients require bearer/refresh tokens, or if sliding sessions / per-device session management are needed.
 
@@ -208,24 +207,24 @@
 
 ---
 
-## ADR-010: Base64 JSON Proof Payloads (`4`-Route `8mb` Allowlist) with Parked S3 Service
+## ADR-010: Direct-to-S3 Presigned Uploads (`{resources}/{userId}/{category}/{uuid}.{ext}`) & Uniform `100kb` JSON Limit
 
-- **Status:** Accepted (Active MVP; S3 Parked Post-MVP)
-- **Context:** Users upload avatar images and payment/disbursement/rejection receipt proofs stored inline in PostgreSQL (`User.avatarUrl`, `Payment.proofUrl`, `Payment.rejectionProofUrl`, `Round.disbursementProofUrl`). Adding S3 infrastructure and bucket ops prematurely is unnecessary for MVP volume.
+- **Status:** Accepted (Active — upgraded from MVP inline base64 payloads on `2026-12-22`)
+- **Context:** Storing `8mb` base64 images inline in PostgreSQL `TEXT` columns inflates database storage, backups, and API payloads. `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` were already installed with `S3Service`.
 - **Decision:**
-  - Keep standard Express JSON and URL-encoded limits at `100kb` and allow `8mb` JSON parsing solely on `4` `LARGE_BODY_ROUTES` (`POST /payments`, `POST /payments/disbursements`, `PATCH /payments/:id/rejection`, `PATCH /users/me/profile`; `POST /users` omits `avatarUrl` and stays at `100kb`).
-  - Enforce MIME + raster magic-byte verification (`optionalProofSchema` `7_000_000` chars, `safeAvatarUrlSchema` `2_000_000` chars) and strip receipt EXIF metadata client-side via offscreen `<canvas>` re-encoding in `useReceiptImageUpload.ts`.
-  - Remove the empty `UploadsModule` / `UploadsController` / `UploadsService` stubs while keeping `S3Module` / `S3Service` (`@aws-sdk/*` and optional `AWS_*` env schema fields) **parked untouched** for Post-MVP object-storage migration.
+  - Use `S3Service` (`requestChecksumCalculation: 'WHEN_REQUIRED'`, `300s` presigned `PUT`/`GET` URLs) + `@Global()` `UploadsModule` (`POST /uploads/presign`, `'upload-write'` rate limit) minting server-owned keys in the format `{resources}/{userId}/{category}/{unique_uuid}.{file_extension}`.
+  - Keep client `<canvas>` EXIF stripping (`Blob` upload-on-submit via `uploadImageToS3.ts` with per-`Blob` retry cache), validate every uploaded object on S3 (`HeadObject` existence/size/MIME + 12-byte range magic-byte check with invalid-object auto-delete) before `$transaction`, delete replaced/removed keys post-commit, and sign download URLs on reads **after** peer redaction.
+  - Reuse existing nullable `String?` columns (`User.avatarUrl`, `Payment.proofUrl`, `Payment.rejectionProofUrl`, `Round.disbursementProofUrl`) with zero Prisma migration, retire the `8mb` `LARGE_BODY_ROUTES` allowlist so all routes share `100kb`, require `AWS_*` in `production`, and allow `NEXT_PUBLIC_S3_ORIGIN` in web CSP `img-src` + `connect-src`.
 - **Verified Evidence Paths:**
-  - `apps/api/src/main.ts` (`LARGE_BODY_ROUTES`, `largeJsonParser` vs `defaultJsonParser`)
-  - `packages/shared-schemas/src/common/identifier.schema.ts` (`RASTER_DATA_URL_REGEX`, `optionalProofSchema`, `safeAvatarUrlSchema`)
-  - `apps/web/src/features/payments/hooks/useReceiptImageUpload.ts`, `apps/web/src/features/settings/components/AvatarUploader.tsx`
   - `apps/api/src/infrastructure/s3/s3.service.ts`
-  - `apps/api/src/configs/env.schema.ts`
+  - `apps/api/src/modules/uploads/` (`uploads.module.ts`, `uploads.controller.ts`, `uploads.service.ts`)
+  - `packages/shared-schemas/src/uploads/upload.schema.ts`, `common/identifier.schema.ts`
+  - `apps/api/src/main.ts`, `apps/api/src/configs/env.schema.ts`
+  - `apps/web/src/shared/utils/uploadImageToS3.ts`, `apps/web/next.config.ts`
 - **Consequences:**
-  - *Positive:* Functional, EXIF-stripped, magic-byte-verified proof/avatar uploads with zero S3 ops overhead and zero new dependencies during MVP.
-  - *Negative:* Base64 strings still consume PostgreSQL storage until receipt volume justifies activating the parked `S3Service` Post-MVP.
-- **Revisit Triggers:** Growing PostgreSQL table size or backup times from active receipt volume.
+  - *Positive:* Keeps binary files out of PostgreSQL and API memory, enforces uniform `100kb` JSON ceilings, verifies real magic bytes on S3, and prevents orphaned uploads on modal Cancel.
+  - *Negative:* Requires configuring a private S3 bucket (CORS + IAM) and `AWS_*` / `NEXT_PUBLIC_S3_ORIGIN` env vars; short-lived signed avatar URLs rotate across `GET /groups` polls until optional CDN caching is added.
+- **Revisit Triggers:** If avatar caching bandwidth warrants CloudFront or if an S3-compatible custom endpoint (e.g., R2/MinIO) is needed.
 
 ---
 

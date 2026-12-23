@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `AGENTS.md`, `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `apps/api/eslint.config.mjs`, `apps/api/tsconfig.json`, `apps/api/.prettierrc`, `apps/api/package.json`, `apps/web/eslint.config.mjs`, `apps/web/tsconfig.json`, `apps/web/components.json`, `apps/web/next.config.ts`, `apps/web/package.json`, `packages/shared-schemas/tsconfig.json`, `packages/shared-schemas/package.json`, `packages/shared-schemas/src/index.ts`, `.github/workflows/ci.yml` |
 | **Related Docs** | [Docs Index](../README.md), [Testing Strategy](./testing-strategy.md), [Architecture Decision Records](./decisions.md), [Architecture Overview](../architecture/architecture.md), [API Design](../architecture/api-design.md), [Known Issues](../project-management/known-issues.md) |
 
@@ -25,7 +24,7 @@ Core engineering rules from `AGENTS.md`:
 - **Inspect before editing:** Read existing implementations and follow established module patterns instead of inventing parallel abstractions.
 - **Minimal focused diffs:** Keep changes scoped to the requested task; avoid unrelated refactoring or rewriting working code without cause.
 - **Zero new dependencies by default:** Reuse existing workspace dependencies (`@siklo/shared-schemas`, `zod`, `lucide-react`, `sonner`, `@tanstack/react-query`, `rate-limiter-flexible`) unless approved.
-- **Strict workspace hygiene:** Never commit secrets or `.env*` files, never modify `node_modules/` or `apps/api/src/generated/`, and never trust the stale root `README.md` over live workspace files.
+- **Strict workspace hygiene:** Never commit secrets or `.env*` files, and never modify `node_modules/` or `apps/api/src/generated/`.
 
 ---
 
@@ -53,8 +52,8 @@ New files MUST follow `AGENTS.md` conventions. Where legacy files in the working
 | Frontend types & constants | Dot-separated lowercase (`*.types.ts`, `*.constants.ts`) | `apps/web/src/features/groups/types/group.types.ts`, `apps/web/src/features/payments/constants/payment.constants.ts`. Existing multi-word kebab-case files (e.g., `financial-workflow.constants.ts`, `create-group-field.types.ts`) are retained without renaming unless refactored. |
 | NestJS modules, controllers, repositories | Dot-separated lowercase (`<domain>.module.ts`, `<domain>.controller.ts`, `<domain>.repository.ts`) | `apps/api/src/modules/groups/groups.controller.ts`, `apps/api/src/modules/payments/payments.repository.ts` |
 | NestJS single & decomposed services | `<domain>.service.ts` or `services/<domain>-<slice>.service.ts` | `apps/api/src/modules/invites/invites.service.ts`, `apps/api/src/modules/groups/services/groups-core.service.ts`, `apps/api/src/modules/payments/services/payments-submission.service.ts` |
-| Guards, pipes, filters, decorators, DTOs | Dot-separated lowercase (`*.guard.ts`, `*.pipe.ts`, `*.filter.ts`, `*.decorator.ts`, `*.dto.ts`) | `jwt-auth.guard.ts`, `zod-validation.pipe.ts`, `http-exception.filter.ts`, `current-user.decorator.ts`, `presign-upload.dto.ts`. Exception: `apps/api/src/commons/exceptions/too-many-request-exception.ts` omits `.exception.`; use `<name>.exception.ts` for new exceptions. |
-| Backend utility helpers | `camelCase.ts` | `computeGroupCompletion.ts`, `computeNextPayoutee.ts`, `generateInviteCode.ts`, `paymentCalculator.ts`, `shuffleMembers.ts` |
+| Guards, pipes, filters, decorators, schemas | Dot-separated lowercase (`*.guard.ts`, `*.pipe.ts`, `*.filter.ts`, `*.decorator.ts`, `*.schema.ts`) | `jwt-auth.guard.ts`, `rate-limit.guard.ts`, `zod-validation.pipe.ts`, `http-exception.filter.ts`, `current-user.decorator.ts`, `packages/shared-schemas/src/groups/create-group.schema.ts`. Exception: `apps/api/src/commons/exceptions/too-many-request-exception.ts` omits `.exception.`; use `<name>.exception.ts` for new exceptions. |
+| Backend utility helpers | `camelCase.ts` | `computeNextPayoutee.ts`, `generateInviteCode.ts`, `hasUsablePaymentAccount.ts`, `paymentCalculator.ts`, `selectCurrentCollectionRound.ts`, `shuffleMembers.ts` (`computeGroupCompletion` lives in `packages/shared-schemas/src/common/group-completion.ts`) |
 | Unit & E2E specs | `<target>.spec.ts` (API unit), `*.e2e-spec.ts` (API E2E) | `apps/api/src/modules/groups/services/groups-core.service.spec.ts`, `apps/api/test/app.e2e-spec.ts` |
 | Shared schemas (`@siklo/shared-schemas`) | Kebab-case + category suffix (`*.schema.ts`, `*.constants.ts`, `enums/*.ts`) | `packages/shared-schemas/src/groups/create-group.schema.ts`, `packages/shared-schemas/src/constants/subscription-plan.constants.ts`, `packages/shared-schemas/src/common/has-usable-payment-account.ts` |
 
@@ -76,13 +75,13 @@ All validation contracts, enums, and domain constants shared across `apps/api` a
 NestJS modules under `apps/api/src/modules/` follow a strict **Controller -> Service -> Repository** separation:
 
 1. **Controller (`*.controller.ts`):**
-   - Owns route mapping, `@UseGuards(JwtAuthGuard)`, `@CurrentUser('sub')` extraction, UUID path/query validation via `ParseUUIDPipe`, payload validation via `new ZodValidationPipe(schema)`, `RateLimitService` checks (`auth.controller.ts`, `users.controller.ts`, `ai.controller.ts`), and HttpOnly cookie set/clear (`auth.controller.ts`, `users.controller.ts`).
+   - Owns route mapping, `@UseGuards(JwtAuthGuard)`, `@RateLimitPolicy(...)`, `@CurrentUser('sub')` extraction, UUID path/query validation via `ParseUUIDPipe`, payload validation via `new ZodValidationPipe(schema)`, manual `RateLimitService` calls in `auth.controller.ts` and `users.controller.ts` (note: `AiService.handleMessage` calls `RateLimitService` after checking `SubscriptionPlan.PREMIUM`), and HttpOnly cookie set/clear (`auth.controller.ts`, `users.controller.ts`).
    - Controllers MUST NOT query `PrismaService` directly or embed multi-step business logic.
 2. **Service (`*.service.ts` or `services/*-*.service.ts`):**
    - Owns authorization/membership verification, domain invariants, Prisma `$transaction` boundaries, post-commit broadcasts (`ActivityService.broadcastActivity`, `NotificationsService`, `WebsocketService`), and semantic NestJS exceptions (`NotFoundException`, `ForbiddenException`, `ConflictException`, `BadRequestException`).
    - Large modules (`groups`, `payments`) are split into single-responsibility services (`groups-core`, `groups-cycle`, `groups-members`, `groups-turns`; `payments-submission`, `payments-schedule`, `payments-payout`).
 3. **Repository (`*.repository.ts`):**
-   - Encapsulates all Prisma queries (`this.prisma` or optional `tx?: Prisma.TransactionClient`), row locks (`SELECT id FROM "..." WHERE id = ${id} FOR UPDATE`), minimal field `select` clauses (omitting sensitive fields like `password` and peer `paymentAccounts`), and atomic `updateMany` conditional state transitions.
+   - Encapsulates most Prisma queries (`this.prisma` or optional `tx?: Prisma.TransactionClient`), row locks (`SELECT id FROM "..." WHERE id = ${id} FOR UPDATE`), minimal field `select` clauses (omitting sensitive fields like `password` and peer `paymentAccounts`), and atomic `updateMany` conditional state transitions. (Exceptions querying Prisma directly: `ActivityService.getGroupActivities`, `AiService.handleMessage`, `WebsocketGateway`, `JwtAuthGuard`, `HealthController`, and `tx` calls inside `Groups*Service`.)
 4. **Shared Infrastructure (`src/database/`, `src/infrastructure/`, `src/commons/`, `src/configs/`):**
    - Global `PrismaModule` (`PrismaService` with `@prisma/adapter-pg`), `RedisModule` (`RedisService`), `RateLimitModule` (`RateLimitService`), `S3Module` (`S3Service`), `envSchema` (`configs/env.schema.ts`), and `commons/` guards, pipes, filters, decorators, exceptions, and utils.
 
@@ -123,7 +122,7 @@ Next.js App Router code follows a **Route -> Feature Module -> Shared Primitives
   - Globals: Node + Jest. Ignores `eslint.config.mjs`, `dist/**`, `src/generated/**`.
   - Rules: `@typescript-eslint/no-unused-vars: ['error', { argsIgnorePattern: '^_' }]`, `'prettier/prettier': ['error', { endOfLine: 'auto' }]`, `@typescript-eslint/no-explicit-any: 'warn'`.
   - Prettier (`apps/api/.prettierrc`): `singleQuote: true`, `trailingComma: 'all'`.
-  - Note: `apps/api/package.json` defines `"lint": "eslint \"{src,apps,libs,test}/**/*.ts\""` (check-only; use `lint:fix` to auto-fix), and `.github/workflows/ci.yml` executes `pnpm --filter api exec eslint "src/**/*.ts" "test/**/*.ts"`.
+  - Note: `apps/api/package.json` defines `"lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\""` (check-only; use `lint:fix` to auto-fix), matching `.github/workflows/ci.yml`.
 - **Frontend (`apps/web/eslint.config.mjs`):**
   - Uses ESLint flat config (`defineConfig`) with `eslint-config-next/core-web-vitals` and `eslint-config-next/typescript`, ignoring `.next/**`, `out/**`, `build/**`, `next-env.d.ts`.
 - **Shared Schemas (`packages/shared-schemas/package.json`):**
@@ -172,9 +171,9 @@ Per `.github/workflows/ci.yml`:
 - Primary integration branch: `master` (CI runs on `push` to `master` and `features/*`, and on `pull_request` targeting `master`).
 - Feature and fix work should branch from `master` using `features/<short-topic>` so push CI runs prior to opening a PR into `master`.
 
-### 6.2 Conventional Commits (`git log` & `AGENTS.md`)
+### 6.2 Conventional Commits (`git log`)
 
-Commit subjects MUST follow Conventional Commits (`<type>(<scope>): <concise imperative summary>`), matching the actual files changed:
+Commit subjects follow Conventional Commits (`<type>(<scope>): <concise imperative summary>`), matching `AGENTS.md`'s standard prefix requirement and the actual files changed:
 
 - **Observed repo types:** `feat`, `fix`, `refactor`, `style`, `docs`, `chore` (plus `test`, `ci`, `perf`, `build` when applicable).
 - **Standard scopes:** `api`, `web`, `shared-schemas`, `auth`, `groups`, `payments`, `invites`, `chat`, `dashboard`, `settings`, `prisma`, `infra`, `marketing`, `branding`.

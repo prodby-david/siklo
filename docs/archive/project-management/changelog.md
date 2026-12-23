@@ -2,19 +2,48 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `git log`, `git status`, `apps/api/package.json`, `apps/web/package.json`, `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/**`, `packages/shared-schemas/src/**`, `docker-compose.yaml`, `docker-compose.prod.yaml`, `.github/workflows/ci.yml` |
 | **Related Docs** | [Documentation Hub](../README.md), [Known Issues](./known-issues.md), [Realignment Backlog](./backlog.md), [Architecture Decisions](../engineering/decisions.md) |
 
-All notable changes verified in the Siklo monorepo (`apps/web`, `apps/api`, `packages/shared-schemas`) are recorded below. Historical entries are derived directly from `git log` on `master` (`cc2c3f9` through `9ca6a7e`), and `[Unreleased — Working Tree Realignment Baseline]` captures the uncommitted stabilization and cleanup changes active in the working tree on `2026-12-14`.
+All notable changes in the Siklo monorepo (`apps/web`, `apps/api`, `packages/shared-schemas`) are recorded below from `git log` on `master`.
 
-> **Note:** No formal tagged semver releases exist yet (`apps/api/package.json` is `0.0.1`, `apps/web/package.json` is `0.1.0`, root `package.json` is `1.0.0`). Production release dates remain `[TBD — Owner Decision Required]`.
+> **Note:** No formal tagged semver releases exist yet (`apps/api/package.json` is `0.0.1`, `apps/web/package.json` is `0.1.0`, root `package.json` is `1.0.0`).
 
 ---
 
-## [Unreleased — Pre-Commit Gap Closure] — 2026-12-19
+## [Unreleased — S3 Object Storage (`BL-POST-005c` / `GAP-004`)] — 2026-12-22
+- **S3 Provider & Presigner (`apps/api/src/infrastructure/s3`):** Configured `S3Client` with `requestChecksumCalculation: 'WHEN_REQUIRED'` (preventing empty-body CRC32 failures on browser `PUT` uploads), added `readObjectHeaderBytes`, `signOptionalKey`, and `deleteObjectSafely` with `Logger` warnings, and expanded `s3.service.spec.ts`.
+- **Shared Upload Schemas & Key Format (`packages/shared-schemas`):** Added `uploads/upload.schema.ts` (`UPLOAD_CATEGORIES`, `UPLOAD_CATEGORY_RESOURCE`, `ALLOWED_IMAGE_MIME_TYPES`, `UPLOAD_MAX_BYTES`, `MIME_TO_EXT`, `createPresignedUploadSchema`), switched `optionalProofSchema` and `safeAvatarUrlSchema` to strict 4-segment S3 keys (`{resources}/{userId}/{category}/{unique_uuid}.{file_extension}`), added `disbursePayoutFormSchema`, and updated `schemas.test.mjs`.
+- **Presign Service, Controller & API Hardening (`apps/api`):** Added `@Global()` `UploadsModule` (`POST /uploads/presign` with `JwtAuthGuard`, `RateLimitGuard`, `'upload-write'` `30/15m` bucket) and `UploadsService` (permission checks, key generation, and post-upload S3 `HeadObject` + 12-byte magic-byte validation with invalid-object auto-delete); wired pre-transaction validation, post-commit old-key cleanup, and read-side signing (after peer redaction) into `users`, `groups`, and `payments`; removed `8mb` `LARGE_BODY_ROUTES` (`100kb` uniform JSON limit); required `AWS_*` vars in `production` in `env.schema.ts`.
+- **Frontend Upload-on-Submit & CSP (`apps/web`, `docker-compose.prod.yaml`):** Added `uploadImageToS3.ts` (native `fetch` `PUT`, no cookies), switched `useReceiptImageUpload.ts` and `cropImage.ts`/`AvatarUploader.tsx` to `<canvas>` `Blob` upload-on-submit with per-`Blob` retry cache, separated `avatarPreview` from React Hook Form state in `useProfileSettings.ts`, and added `NEXT_PUBLIC_S3_ORIGIN` to `next.config.ts` (`img-src` + `connect-src`), `apps/web/Dockerfile`, and `docker-compose.prod.yaml`.
+
+## [Unreleased — Cleanup (`GAP-004b/c` & `GAP-005`)] — 2026-12-22
+- **Shared Package & Docker Packaging (`GAP-004b`):** Added `"files": ["dist"]` to `packages/shared-schemas/package.json` so `pnpm --filter api deploy --prod` always bundles compiled `dist/`, and removed the redundant `cp -r` fallback copy in `apps/api/Dockerfile`.
+- **API Lint Glob Alignment (`GAP-004c`):** Updated `apps/api/package.json` `lint` and `lint:fix` scripts from `{src,apps,libs,test}/**/*.ts` to `"src/**/*.ts" "test/**/*.ts"` to match `.github/workflows/ci.yml`.
+- **Dead Enum UI Branches (`GAP-005`):** Removed unemitted `PAYMENT_OVERDUE` and `PENALTY_APPLIED` entries (plus unused `AlertTriangle` and `ShieldAlert` imports) from `apps/web/src/features/groups/constants/activity.constants.ts` and removed `REMINDER` switch cases from `apps/web/src/features/notifications/utils/notification.mapper.ts`. Kept PostgreSQL and `@siklo/shared-schemas` enum values reserved for `BL-POST-005b`, and kept `S3Module` / `S3Service` intact for `BL-POST-005c`.
+
+## [Unreleased — Gap Closure (`GAP-001`–`GAP-003`)] — 2026-12-20
+- **Activity Privacy Fix (`GAP-001`):** Removed `referenceNumber`, `rejectionReason`, `disbursementReferenceNumber`, and `receiptNotes` interpolation from new `Activity.description` writes in `payments-submission.service.ts` and `payments-payout.service.ts` (preserving `rejectionReason` in private payer-only rejection notifications); added regression assertions in `payments.service.spec.ts`.
+- **Stage 3 Button Copy (`GAP-002`):** Updated `DisbursePayoutAction.tsx` labels so Stage 3 no longer claims the group is complete or the next turn/cycle has started before Stage 4 beneficiary receipt confirmation.
+- **Production Compose (`GAP-003`):** Forwarded `TRUST_PROXY` (default `0`) to `api` and added a one-shot `migrate` service (`target: builder`) running `prisma migrate deploy` before `api` starts in `docker-compose.prod.yaml`.
+
+## [Unreleased — PH Compliance Consent & Policy Updates] — 2026-12-19
+- **Shared Policy Constants & Validation (`packages/shared-schemas`):** Added `POLICY_VERSION` (`"2026-12-19"`) and `POLICY_LAST_UPDATED` (`"December 19, 2026"`) in `constants/policy.constants.ts`; required `acceptedPolicies: true` on `createUserSchema` only (leaving `userProfileSettingSchema` unchanged); added tests in `schemas.test.mjs`.
+- **Consent Tracking (`apps/api/prisma`, `apps/api/src/modules/users`):** Added nullable `termsAcceptedAt`, `privacyAcceptedAt`, and `policyVersion` columns on `User` via migration `20261219000000_add_user_policy_consent` (`36` migrations total); `UsersService.createUser` strips `acceptedPolicies` and stamps consent server-side; updated unit and E2E specs.
+- **Privacy Policy, Terms & Signup Checkbox (`apps/web`):** Expanded `policy.constants.ts` and `terms.constants.ts` for RA 10173 transparency (independent operator John David Gaspar, `support@siklo.ph`, complete data inventory, AI/cloud processors, peer redaction, 18+ eligibility, 30-day anonymization retention, NPC rights/breach notification); wired `PolicyContent.tsx` to `POLICY_LAST_UPDATED` / `POLICY_VERSION`; added an unchecked required consent checkbox on `/signup` only.
+
+## [Realignment Commits] — 2026-12-19
+- `3284b29`: Committed the initial documentation suite (`18` core docs + `docs/README.md` = `19` files) and synced `README.md` and `AGENTS.md`.
+- `d92ba97`: Refactored `apps/web` with security headers (`CSP`, `Permissions-Policy`, prod `HSTS`), shared UI modules (`SocketProvider`, `FormFieldShell`, `SupportContactCard`, `BillingCycleSelector`), AI draft handoff (`groupDraftStorage.ts`), `<canvas>` receipt EXIF stripping, and dead-code removal.
+- `10092b8`: Hardened `apps/api` auth (`TRUST_PROXY`, split login buckets, email re-auth + `sessionVersion++`), rate limiting (`12` buckets + `RateLimiterMemory` fallback), group lifecycle (`GroupsCycleService`, `selectCurrentCollectionRound`, participating `3`-group cap), `HealthController` caching/timeout, AI guards, and expanded unit + E2E specs (`36` unit suites / `175` tests, `1` E2E suite / `9` tests).
+- `8b0b750`: Committed database migrations for cascade deletes, composite/partial indexes, and `21` PostgreSQL `CHECK` constraints (`35` migrations total).
+- `cc85f3e`: Consolidated shared rules/calculators (`computeGroupCompletion`, `penalty-calculator.ts`, `has-usable-payment-account.ts`, `chatRequestSchema`, `/^09\d{9}$/`) into `@siklo/shared-schemas` with `schemas.test.mjs` (`8` `describe` suites / `21` tests).
+- `af3113c`: Updated `.github/workflows/ci.yml` (`shared-schemas test`, `test:e2e`, `migration-check`), Dockerfiles, `docker-compose.yaml` (`redis:7-alpine`, `127.0.0.1:5433:5432`), `docker-compose.prod.yaml` (added `redis` and optional `AWS_*`), and removed `docs` from `.gitignore`.
+- `385161e`: Pruned unused packages (`resend`, `@nestjs/throttler`, passport/upstash packages, root `zod`, `date-fns`, web `@ai-sdk/react`/`ai`), moved `shadcn`/`tw-animate-css`/`ollama-ai-provider-v2` to `devDependencies`, upgraded Next.js `16.4.5` & React `19.3.1`, and added `shared-schemas` test script + check-only API lint.
+
+### Earlier Realignment Notes (Now Committed in `385161e`–`3284b29`)
 - **Participating Organizer `3`-Group Cap (`groups-core.service.ts`):** Reused `GroupsRepository.findUserMembershipsForGroupLimit` inside `createGroup`'s `lockUserForUpdate` transaction to enforce `GROUP_RULE_LIMITS.maxActiveJoinedGroupsPerUser` (`3`, `409 Conflict`) when `isOrganizerParticipating === true` (completed groups and manager-only groups stay exempt). Added 3 unit tests in `groups-core.service.spec.ts`.
 - **PH Mobile `contactNumber` Consistency (`packages/shared-schemas/src/auth/signup.schema.ts`):** Tightened `contactNumber` from `/^\d{11}$/` to `/^09\d{9}$/` (trimmed) matching `paymentAccountDetailsSchema` e-wallet rules; added test coverage in `schemas.test.mjs`.
 - **DRY Documentation Re-Sync:** Re-synced all `19` `docs/` files, `README.md`, and `AGENTS.md` to the verified live baseline (`36/36` API unit suites / `175` tests, `8/8` shared-schema suites / `21` tests, `1/1` E2E suite / `9` tests).
@@ -49,7 +78,7 @@ Completed all four planned stabilization waves addressing `ISS-001` through `ISS
 
 ## [Unreleased — Working Tree Realignment Baseline] — 2026-12-14
 
-Uncommitted working tree changes on `master` above `9ca6a7e` (`313` tracked files modified/deleted, `28` untracked files added) focused on stabilization, security hardening, shared domain consolidation, dependency cleanup, and unit/E2E test coverage.
+Uncommitted notes superseded by `385161e`–`3284b29` above (kept briefly for detail; `UploadsModule` and `presign-upload.dto.ts` mentioned below were removed before commit):
 
 ### Security, Auth & API Hardening
 - **Request Body & CSRF/Origin Protection (`apps/api/src/main.ts`):** Added `configureApp`, `trust proxy`, `x-powered-by` removal, security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, production `Strict-Transport-Security`), unsafe-method Origin verification for cookie-authenticated requests, and split JSON limits (`100kb` default vs `8mb` allowlist for `LARGE_BODY_ROUTES`).
@@ -79,7 +108,7 @@ Uncommitted working tree changes on `master` above `9ca6a7e` (`313` tracked file
 ### Milestone 8 — Cash-First Onboarding, Turn Queue & UI Polish (`2026-12-11`)
 - `3a2e12b` (`2026-12-11`): Enforced cash-first `allowedPaymentMethods` defaults (`["CASH"]`) and digital transfer proof validation in `@siklo/shared-schemas`.
 - `cdbada2` (`2026-12-11`): Enforced cash-first group creation rules, turn advancement, and payout disbursement guards in `apps/api`.
-- `9ca6a7e` (`2026-12-11`): Refined frontend UI polish, cash-first flows, turn queue display, and motion transitions (`HEAD` of `master`).
+- `9ca6a7e` (`2026-12-11`): Refined frontend UI polish, cash-first flows, turn queue display, and motion transitions.
 
 ### Milestone 7 — Redis Rate Limiting, Self-Attested Receipts, Direct Invites & Support (`2026-09-22` – `2026-09-28`)
 - `07b591c`, `a0b8910`, `bba36ca` (`2026-09-22`): Added `Invite` schema/migration, `InvitesModule` REST endpoints (`POST /invites`, `GET /invites`, `PATCH /invites/:id/accept`, `PATCH /invites/:id/decline`), and frontend received-invites cards.

@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `apps/api/prisma/schema.prisma`, `apps/api/src/main.ts`, `apps/api/src/modules/**`, `packages/shared-schemas/src/**`, `apps/web/src/app/**`, `apps/web/src/features/**`, `apps/web/src/shared/constants/**` |
 | **Related Docs** | [Non-Functional Requirements](./non-functional-requirements.md), [Acceptance Criteria](./acceptance-criteria.md), [PRD](../product/prd.md), [MVP Scope](../product/mvp-scope.md), [User Flow](../design/user-flow.md), [API Design](../architecture/api-design.md), [DB Schema](../architecture/db-schema.md), [Known Issues](../project-management/known-issues.md) |
 
@@ -19,7 +18,7 @@ Every capability in this catalog is assigned one of the following verified matur
 | **Implemented & Active** | Live end-to-end across backend, database/shared schemas, and frontend UI in the working tree. |
 | **Backend-Enforced / UI Coming Soon** | Business rule or gate is enforced by backend API/DB (`SubscriptionPlan` limits, `PREMIUM` AI guard), while upgrade/checkout UI displays "Coming Soon". |
 | **Intentional Manual Process** | Deliberate human/off-platform workflow by product design (4-stage non-custodial money movement with 0% platform cuts; email-based account recovery via `support@siklo.ph`). |
-| **Scaffolded / Stubbed** | Code artifacts or schemas exist (`uploads` module, `S3Service`, unused shared Zod schemas) without active end-to-end routes or UI wiring. |
+| **Scaffolded / Stubbed** | Code artifacts exist (`S3Service` in `apps/api/src/infrastructure/s3/`) without active routes or UI wiring. |
 | **Not Implemented / Out of Scope** | Referenced in pricing/enum metadata or roadmap concepts without implementation (billing checkout, scheduled reminders, exportable reports, advance payout requests). |
 
 Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `Group`, `Membership`, `Round`, `Payment`, `Invite`, `Activity`, `Notification`, `Organizer`, `Member`, `Beneficiary`, `Cycle`, `BillingCycle`, `PayoutSequence`, `PaymentMethodType`, `PaymentStatus`, `PaymentVerificationSource`, `RoundStatus`, `InviteStatus`, `ActivityType`, `NotificationType`, `SubscriptionPlan`.
@@ -54,6 +53,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
   - `email`: trimmed, lowercased valid email, `1..255` chars, unique in `User`.
   - `password`: string `8..72` chars (`confirmPassword` required on frontend).
   - `contactNumber`: trimmed 11-digit PH mobile string matching `/^09\d{9}$/`, unique in `User` (Prisma `P2002` mapped to `409 Conflict`).
+  - `acceptedPolicies`: required `true` on `createUserSchema` only (`2026-12-19`, uncommitted); `UsersService.createUser` strips it and server-stamps `termsAcceptedAt`, `privacyAcceptedAt`, and `policyVersion` (`POLICY_VERSION` `"2026-12-19"`).
   - `avatarUrl`: omitted from `createUserSchema` (configured later in Settings); `POST /users` uses the standard `100kb` JSON body limit.
   - Rate-limit quota (`signup`) maintained canonically in [Security Architecture](../architecture/security.md#61-redis-backed-rate-limiting-with-in-memory-fallback).
 - **Code Reference:** `packages/shared-schemas/src/auth/signup.schema.ts`, `packages/shared-schemas/src/common/identifier.schema.ts`, `apps/api/src/modules/users/users.controller.ts` (`createUser`), `apps/api/src/modules/users/users.service.ts` (`createUser`), `apps/api/src/infrastructure/rate-limit/rate-limit.service.ts`, `apps/web/src/features/auth/signup/hooks/useSignup.ts`, `apps/web/src/features/auth/signup/types/signup.types.ts`
@@ -62,7 +62,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-AUTH-002: User Sign-In & Credential Rate Limiting
 - **Actor:** Guest (Registered User)
 - **Trigger:** Submits sign-in form on `/signin` or sends `POST /auth/signin`.
-- **Verified Behavior:** Checks login rate limiter on both `ip:<ip>` and `email:<email>` (`5` failed points per `900s`). Looks up `User` by normalized lowercase email; if not found, runs `bcrypt.compare` against `DUMMY_BCRYPT_HASH` to mitigate email-enumeration timing leaks before throwing `401 Unauthorized`. On valid credentials, resets both rate-limit keys, sets `access_token` HttpOnly cookie (`maxAge: 86,400,000ms`), and returns `{ message: "Login successful" }`; UI redirects to `/dashboard` after `1200ms`. On `UnauthorizedException`, consumes `1` failure point on both keys.
+- **Verified Behavior:** Checks 3 login rate-limit buckets (`900s` window each): `login` (`ip:<ip>:email:<email>`, `5`), `loginIp` (`ip:<ip>`, `20`), and `loginEmail` (`email:<email>`, `20`). Looks up `User` by normalized lowercase email; if not found, runs `bcrypt.compare` against `DUMMY_BCRYPT_HASH` to mitigate email-enumeration timing leaks before throwing `401 Unauthorized`. On valid credentials, resets `login` and `loginEmail` (**not** `loginIp`), sets `access_token` HttpOnly cookie (`maxAge: 86,400,000ms`), and returns `{ message: "Login successful" }`; UI redirects to `/dashboard` after `1200ms`. On `UnauthorizedException`, consumes `1` failure point across all `3` buckets.
 - **Exact Validation / Business Rules:**
   - `email`: trimmed, lowercased valid email, min `1` char.
   - `password`: string `1..72` chars.
@@ -84,7 +84,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-AUTH-004: Sign-Out & Global Session Revocation
 - **Actor:** Authenticated User (or Client with `access_token` cookie)
 - **Trigger:** Confirms sign-out in `SignOutModal` or sends `POST /auth/signout`.
-- **Verified Behavior:** Middleware enforces same-origin check on `POST /auth/signout` whenever `access_token` cookie is present or `Origin` header is set. If `access_token` verifies cleanly, backend increments `User.sessionVersion`, disconnects all active Socket.IO connections for that `userId`, and clears `access_token` cookie. Frontend clears TanStack Query cache and redirects to `/`.
+- **Verified Behavior:** Middleware enforces same-origin check on `POST /auth/signout` whenever `access_token` cookie is present or `Origin` header is set. If `access_token` verifies cleanly, backend increments `User.sessionVersion`, disconnects all active Socket.IO connections for that `userId`, and clears `access_token` cookie. In the browser, `useSignOut` calls `queryClient.cancelQueries()` and hard-reloads `/` via `window.location.replace("/")` (`queryClient.clear()` runs only on the non-`window` fallback branch).
 - **Exact Validation / Business Rules:**
   - `POST /auth/signout` does not require a valid active token to clear the cookie (tolerates already-expired cookies) and `useSignOut` treats `401` on sign-out gracefully.
 - **Code Reference:** `apps/api/src/modules/auth/auth.controller.ts` (`signOut`), `apps/api/src/modules/auth/auth.service.ts` (`signOut`), `apps/api/src/modules/auth/auth.repository.ts` (`incrementSessionVersion`), `apps/web/src/features/auth/signout/hooks/useSignOut.ts`, `apps/web/src/features/auth/signout/components/SignOutModal.tsx`
@@ -126,11 +126,11 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-USR-002: Profile Settings & Cropped Avatar Update
 - **Actor:** Authenticated User
 - **Trigger:** Edits profile or crops/removes avatar in `ProfileEditSheet` (`/settings?tab=profile`) or sends `PATCH /users/me/profile`.
-- **Verified Behavior:** Validates input against `userProfileSettingSchema` (`signupBaseSchema.omit({ password: true })` + optional `currentPassword` required when changing `email`), updates `User`, invalidates `["current-name"]` and `["groups"]`, and on email change increments `sessionVersion`, disconnects WS, and refreshes `access_token`. `AvatarUploader` + `AvatarCropModal` crops selected PNG/JPG/WEBP files (`<= 5MB` raw upload) into a `400x400` JPEG (`0.9` quality) base64 data URL.
+- **Verified Behavior:** Validates input against `userProfileSettingSchema` (`signupBaseSchema.omit({ password: true })` + optional `currentPassword` required when changing `email`), validates any new `avatarUrl` key on S3 before updating `User` (deleting replaced/removed old keys after update), invalidates `["current-name"]` and `["groups"]`, and on email change increments `sessionVersion`, disconnects WS, and refreshes `access_token`. `AvatarUploader` + `AvatarCropModal` crops selected PNG/JPG/WEBP files (`<= 5MB` raw upload) into a `400x400` JPEG `Blob` (`<= 2MB`) and uploads directly to S3 on Save.
 - **Exact Validation / Business Rules:**
   - `name`: `2..100` chars; `email`: valid lowercase email `1..255` chars; `contactNumber`: `/^09\d{9}$/`.
-  - `avatarUrl`: optional/nullable `safeAvatarUrlSchema` (empty string, `null`, or magic-byte-verified JPEG/PNG/WebP base64 data URL `<= 2,000,000` chars).
-  - Route `PATCH /users/me/profile` allows `8mb` JSON body; duplicate `email` or `contactNumber` maps Prisma `P2002` to `409 Conflict`.
+  - `avatarUrl`: optional/nullable `safeAvatarUrlSchema` (empty string, `null`, or valid S3 key `users/{userId}/avatar/{uuid}.{ext}`, verified on S3 for size/MIME/magic bytes).
+  - Route `PATCH /users/me/profile` uses uniform `100kb` JSON limit; duplicate `email` or `contactNumber` maps Prisma `P2002` to `409 Conflict`.
 - **Code Reference:** `packages/shared-schemas/src/auth/signup.schema.ts`, `apps/api/src/modules/users/users.controller.ts` (`updateProfileSettings`), `apps/api/src/main.ts`, `apps/web/src/features/settings/components/AvatarUploader.tsx`, `apps/web/src/features/settings/utils/cropImage.ts`, `apps/web/src/features/settings/hooks/useProfileSettings.ts`
 - **Status:** **Implemented & Active**
 
@@ -234,7 +234,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-GRP-006: Group Editing & Post-Start Parameter Lock
 - **Actor:** Organizer
 - **Trigger:** Submits `EditGroupModal` or sends `PATCH /groups/:id`.
-- **Verified Behavior:** Locks `Group` `FOR UPDATE`, verifies `group.organizerId === userId` (`403 Forbidden`). Before `startDate` is set, allows updating all `updateGroupSchema` fields while enforcing plan `maxMembers`, minimum capacity (`max(memberships.length, highestOccupiedPosition)` -> `409 Conflict` if smaller), digital channel account gating, and unique `Group.name`. After `startDate` is set, rejects edits to `name`, `contributionAmount`, `maxMembers`, `billingCycle`, `payoutSequence`, `gracePeriodDays`, or `latePenaltyAmount` with `400 BadRequestException` (allowing only `description`, `allowedPaymentMethods`, `paymentDetails`), and logs/broadcasts an `ANNOUNCEMENT` activity.
+- **Verified Behavior:** Locks `Group` `FOR UPDATE`, verifies `group.organizerId === userId` (`403 Forbidden`), and blocks editing completed groups (`409 Conflict`: `'Cannot edit a group whose cycle has already completed'`). Before `startDate` is set, allows updating all `updateGroupSchema` fields while enforcing plan `maxMembers`, minimum capacity (`max(memberships.length, highestOccupiedPosition)` -> `409 Conflict` if smaller), digital channel account gating, and unique `Group.name`. After `startDate` is set, rejects edits to `name`, `contributionAmount`, `maxMembers`, `billingCycle`, `payoutSequence`, `gracePeriodDays`, or `latePenaltyAmount` with `400 BadRequestException` (allowing only `description`, `allowedPaymentMethods`, `paymentDetails`), and logs/broadcasts an `ANNOUNCEMENT` activity.
 - **Exact Validation / Business Rules:**
   - UI `GroupHeroHeader` only shows the `Edit` button when `isOrganizer && !hasStarted`.
   - `updateGroupSchema` mirrors `createGroupBaseSchema` bounds (optional fields).
@@ -246,7 +246,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 - **Trigger:** Confirms `DeleteGroupDialog` or sends `DELETE /groups/:id`.
 - **Verified Behavior:** Locks `Group` `FOR UPDATE`, verifies caller is `organizerId` (`403 Forbidden`), rejects started groups (`409 Conflict`), rejects groups where other members remain joined (`409 Conflict`), and deletes `Group` (with child tables cascaded by PostgreSQL `ON DELETE CASCADE`) inside a transaction.
 - **Exact Validation / Business Rules:**
-  - Backend allows deletion whenever `!group.startDate` regardless of member count; frontend `GroupInfoOrganizerSection` only renders `DeleteGroupDialog` when `membershipsCount <= 1` (`isOnlyOrganizerLeft`).
+  - Backend throws `409 Conflict` if `group.startDate` is set OR if any other member remains joined (`group.memberships.some((m) => m.userId !== userId)`); frontend `GroupInfoOrganizerSection` likewise renders `DeleteGroupDialog` only when `membershipsCount <= 1` (`isOnlyOrganizerLeft`).
 - **Code Reference:** `apps/api/src/modules/groups/services/groups-core.service.ts` (`deleteGroup`), `apps/web/src/features/groups/components/details/elements/GroupInfoOrganizerSection.tsx`, `apps/web/src/features/groups/components/details/DeleteGroupDialog.tsx`
 - **Status:** **Implemented & Active**
 
@@ -262,7 +262,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-GRP-009: Pre-Start Member Removal
 - **Actor:** Organizer
 - **Trigger:** Removes a member via `TurnDetailBeneficiary` or sends `DELETE /groups/:id/members/:memberUserId`.
-- **Verified Behavior:** Locks `Group` `FOR UPDATE`, verifies caller is `organizerId` (`403`), blocks self-removal (`403`), blocks removal after `startDate` (`409`), verifies target `Membership` exists (`404`), deletes `Membership`, marks any `ACCEPTED` `Invite` for that user in the group as `CANCELLED`, logs/broadcasts `ROTATED` activity, and calls `WebsocketService.evictUserFromGroup(memberUserId, groupId)`.
+- **Verified Behavior:** Locks `Group` `FOR UPDATE`, verifies caller is `organizerId` (`403`), blocks self-removal (`403`), blocks removal after `startDate` (`409`), verifies target `Membership` exists (`404`), deletes `Membership`, marks any `ACCEPTED` or `PENDING` `Invite` for that user in the group as `CANCELLED`, logs/broadcasts `ROTATED` activity, and calls `WebsocketService.evictUserFromGroup(memberUserId, groupId)`.
 - **Exact Validation / Business Rules:**
   - Cannot remove organizer (`memberUserId === organizerUserId` -> `403`).
   - Cannot remove members once cycle has started (`startDate !== null` -> `409`).
@@ -277,7 +277,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
   - Minimum `3` participating members (`GROUP_RULE_LIMITS.minMembersPerGroup`).
   - `inviteCode` cleared (`null`) on start so late joins via code are permanently closed.
   - Note: For `FREECHOOSING` groups started with gaps (e.g., members in slots `1, 3, 5`), compaction re-numbers positions sequentially (`1, 2, 3`) preserving relative order.
-- **Code Reference:** `apps/api/src/modules/groups/services/groups-core.service.ts` (`startGroupCycle`), `apps/api/src/modules/groups/utils/shuffleMembers.ts`, `packages/shared-schemas/src/common/penalty-calculator.ts` (`calculateRoundTargetDate`), `packages/shared-schemas/src/enums/billing-cycle.ts`
+- **Code Reference:** `apps/api/src/modules/groups/services/groups-cycle.service.ts` (`startGroupCycle`), `apps/api/src/modules/groups/utils/shuffleMembers.ts`, `packages/shared-schemas/src/common/penalty-calculator.ts` (`calculateRoundTargetDate`), `packages/shared-schemas/src/enums/billing-cycle.ts`
 - **Status:** **Implemented & Active**
 
 ### FR-GRP-011: Cycle Completion Computation & Closure
@@ -292,7 +292,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-GRP-012: Multi-Group Dashboard, Agenda & Turn Showcase UI
 - **Actor:** Authenticated User (Organizer or Member)
 - **Trigger:** Views `/dashboard`, `/group`, or `/group/[groupId]`.
-- **Verified Behavior:** Aggregates user's active/completed groups into Dashboard KPI cards (`NextPayoutCard`, `ActiveGroupsCard`, `TotalSavingsCard`, `SavingsFlowCard`), action alerts (`ActionRequiredBanner` for overdue payments and pending payout receipt confirmations), `OrganizerActionCenter` (pending verifications, ready disbursements, ready-to-start groups), `RotationAgendaList`, `DashboardActivityFeed` (top 8 recent events), and per-group `GroupTurnShowcase` (`TurnQueue` + `TurnDetailPanel` + `GroupRoundsStatusCard` + `DigitalPayoutNoticeBanner`).
+- **Verified Behavior:** Aggregates user's active/completed groups into Dashboard KPI cards (`NextPayoutCard`, `ActiveGroupsCard`, `TotalSavingsCard`, `SavingsFlowCard`), action alerts (`ActionRequiredBanner` for overdue payments and pending payout receipt confirmations), `OrganizerActionCenter` (pending verifications, ready disbursements, ready-to-start groups), `RotationAgendaList`, `DashboardActivityFeed` (renders top `4` recent events via `slice(0, 4)`, from up to `8` derived items), and per-group `GroupTurnShowcase` (`TurnQueue` + `TurnDetailPanel` + `GroupRoundsStatusCard` + `DigitalPayoutNoticeBanner`).
 - **Exact Validation / Business Rules:**
   - Users with `0` groups see `DashboardOnboardingCard`.
   - Users in digital-only circles without matching `User.paymentAccounts` see `DigitalPayoutNoticeBanner` linking to `/settings?tab=payments`.
@@ -337,10 +337,10 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-INV-004: Accept Pending Direct Invitation
 - **Actor:** Authenticated User (Invitee)
 - **Trigger:** Clicks `Accept` on `InviteCard` or sends `PATCH /invites/:id/accept`.
-- **Verified Behavior:** Inside a transaction, fetches invite (`404` if missing or `inviteeId !== userId`), verifies `status === PENDING` (`409`), locks `Group` `FOR UPDATE`, atomically updates `Invite` (`where: { id, inviteeId, status: PENDING }`) to `ACCEPTED`, calls `addMemberToGroupInTx(tx, invite.groupId, userId)` (enforcing started/full/3-active-group limits and assigning lowest free slot), and broadcasts `ROTATED` activity.
+- **Verified Behavior:** Inside a transaction, fetches invite (`404` if missing or `inviteeId !== userId`), verifies `status === PENDING` (`409`), calls `addMemberToGroupInTx(tx, invite.groupId, userId)` first (locking `User` then `Group`, enforcing started/full/3-active-group limits and assigning lowest free slot), then runs CAS `acceptPendingInvite` (`where: { id, inviteeId, status: PENDING }` -> `ACCEPTED`, rolling back the tx if `count !== 1`), and broadcasts `ROTATED` activity.
 - **Exact Validation / Business Rules:**
   - Atomic CAS `updateMany` prevents concurrent double-acceptance races.
-  - Note: Backend `acceptInvite` controller ignores any request body `position` (unlike `acceptInviteSchema` in `shared-schemas`).
+  - Note: Backend `acceptInvite` takes no request body `position` (unused invite schemas were removed).
 - **Code Reference:** `apps/api/src/modules/invites/invites.controller.ts` (`acceptInvite`), `apps/api/src/modules/invites/invites.service.ts` (`acceptInvite`), `apps/api/src/modules/invites/invites.repository.ts` (`acceptPendingInvite`)
 - **Status:** **Implemented & Active**
 
@@ -369,12 +369,12 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-PAY-001: Member Contribution Submission (Stage 1: Payment Submitted)
 - **Actor:** Participating Member
 - **Trigger:** Submits `PaymentSubmissionModal` or sends `POST /payments`.
-- **Verified Behavior:** Validates strict payload via `submitPaymentSchema`. Verifies `Round` (`404`), `Group` (`404`), cycle started (`409`), `round.status === PENDING` (`409`), round equals `findCurrentCollectionRoundByGroupId` (`409` — only active collection round open), `paymentMethod` is in `group.allowedPaymentMethods` (`400`), and caller has `Membership` (`403`). Within a transaction, blocks if existing payment is `VERIFIED` (`409`) or `PENDING` (`409`), computes penalty and one-time organizer fee (`FR-PAY-003`), inserts (or updates `REJECTED`) `Payment` record as `PENDING`, creates/broadcasts `PAYMENT` activity, and sends `PAYMENT` notification to `organizerId`.
+- **Verified Behavior:** Validates strict payload via `submitPaymentSchema`. Verifies `Round` (`404`), `Group` (`404`), cycle started (`409`), `round.status === PENDING` (`409`), round equals `selectCurrentCollectionRound` (`409` — only active collection round open), `paymentMethod` is in `group.allowedPaymentMethods` (`400`), and caller has `Membership` (`403`). Within a transaction, blocks if existing payment is `VERIFIED` (`409`) or `PENDING` (`409`), computes penalty and one-time organizer fee (`FR-PAY-003`), inserts (or updates `REJECTED`) `Payment` record as `PENDING`, creates/broadcasts `PAYMENT` activity, and sends `PAYMENT` notification to `organizerId`.
 - **Exact Validation / Business Rules:**
-  - `submitPaymentSchema` is `.strict()`: `roundId` (UUID), `paymentMethod` (`E_WALLET | BANK_TRANSFER | CASH`), `referenceNumber` (optional/empty or `<= 100` chars), `proofUrl` (`optionalProofSchema`: `<= 7,000,000` chars JPEG/PNG/WebP data URL), `includeOrganizerFee` (optional boolean — ignored by backend calculation).
+  - `submitPaymentSchema` is `.strict()`: `roundId` (UUID), `paymentMethod` (`E_WALLET | BANK_TRANSFER | CASH`), `referenceNumber` (optional/empty or `<= 100` chars), `proofUrl` (`optionalProofSchema`: S3 key `groups/{userId}/payment-proof/{uuid}.{ext}`). Unknown fields return `400 Bad Request`.
   - For `E_WALLET` and `BANK_TRANSFER`, `validateDigitalTransferProof` requires `referenceNumber.trim().length >= 3` and non-empty `proofUrl`.
   - For `CASH`, `referenceNumber` and `proofUrl` are optional.
-  - UI `useReceiptImageUpload` validates file MIME (`image/jpeg`, `image/png`, `image/webp`) and file size `<= 5MB`. Route `POST /payments` uses `8mb` JSON body limit.
+  - UI `useReceiptImageUpload` validates file MIME (`image/jpeg`, `image/png`, `image/webp`), strips EXIF via `<canvas>` into a `Blob` `<= 5MB`, and uploads to S3 on submit (`POST /payments` uses uniform `100kb` JSON body limit).
 - **Code Reference:** `packages/shared-schemas/src/groups/payment.schema.ts`, `packages/shared-schemas/src/common/payment-proof.validation.ts`, `apps/api/src/modules/payments/payments.controller.ts` (`submitPayment`), `apps/api/src/modules/payments/services/payments-submission.service.ts` (`submitPayment`), `apps/web/src/features/payments/components/modals/PaymentSubmissionModal.tsx`
 - **Status:** **Implemented & Active**
 
@@ -407,7 +407,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 - **Trigger:** Views `IncomingPaymentsVerificationSection` on `/group/[groupId]` or sends `GET /payments?groupId=`.
 - **Verified Behavior:** If `groupId` query param (optional UUID) is provided, validates group exists and `group.organizerId === userId` (`403 Forbidden` otherwise) and returns up to `100` `PENDING` payments for that group ordered by `createdAt ASC`. If `groupId` is omitted, returns up to `100` `PENDING` payments across all groups owned by `userId`.
 - **Exact Validation / Business Rules:**
-  - Non-organizers attempting `?groupId=<id>` receive `403 Only the organizer can view pending verification queue`.
+  - Non-members attempting `?groupId=<id>` receive `404 Not Found` (`getGroupAccessSummary`); non-organizer members receive `403 Only the organizer can view pending verification queue`.
 - **Code Reference:** `apps/api/src/modules/payments/payments.controller.ts` (`getPendingPayments`), `apps/api/src/modules/payments/services/payments-schedule.service.ts`, `apps/api/src/modules/payments/payments.repository.ts`, `apps/web/src/features/payments/components/IncomingPaymentsVerificationSection.tsx`
 - **Status:** **Implemented & Active**
 
@@ -423,11 +423,11 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-PAY-006: Payment Proof Rejection & In-Place Member Resubmission
 - **Actor:** Organizer (rejects) -> Participating Member (resubmits)
 - **Trigger:** Organizer submits `PaymentRejectionReasonModal` (`PATCH /payments/:paymentId/rejection`); Member clicks `Re-submit Contribution` (`POST /payments`).
-- **Verified Behavior:** Rejection validates `rejectPaymentSchema` (`.strict()`), verifies organizer authority and `PENDING` status, atomically transitions `PENDING` -> `REJECTED` with `rejectionReason` and optional `rejectionProofUrl`, logs/broadcasts `PAYMENT_REJECTED` activity, and notifies member. When member resubmits for that `(groupId, roundId, userId)` row, `submitPayment` updates the existing `Payment` record in place (`@@unique([groupId, roundId, userId])`), clears `rejectionReason = null` and `rejectionProofUrl = null`, recalculates amounts/penalties at resubmission time, and resets status to `PENDING`.
+- **Verified Behavior:** Rejection validates `rejectPaymentSchema` (`.strict()`), verifies organizer authority and `PENDING` status, atomically transitions `PENDING` -> `REJECTED` with `rejectionReason` and optional `rejectionProofUrl`, logs/broadcasts `PAYMENT_REJECTED` activity, and notifies member. When member resubmits for that `(groupId, roundId, userId)` row, `submitPayment` updates the existing `Payment` record in place (`@@unique([groupId, roundId, userId])`), clears `rejectionReason = null` and `rejectionProofUrl = null`, recalculates amounts using `Math.min(now.getTime(), existingPayment.createdAt.getTime())` so penalties do not increase after the original submission, and resets status to `PENDING`.
 - **Exact Validation / Business Rules:**
   - `rejectionReason`: trimmed string `5..300` chars.
   - `rejectionProofUrl`: optional `optionalProofSchema`.
-  - Route `PATCH /payments/:paymentId/rejection` allows `8mb` JSON body.
+  - Route `PATCH /payments/:paymentId/rejection` uses uniform `100kb` JSON limit and validates optional S3 `rejectionProofUrl` before `$transaction`.
 - **Code Reference:** `packages/shared-schemas/src/groups/payment.schema.ts`, `apps/api/src/modules/payments/services/payments-submission.service.ts` (`rejectPayment`, `submitPayment`), `apps/web/src/features/payments/components/modals/PaymentRejectionReasonModal.tsx`, `apps/web/src/features/groups/components/details/showcase/actions/SubmitContributionAction.tsx`
 - **Status:** **Implemented & Active**
 
@@ -443,13 +443,15 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 - **Code Reference:** `apps/api/src/modules/payments/payments.controller.ts` (`getNearestUnpaidContribution`), `apps/api/src/modules/payments/services/payments-schedule.service.ts`, `apps/web/src/features/dashboard/hooks/useDashboardData.ts`
 - **Status:** **Implemented & Active**
 
-### FR-PAY-008: Presigned S3 Proof Upload Infrastructure (Parked Post-MVP)
-- **Actor:** System Infrastructure
-- **Verified Behavior:** Empty `UploadsModule` / `UploadsController` / `UploadsService` stubs and unused `Membership` payment-preference columns/schemas were removed. `S3Service` (`@Global() S3Module`) stays parked in `apps/api/src/infrastructure/s3/s3.service.ts` with `0` HTTP routes until Post-MVP object-storage migration.
+### FR-PAY-008: Presigned S3 Proof & Avatar Upload Infrastructure
+- **Actor:** Authenticated User (Member / Organizer)
+- **Trigger:** Submitting avatar or proof forms via `uploadImageToS3.ts` -> `POST /uploads/presign` -> direct S3 `PUT` -> save endpoint.
+- **Verified Behavior:** `UploadsController` (`POST /uploads/presign`, `JwtAuthGuard`, `RateLimitGuard`, `'upload-write'` `30/15m`) verifies caller permission, mints key `{resources}/{userId}/{category}/{unique_uuid}.{file_extension}`, and returns a `300s` presigned `PUT` URL from `S3Service` (`requestChecksumCalculation: 'WHEN_REQUIRED'`). Before DB writes, `UploadsService.validateUploadedImage` checks prefix ownership, S3 `HeadObject` existence/size/MIME, and 12-byte range magic bytes (deleting invalid objects on S3). Read endpoints sign keys (`300s` TTL) after peer redaction; replaced/removed keys are deleted post-commit.
 - **Exact Validation / Business Rules:**
-  - Active proof/avatar images travel via the `4` `8mb` JSON routes with magic-byte checks and client `<canvas>` EXIF stripping.
-- **Code Reference:** `apps/api/src/infrastructure/s3/s3.service.ts`, `apps/web/src/features/payments/hooks/useReceiptImageUpload.ts`
-- **Status:** **Parked Post-MVP** (`UploadsModule` removed)
+  - Allowed MIME types: `image/jpeg`, `image/png`, `image/webp`; max bytes: `2 MB` (`avatar`), `5 MB` (`payment-proof`, `rejection-proof`, `disbursement-proof`).
+  - Client `<canvas>` re-encoding strips EXIF metadata before `PUT`; API enforces uniform `100kb` JSON body limit.
+- **Code Reference:** `packages/shared-schemas/src/uploads/upload.schema.ts`, `apps/api/src/infrastructure/s3/s3.service.ts`, `apps/api/src/modules/uploads/`, `apps/web/src/shared/utils/uploadImageToS3.ts`
+- **Status:** **Implemented & Active**
 
 ---
 
@@ -462,14 +464,14 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 - **Exact Validation / Business Rules:**
   - `disbursePayoutSchema` (`.strict()`): `roundId` (UUID), `paymentMethod` (`E_WALLET | BANK_TRANSFER | CASH`), `referenceNumber`, `proofUrl`.
   - `E_WALLET` & `BANK_TRANSFER` require `referenceNumber` (`>= 3` chars) and `proofUrl` (`optionalProofSchema`); `CASH` allows empty reference/proof.
-  - Route `POST /payments/disbursements` allows `8mb` JSON body.
+  - Route `POST /payments/disbursements` uses uniform `100kb` JSON limit and validates S3 `proofUrl` before `$transaction`.
 - **Code Reference:** `packages/shared-schemas/src/groups/payout.schema.ts` (`disbursePayoutSchema`), `apps/api/src/modules/payments/payments.controller.ts` (`disbursePayout`), `apps/api/src/modules/payments/services/payments-payout.service.ts` (`disbursePayout`), `apps/web/src/features/payments/components/modals/DisbursePayoutModal.tsx`
 - **Status:** **Implemented & Active**
 
 ### FR-OUT-002: Beneficiary Payout Confirmation & Organizer Self-Confirmation (Stage 4: Payout Confirmed)
 - **Actor:** Scheduled Turn Beneficiary (Member or Participating Organizer)
 - **Trigger:** Submits `ConfirmPayoutReceiptModal` or sends `POST /payments/receipts`.
-- **Verified Behavior:** Validates strict payload via `confirmPayoutReceiptSchema`. Verifies `Round` (`404`), `Group` (`404`), cycle started (`409`), caller has `Membership` (`403`), `round.recipientId === userId` (`403`), and `round.status === DISBURSED` (`409` if `PENDING` or already `RECEIVED`). Inside a transaction, atomically transitions `DISBURSED` -> `RECEIVED` (`receivedAt`, `receiptNotes`), creates/broadcasts `PAYOUT_RECEIVED` activity (transparently stating `"self-confirmed receipt"` when `group.organizerId === userId`), checks `findNextUnpaidRoundAfter`:
+- **Verified Behavior:** Validates strict payload via `confirmPayoutReceiptSchema`. Verifies `Round` (`404`), `Group` (`404`), cycle started (`409`), caller has `Membership` (`403`), `round.recipientId === userId` (`403`), and `round.status === DISBURSED` (`409` if `PENDING` or already `RECEIVED`). Inside a transaction, atomically transitions `DISBURSED` -> `RECEIVED` (`receivedAt`, `receiptNotes`), creates/broadcasts `PAYOUT_RECEIVED` activity (transparently stating `"self-confirmed receipt"` when `group.organizerId === userId`), checks `findRoundsWithVerifiedPaymentCounts` + `selectCurrentCollectionRound`:
   - If next round exists: notifies other members (`PAYOUT` notification) that the next turn is open.
   - If no next round exists and `computeGroupCompletion` returns `isComplete`: emits `CYCLE_CLOSED` activity and `ANNOUNCEMENT` completion notifications to all members + organizer.
   - Notifies organizer of receipt if beneficiary != organizer.
@@ -490,10 +492,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-OUT-004: Advance Payout Request
 - **Actor:** Participating Member
 - **Trigger:** Requesting an early/advance payout out of turn order.
-- **Verified Behavior:** `requestAdvancePayoutSchema` (`roundId`, `accountDetails`, `notes`) is defined and exported in `packages/shared-schemas`, but no controller endpoint, backend service, or frontend UI implements advance payout requests (`disbursePayout` strictly enforces sequential turn order via `findCurrentRoundByGroupId`).
-- **Exact Validation / Business Rules:**
-  - Schema only (`requestAdvancePayoutSchema`); unused in `apps/api` and `apps/web`.
-- **Code Reference:** `packages/shared-schemas/src/groups/payout.schema.ts`
+- **Verified Behavior:** Not implemented (no schema, endpoint, service, or UI exists). `disbursePayout` strictly enforces sequential turn order via `selectCurrentCollectionRound`.
 - **Status:** **Not Implemented / Out of Scope**
 
 ---
@@ -503,7 +502,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-ACT-001: Group Activity Feed Retrieval
 - **Actor:** Group Organizer or Member
 - **Trigger:** Opens a started group `/group/[groupId]` (`GroupActivityLogs`) or sends `GET /groups/:groupId/activities`.
-- **Verified Behavior:** Verifies caller is `organizerId` or has a `Membership` (`403 Forbidden`), returns up to `50` newest `Activity` rows for `groupId` ordered by `createdAt DESC` with actor `{ id, name }`. Frontend merges API activities with derived group-start/join events (`buildDerivedEvents`) and displays real-time connection badge (`Live Sync` or `Completed Archive`).
+- **Verified Behavior:** Verifies caller is `organizerId` or has a `Membership` (`403 Forbidden`), returns up to `50` newest `Activity` rows for `groupId` ordered by `createdAt DESC` with actor `{ id, name }`. Frontend merges API activities with derived group-create and join events (`buildDerivedEvents`) and displays real-time connection badge (`Live Sync` or `Completed Archive`). New `Activity.description` writes omit `referenceNumber`, `rejectionReason`, `disbursementReferenceNumber`, and `receiptNotes` (`GAP-001`, fixed `2026-12-20`, uncommitted).
 - **Exact Validation / Business Rules:**
   - `groupId` must be a valid UUID (`ParseUUIDPipe`).
 - **Code Reference:** `apps/api/src/modules/activity/activity.controller.ts`, `apps/api/src/modules/activity/activity.service.ts`, `apps/api/src/modules/activity/activity.repository.ts`, `apps/web/src/features/groups/components/details/GroupActivityLogs.tsx`
@@ -515,7 +514,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 - **Verified Behavior:** Persists `Activity` inside the caller's Prisma transaction (`tx`) and broadcasts `activity.created` to Socket.IO room `<groupId>` only after transaction commit (`broadcastActivity`), preventing phantom events on rollback. When called without `tx` (e.g., `sendAnnouncement`), `createActivity` broadcasts immediately.
 - **Exact Validation / Business Rules:**
   - Actively emitted `ActivityType` values: `PAYMENT`, `PAYMENT_VERIFIED`, `PAYMENT_REJECTED`, `PAYOUT_DISBURSED`, `PAYOUT_RECEIVED`, `CYCLE_STARTED`, `CYCLE_CLOSED`, `ROTATED`, `ANNOUNCEMENT`.
-  - Schema/frontend-mapped values `PAYMENT_OVERDUE` and `PENALTY_APPLIED` have no backend emitter (`Not Implemented / Out of Scope`).
+  - Reserved enum values `PAYMENT_OVERDUE` and `PENALTY_APPLIED` remain in Prisma schema only (dead UI branches removed; no backend emitter — `Not Implemented / Out of Scope`).
 - **Code Reference:** `apps/api/src/modules/activity/activity.service.ts`, `apps/api/src/modules/websocket/websocket.gateway.ts`, `apps/api/src/modules/websocket/websocket.service.ts`, `apps/web/src/features/groups/hooks/useGroupSocket.ts`, `apps/web/src/features/groups/constants/activity.constants.ts`
 - **Status:** **Implemented & Active**
 
@@ -535,7 +534,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-NOTIF-001: Retrieve User Notifications
 - **Actor:** Authenticated User
 - **Trigger:** Loads protected workspace (`DashboardSidebar` / `DashboardMobileHeader` unread count) or opens `NotificationSheet`, sending `GET /notifications`.
-- **Verified Behavior:** Fetches up to `50` newest `Notification` rows for `userId` ordered by `createdAt DESC`. Frontend maps items into categories (`PAYMENT`, `PAYOUT`, `ANNOUNCEMENT`, `SYSTEM`), supports filtering (`ALL`, `UNREAD`, `PAYMENT`, `ANNOUNCEMENT`), displays unread badge (`99+` cap in mobile header), shows 4 items initially with Load More toggle, and links each item to `/group/<groupId>`.
+- **Verified Behavior:** Fetches up to `50` newest `Notification` rows for `userId` ordered by `createdAt DESC`. Frontend maps items into categories (`PAYMENT`, `PAYOUT`, `ANNOUNCEMENT`, `SYSTEM`), supports filtering (`ALL`, `UNREAD`, `PAYMENT`, `ANNOUNCEMENT`), displays unread badge (`99+` cap in mobile header), shows 4 items initially with Load More toggle, and links invite notifications (`SYSTEM` containing `"invited to join"`) to `/invites` (`"View Invite"`) and other items to `/group/<groupId>`.
 - **Exact Validation / Business Rules:**
   - Guarded by `JwtAuthGuard`; scoped to current `userId`.
 - **Code Reference:** `apps/api/src/modules/notifications/notifications.controller.ts`, `apps/api/src/modules/notifications/notifications.repository.ts`, `apps/web/src/features/notifications/components/NotificationSheet.tsx`, `apps/web/src/features/notifications/hooks/useNotifications.ts`, `apps/web/src/features/notifications/utils/notification.mapper.ts`
@@ -571,7 +570,7 @@ Canonical domain terminology matches `apps/api/prisma/schema.prisma`: `User`, `G
 ### FR-NOTIF-005: Scheduled Payment Reminder Notifications
 - **Actor:** System (Scheduled Background Job)
 - **Trigger:** Upcoming or overdue contribution due dates.
-- **Verified Behavior:** `NotificationType.REMINDER` is defined in Prisma schema, `shared-schemas`, and mapped in `notification.mapper.ts` ("Payment Reminder"), but no cron/worker or backend service emits `REMINDER` notifications.
+- **Verified Behavior:** `NotificationType.REMINDER` is defined in Prisma schema and `shared-schemas` only (dead UI branches removed from `notification.mapper.ts`), and no cron/worker or backend service emits `REMINDER` notifications.
 - **Exact Validation / Business Rules:**
   - No scheduler exists in `apps/api`.
 - **Code Reference:** `apps/api/prisma/schema.prisma` (`NotificationType`), `packages/shared-schemas/src/enums/notification-type.ts`, `apps/web/src/features/notifications/utils/notification.mapper.ts`

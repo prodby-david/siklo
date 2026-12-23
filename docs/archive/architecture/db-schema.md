@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `apps/api/prisma/schema.prisma`, `apps/api/prisma.config.ts`, `apps/api/src/database/prisma.service.ts`, `apps/api/src/database/prisma.module.ts`, `apps/api/prisma/migrations/**`, `packages/shared-schemas/src/users/payment-accounts.schema.ts`, `packages/shared-schemas/src/common/has-usable-payment-account.ts`, `apps/api/src/modules/groups/services/groups-core.service.ts` |
 | **Related Docs** | [Docs Index](../README.md), [System Architecture](./architecture.md), [System Design](./system-design.md), [API Design](./api-design.md), [Security Architecture](./security.md), [Architecture Decisions](../engineering/decisions.md), [Known Issues](../project-management/known-issues.md) |
 
@@ -49,6 +48,9 @@ erDiagram
     string contactNumber UK
     datetime createdAt
     int sessionVersion "default 0"
+    datetime termsAcceptedAt "nullable"
+    datetime privacyAcceptedAt "nullable"
+    string policyVersion "nullable"
     jsonb paymentAccounts "nullable"
   }
 
@@ -76,8 +78,8 @@ erDiagram
   Round {
     uuid id PK
     uuid groupId FK
-    int cycleNumber
-    int roundNumber
+    int cycleNumber "CHECK >= 1"
+    int roundNumber "CHECK >= 1"
     uuid recipientId FK
     datetime targetDate
     RoundStatus status "default PENDING"
@@ -157,11 +159,14 @@ erDiagram
 | `email` | `String` | No | `@unique` | Normalized lowercase email |
 | `password` | `String` | No | — | `bcrypt` hash (10 rounds) |
 | `name` | `String` | No | — | User display name (2–100 chars via Zod) |
-| `avatarUrl` | `String?` | Yes | `NULL` | Base64 JPEG/PNG/WebP data URL (`<= 2,000,000` chars via `safeAvatarUrlSchema`) |
+| `avatarUrl` | `String?` | Yes | `NULL` | Base64 JPEG/PNG/WebP data URL (`<= 2,000,000` chars), `""`, or `null` via `safeAvatarUrlSchema` |
 | `subscriptionPlan` | `SubscriptionPlan` | No | `@default(FREE)` | Active plan (`FREE`, `PRO`, `PREMIUM`) |
 | `contactNumber` | `String` | No | `@unique` | 11-digit PH mobile number (`/^09\d{9}$/`) |
 | `createdAt` | `DateTime` | No | `@default(now())` | Account creation timestamp |
 | `sessionVersion` | `Int` | No | `@default(0)` | Incremented on sign-out and password change to invalidate JWTs |
+| `termsAcceptedAt` | `DateTime?` | Yes | `NULL` | Timestamp when user accepted Terms of Service on signup (`NULL` for pre-consent accounts) |
+| `privacyAcceptedAt` | `DateTime?` | Yes | `NULL` | Timestamp when user accepted Privacy Policy on signup (`NULL` for pre-consent accounts) |
+| `policyVersion` | `String?` | Yes | `NULL` | Server-stamped `POLICY_VERSION` accepted at signup (`NULL` for pre-consent accounts) |
 | `paymentAccounts` | `Json?` | Yes | `NULL` | PostgreSQL `JSONB`; shape defined in Section 5 |
 
 **Relations:** `memberships` (`Membership[]`), `ownedGroups` (`Group[]` via `"GroupOwner"`), `payouts` (`Round[]` via `"RoundRecipient"`), `sentInvites` (`Invite[]` via `"SentInvite"`), `receivedInvites` (`Invite[]` via `"ReceivedInvite"`), `activities` (`Activity[]`), `payments` (`Payment[]`), `notifications` (`Notification[]`).
@@ -254,7 +259,7 @@ erDiagram
 | --- | --- | --- | --- | --- |
 | `id` | `String` | No | `@id @default(uuid())` | Primary key (UUID v4) |
 | `userId` | `String` | No | FK -> `User.id` | Acting or affected user |
-| `groupId` | `String` | No | FK -> `Group.id` | Group feed scope |
+| `groupId` | `String` | No | FK -> `Group.id` (`onDelete: Cascade`) | Group feed scope |
 | `activity` | `ActivityType` | No | — | Event classification enum |
 | `description` | `String` | No | — | Human-readable ledger log entry |
 | `createdAt` | `DateTime` | No | `@default(now())` | Event timestamp |
@@ -267,7 +272,7 @@ erDiagram
 | --- | --- | --- | --- | --- |
 | `id` | `String` | No | `@id @default(uuid())` | Primary key (UUID v4) |
 | `userId` | `String` | No | FK -> `User.id` | Recipient user |
-| `groupId` | `String` | No | FK -> `Group.id` | Related group |
+| `groupId` | `String` | No | FK -> `Group.id` (`onDelete: Cascade`) | Related group |
 | `notificationType` | `NotificationType` | No | — | Category enum (`PAYMENT`, `PAYOUT`, `REMINDER`, `ANNOUNCEMENT`, `SYSTEM`) |
 | `description` | `String` | No | — | Notification message text |
 | `isRead` | `Boolean` | No | `@default(false)` | Read flag |
@@ -358,9 +363,9 @@ Added by `20261214000000_harden_indexes_and_constraints` (`11` constraints) and 
 - **Default `RESTRICT` (`8` FKs):** User-owning FKs (`Group.organizer`, `Membership.user`, `Round.recipient`, `Payment.user`, `Activity.user`, `Notification.user`, `Invite.organizer`, `Invite.invitee`) default to `ON DELETE RESTRICT ON UPDATE CASCADE`.
 - **Operational Impact:** `GroupsCoreService.deleteGroup` executes `tx.group.delete` directly inside `$transaction` (relying on PostgreSQL `ON DELETE CASCADE` for all group child records) after asserting `!group.startDate` and no other members remain joined. There is no self-serve user account deletion endpoint; deleting a `User` directly is blocked by `RESTRICT` constraints.
 
-## 7. Migration History Summary (`35` Migrations)
+## 7. Migration History Summary (`36` Migrations)
 
-All `35` migrations under `apps/api/prisma/migrations/` were verified directly against their `migration.sql` files:
+All `36` migrations under `apps/api/prisma/migrations/` were verified directly against their `migration.sql` files:
 
 | # | Migration Directory | Summary of Schema / Data Change |
 | --- | --- | --- |
@@ -369,7 +374,7 @@ All `35` migrations under `apps/api/prisma/migrations/` were verified directly a
 | 3 | `20260618143209_update_group_model` | Created `BillingCycle` enum; added `billingCycle`, `cycleDuration`, `totalPayout` to `Group` |
 | 4 | `20260618222948_add_unique_constraint_on_group_model` | Added temporary `Group_name_startDate_key` unique index |
 | 5 | `20260620015201_add_group_model` | Created `RoundStatus` (`PENDING`, `PAID`) and `Round` table (`Round_groupId_roundNumber_key`) |
-| 6 | `20260620140304_update_models` | Dropped `Group.totalPayout`; added `inviteCode`, `maxMembers`, `organizerId` on `Group`, `joinedAt` on `Membership`, `cycleNumber` & `recipientId` on `Round`; replaced `Round` unique key with `(groupId, cycleNumber, roundNumber)` |
+| 6 | `20260620140304_update_models` | Dropped `Group.totalPayout`, `User_email_key`, and temp `Group.billingCycle` default; added `User_email_contactNumber_key`, `inviteCode`, `maxMembers`, `organizerId` on `Group`, `joinedAt` on `Membership`, `cycleNumber` & `recipientId` on `Round`; replaced `Round` unique key with `(groupId, cycleNumber, roundNumber)` |
 | 7 | `20260620141323_update_user_model` | Replaced composite `(email, contactNumber)` index with individual `User_email_key` and `User_contactNumber_key` |
 | 8 | `20260702133119_add_payout_sequence` | Created `PayoutSequence` (`RANDOM`, `MANUAL`, `VOTING`); switched `Group` uniqueness to `Group_name_key` |
 | 9 | `20260702134718_make_start_date_optional` | Made `Group.startDate` nullable |
@@ -382,7 +387,7 @@ All `35` migrations under `apps/api/prisma/migrations/` were verified directly a
 | 16 | `20260807085626_update_invite_code_optional` | Made `Group.inviteCode` nullable |
 | 17 | `20260810145841_add_payment_rules_and_backup_fund` | Created `PaymentMethodType`, `BackupFundAction`, `PaymentStatus`, `Payment` table, `PAYMENT_REJECTED` activity, payment rule columns on `Group`, and payment preference columns on `Membership` |
 | 18 | `20260811225403_add_notification_model` | Created `Notification` table (initially typed with `ActivityType`) |
-| 19 | `20260812001629_update_notification_type` | Created `NotificationType` enum and migrated `Notification.notificationType` |
+| 19 | `20260812001629_update_notification_type` | Created `NotificationType` enum; dropped `"activity"` and added `"notificationType"` (no row data migration) |
 | 20 | `20260813003014_add_payment_method_on_user` | Added `User.paymentAccounts` (`JSONB`) |
 | 21 | `20260816000000_remove_backup_fund_column` | Removed backup-fund columns (`backupFundAction`, `backupFundPerTurn`, `enableBackupFund`, `Payment.backupFundAmount`) and dropped `BackupFundAction` enum |
 | 22 | `20260824073224_add_updated_at_timestamps` | Added and backfilled `Payment.updatedAt` and `Round.updatedAt` |
@@ -399,6 +404,7 @@ All `35` migrations under `apps/api/prisma/migrations/` were verified directly a
 | 33 | `20261215000000_add_group_cascade_deletes` | Added `ON DELETE CASCADE` on `Round.groupId`, `Membership.groupId`, `Payment.groupId`, `Activity.groupId`, and `Notification.groupId` |
 | 34 | `20261215120000_cascade_payment_round_delete` | Added `ON DELETE CASCADE` on `Payment.roundId` |
 | 35 | `20261216000000_phase3_schema_and_indexes` | Dropped `Membership.preferredPaymentMethod` & `paymentAccountDetails`; dropped 4 unused indexes; added `Activity_groupId_activity_createdAt_idx` & partial `Notification_userId_unread_idx`; added `10` upper-bound/state `CHECK` constraints on `Group`, `Round`, and `Payment` |
+| 36 | `20261219000000_add_user_policy_consent` | Added nullable `User.termsAcceptedAt`, `User.privacyAcceptedAt`, and `User.policyVersion` columns for signup consent records |
 
 ## 8. Schema Risks & Owner Decisions
 

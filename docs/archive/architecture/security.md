@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `apps/api/src/main.ts`, `apps/api/src/configs/env.schema.ts`, `apps/api/src/commons/**`, `apps/api/src/infrastructure/**`, `apps/api/src/modules/auth/**`, `apps/api/src/modules/token/**`, `apps/api/src/modules/users/**`, `apps/api/src/modules/groups/**`, `apps/api/src/modules/invites/**`, `apps/api/src/modules/payments/**`, `apps/api/src/modules/activity/**`, `apps/api/src/modules/notifications/**`, `apps/api/src/modules/ai/**`, `apps/api/src/modules/health/**`, `apps/api/src/modules/websocket/**`, `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/**`, `packages/shared-schemas/src/**`, `apps/web/next.config.ts`, `apps/web/src/shared/lib/axios.ts`, `apps/web/src/features/auth/**`, `docker-compose.prod.yaml` |
 | **Related Docs** | [System Architecture](./architecture.md), [System Design](./system-design.md), [Database Schema](./db-schema.md), [REST API & WebSocket Contract](./api-design.md), [Non-Functional Requirements](../requirements/non-functional-requirements.md), [Known Issues](../project-management/known-issues.md), [Realignment Backlog](../project-management/backlog.md) |
 
@@ -40,7 +39,7 @@ Siklo operates as a **non-custodial shared ledger** (`0%` platform cuts; `apps/w
 - **JWT Signing (`apps/api/src/modules/token/token.module.ts`, `token.service.ts`):**
   - Signed with `JWT_ACCESS_TOKEN` (`envSchema` requires `string().min(32)`) using `@nestjs/jwt` default HMAC-SHA256 (`HS256`) and `expiresIn: '1d'`.
   - Claims: `{ sub: userId, sessionVersion: number }` (`JwtPayload`).
-- **No Refresh Token Flow:** Only a single `access_token` cookie exists (`README.md` reference to `JWT_REFRESH_TOKEN` is stale/false).
+- **No Refresh Token Flow:** Only a single `access_token` cookie exists (no `JWT_REFRESH_TOKEN`).
 
 ### 2.3 Instant Global Session Revocation (`sessionVersion`)
 - **HTTP Verification (`apps/api/src/commons/guards/jwt-auth.guard.ts`):** Every `@UseGuards(JwtAuthGuard)` request verifies the JWT signature/expiry and executes `prisma.user.findUnique({ where: { id: payload.sub }, select: { sessionVersion: true } })`, rejecting stale tokens (`user.sessionVersion !== payload.sessionVersion`) with `401 UnauthorizedException('Invalid session')`. Database failures propagate as `500` rather than falsely returning `401`.
@@ -50,6 +49,7 @@ Siklo operates as a **non-custodial shared ledger** (`0%` platform cuts; `apps/w
   - `PATCH /users/me/profile` (`UsersService.updateUserProfile`): Email changes require valid `currentPassword` (`400` otherwise), increment `User.sessionVersion`, disconnect active sockets, and reissue a refreshed `access_token` cookie.
   - `PATCH /users/me/password` (`UsersService.changeUserPassword`): Atomically updates password hash and increments `User.sessionVersion`, disconnects user's active sockets, and clears `access_token`.
 - **Manual Recovery Boundary:** `/forgot-password` (`apps/web/src/features/auth/forgot-password/`) is an **Intentional Manual Process** directing users to `support@siklo.ph` — no unauthenticated password-reset token endpoint exists.
+- **Affirmative Signup Consent (RA 10173):** `/signup` renders an unchecked required checkbox (`acceptedPolicies`) linking to `/policy?tab=terms` and `/policy?tab=privacy` (`POLICY_VERSION = "2026-12-19"`). `POST /users` requires `acceptedPolicies: true`, strips the boolean before persistence, and stamps `termsAcceptedAt`, `privacyAcceptedAt`, and `policyVersion` server-side as nullable `User` columns (existing rows remain `NULL`). Policies identify John David Gaspar as the independent non-commercial operator and privacy contact (`support@siklo.ph`).
 
 ---
 
@@ -69,12 +69,12 @@ Siklo operates as a **non-custodial shared ledger** (`0%` platform cuts; `apps/w
 
 ### 3.2 Existence Hiding & Field Redaction
 - **Group Existence Hiding (`GET /groups/:id`):** `GroupsRepository.getGroupById` filters by `id` AND `(organizerId = userId OR memberships.some.userId = userId)`, throwing `404 NotFoundException('Group not found')` for unauthorized callers instead of leaking group existence via `403`. *(Note: `GET /groups/:groupId/activities` throws `403 ForbiddenException` if missing or unauthorized.)*
-- **Peer Field Redaction (`GroupsCoreService.getGroupById` & `getUsersGroup`):** Strips `inviteCode` for non-organizers; strips `member.user.paymentAccounts` unless `isOrganizer || member.userId === userId`; strips payment `proofUrl`, `referenceNumber`, `rejectionProofUrl`, and `rejectionReason` for peers; strips round `disbursementProofUrl`, `disbursementReferenceNumber`, and `receiptNotes` unless `isOrganizer || round.recipientId === userId`.
+- **Peer Field Redaction (`GroupsCoreService.getGroupById` & `getUsersGroup`):** `getUsersGroup` conditionally strips `inviteCode` (never selects the other sensitive fields below). `getGroupById` strips `inviteCode` for non-organizers; strips `member.user.paymentAccounts` unless `isOrganizer || member.userId === userId`; strips payment `proofUrl`, `referenceNumber`, `rejectionProofUrl`, and `rejectionReason` for peers; strips round `disbursementProofUrl`, `disbursementReferenceNumber`, and `receiptNotes` unless `isOrganizer || round.recipientId === userId`. New `Activity.description` writes omit `referenceNumber`, `rejectionReason`, `disbursementReferenceNumber`, and `receiptNotes` (`GAP-001`, fixed `2026-12-20`, uncommitted; `rejectionReason` stays in private payer-only notifications).
 - **Credential Stripping:** `UsersRepository.findUserById` explicitly selects safe fields and omits `password` and `sessionVersion`.
 - **Error Log Hygiene (`HttpExceptionFilter`):** Logs `request.path` (omitting query strings) and masks `500` details behind `'An unexpected error occurred'`.
 
 ### 3.3 Transactional Concurrency & Database Invariants
-- **Pessimistic Row Locks (Consistent `User -> Group` Order):** `lockUserForUpdate` precedes `lockGroupForUpdate` in `addMemberToGroupInTx` (and `createGroup` locks `User`), eliminating cross-group join races and deadlocks. `lockGroupForUpdate` serializes `startGroupCycle`, `deleteGroup`, `updateGroup`, `removeMember`, `selectSlot`, `submitPayment`, `disbursePayout`, and `confirmPayoutReceipt`.
+- **Pessimistic Row Locks (Consistent `User -> Group` Order):** `lockUserForUpdate` precedes `lockGroupForUpdate` in `addMemberToGroupInTx` (and `createGroup` locks `User`), eliminating cross-group join races and deadlocks. `lockGroupForUpdate` serializes `startGroupCycle`, `deleteGroup`, `updateGroup`, `removeMember`, `selectSlot`, `createInvite`, `submitPayment`, `disbursePayout`, and `confirmPayoutReceipt`.
 - **Optimistic Compare-And-Swap (CAS):** `updateMany` gated by expected state prevents double state transitions in `verifyPayment` (`PENDING`), `rejectPayment` (`PENDING`), `resubmitPaymentRecord` (`REJECTED`, or `REJECTED`/`PENDING` for organizer), `disbursePayout` (`RoundStatus.PENDING`), `confirmPayoutReceipt` (`RoundStatus.DISBURSED`), `acceptInvite` (`InviteStatus.PENDING`), `declineInvite` (`InviteStatus.PENDING`), and `signOut` (`sessionVersion`).
 - **Database `CHECK` Constraints & Cascades:** Full list maintained canonically in [Database Schema](./db-schema.md#61-postgresql-check-constraints-21-total-outside-prisma-schema-syntax).
 
@@ -107,7 +107,7 @@ Because production deployments can host `apps/web` and `apps/api` on separate or
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | API & Web responses |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | API & Web responses |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | API & Web when `NODE_ENV === 'production'` |
-| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` (API) & strict Next.js CSP with `buildConnectSources()` (`'self'`, API/WS `http(s)` & `ws(s)` origins), `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` (Web) | API & Web responses |
+| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` (API) & Next.js CSP with `buildConnectSources()` (`'self'`, API/WS `http(s)` & `ws(s)` origins), `script-src 'self' 'unsafe-inline'` (`'unsafe-eval'` added in non-prod), `style-src 'self' 'unsafe-inline'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` (Web) | API & Web responses |
 
 ---
 
@@ -118,21 +118,22 @@ Because production deployments can host `apps/web` and `apps/api` on separate or
 - **Header Sanitization:** `HttpExceptionFilter` rejects malformed `x-request-id` values not matching `/^[A-Za-z0-9_-]{1,64}$/` and substitutes `randomUUID()` to prevent log injection / header CRLF spoofing.
 - **Digital Payment Proof Rules (`packages/shared-schemas/src/common/payment-proof.validation.ts`):** For `E_WALLET` and `BANK_TRANSFER`, `validateDigitalTransferProof` requires `referenceNumber.trim().length >= 3` and non-empty `proofUrl` on both `submitPaymentSchema` and `disbursePayoutSchema`.
 
-### 5.2 Image Data URL Validation, EXIF Stripping & Body Ceilings
-- `optionalProofSchema` (max `7_000_000` chars) and `safeAvatarUrlSchema` (max `2_000_000` chars) in `packages/shared-schemas/src/common/identifier.schema.ts` enforce `/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/` **plus** raster magic-byte verification (`jpeg` `/9j/`, `png` `iVBORw0KGgo`, `webp` `RIFF...WEBP`), blocking SVG/HTML/remote URL payloads (mitigating stored XSS and SSRF).
-- Receipt uploads in `apps/web/src/features/payments/hooks/useReceiptImageUpload.ts` re-encode selected images onto an offscreen `<canvas>` (`image/webp` or `image/jpeg` at `0.9` quality) to strip camera/GPS EXIF metadata with zero new server dependencies. Avatars crop via `cropImage.ts` (`400x400` JPEG at `0.9` quality).
-- Express enforces a `100kb` default JSON/urlencoded body limit across all routes except the `4` `LARGE_BODY_ROUTES` (`8mb` JSON limit in `apps/api/src/main.ts`; `POST /users` uses `100kb` and omits `avatarUrl`).
+### 5.2 S3 Image Validation, EXIF Stripping & Body Ceilings
+- `optionalProofSchema` and `safeAvatarUrlSchema` in `packages/shared-schemas/src/common/identifier.schema.ts` enforce strict 4-segment S3 object keys (`{resources}/{userId}/{category}/{unique_uuid}.{file_extension}`, `jpg|png|webp`, max `255` chars), rejecting `data:` URLs, remote URLs, path traversal, and SVG payloads.
+- Receipt uploads in `apps/web/src/features/payments/hooks/useReceiptImageUpload.ts` re-encode selected images onto an offscreen `<canvas>` (`image/webp` or `image/jpeg` at `0.9` quality) into a `Blob` (`<= 5 MB`) to strip camera/GPS EXIF metadata; avatars crop via `cropImage.ts` (`400x400` JPEG `Blob`, `<= 2 MB`). Files upload directly to S3 via short-lived `300s` presigned `PUT` URLs (`POST /uploads/presign`) on form submit.
+- Before saving a key to PostgreSQL, `UploadsService.validateUploadedImage` checks prefix ownership (`{resources}/{userId}/{category}/`), S3 `HeadObject` existence/size/MIME, and a 12-byte range `GetObject` magic-byte check (`JPEG`/`PNG`/`WebP`), automatically deleting invalid objects from S3. Read endpoints sign non-null keys (`300s` TTL) **after** peer redaction runs.
+- Express enforces a uniform `100kb` JSON and URL-encoded body limit across all routes (`apps/api/src/main.ts`); `apps/web/next.config.ts` appends `NEXT_PUBLIC_S3_ORIGIN` to `img-src` and `connect-src`.
 
 ### 5.3 AI Assistant Controls (`apps/api/src/modules/ai/`)
-- Restricted by `JwtAuthGuard`, `SubscriptionPlan.PREMIUM` check (`403` executed **before** rate-limit consumption), `aiChat` rate limit (`20` req / `15m`), `chatRequestSchema.strict()` (`1..30` messages, `1..20` text parts of `1..2000` chars, in `@siklo/shared-schemas`), `maxOutputTokens: 1024`, and `AbortSignal.timeout(25_000)`. Upstream `429` maps to `TooManyRequestsException(60)`; other failures map to `503 ServiceUnavailableException`.
+- Restricted by `JwtAuthGuard`, `SubscriptionPlan.PREMIUM` check (`403` executed **before** rate-limit consumption), `aiChat` rate limit (`20` req / `15m`), `chatRequestSchema` (outer `{ messages }` `.strict()`: `1..30` messages with optional `id`, `1..20` text parts of `1..2000` chars, in `@siklo/shared-schemas`), `maxOutputTokens: 1024`, and `AbortSignal.timeout(25_000)`. Upstream `429` maps to `TooManyRequestsException(60)`; other failures map to `503 ServiceUnavailableException`.
 - `AiToolRegistry` registers only `prepareGroupCreation` (`apps/api/src/modules/groups/ai/create-group.tool.ts`), which validates input with `createGroupSchema` and returns a non-mutating confirmation draft (`requiresConfirmation: true`).
 
 ---
 
-## 6. Rate Limiting, Secrets & Parked S3 Infrastructure
+## 6. Rate Limiting, Secrets & S3 Presigned Upload Infrastructure
 
 ### 6.1 Redis-Backed Rate Limiting with In-Memory Fallback
-Canonical source: `apps/api/src/infrastructure/rate-limit/rate-limit.service.ts` (`12` config-driven `RATE_LIMIT_CONFIG` buckets pairing `RateLimiterRedis` with `rejectIfRedisNotReady: true` and `RateLimiterMemory` fallback):
+Canonical source: `apps/api/src/infrastructure/rate-limit/rate-limit.service.ts` (`13` config-driven `RATE_LIMIT_CONFIG` buckets pairing `RateLimiterRedis` with `rejectIfRedisNotReady: true` and `RateLimiterMemory` fallback):
 
 | Bucket Key (`keyPrefix`) | Used By / Decorator | Keying Strategy | Quota / Window |
 | --- | --- | --- | --- |
@@ -142,12 +143,13 @@ Canonical source: `apps/api/src/infrastructure/rate-limit/rate-limit.service.ts`
 | `signup` (`rl:users:signup`) | `POST /users` | `<req.ip>` | `5` / `3600s` (1h) |
 | `passwordChange` (`rl:users:password`) | `PATCH /users/me/password` | `<userId>` | `5` / `900s` (15m) |
 | `aiChat` (`rl:ai:chat`) | `POST /chat` (after `PREMIUM` check) | `<userId>` | `20` / `900s` (15m) |
-| `auth-signout` (`rl:auth:signout`) | `POST /auth/signout` | `@RateLimitPolicy` | `10` / `900s` (15m) |
-| `group-write` (`rl:groups:write`) | `GroupsController` mutations | `@RateLimitPolicy` | `20` / `900s` (15m) |
-| `invite-write` (`rl:invites:create`) | `InvitesController` mutations | `@RateLimitPolicy` | `20` / `900s` (15m) |
-| `notification-write` (`rl:notifications:write`) | `NotificationsController` mutations | `@RateLimitPolicy` | `60` / `900s` (15m) |
-| `payment-write` (`rl:payments:write`) | `PaymentsController` mutations | `@RateLimitPolicy` | `30` / `900s` (15m) |
-| `profile-write` (`rl:users:profile`) | `PATCH /users/me/profile`, `/payment-accounts` | `@RateLimitPolicy` | `10` / `900s` (15m) |
+| `auth-signout` (`rl:auth:signout`) | `POST /auth/signout` | `@RateLimitPolicy` (`request.ip ?? 'unknown'`) | `10` / `900s` (15m) |
+| `group-write` (`rl:groups:write`) | `GroupsController` mutations | `@RateLimitPolicy` (`request.user?.sub`) | `20` / `900s` (15m) |
+| `invite-write` (`rl:invites:create`) | `InvitesController` mutations | `@RateLimitPolicy` (`request.user?.sub`) | `20` / `900s` (15m) |
+| `notification-write` (`rl:notifications:write`) | `NotificationsController` mutations | `@RateLimitPolicy` (`request.user?.sub`) | `60` / `900s` (15m) |
+| `payment-write` (`rl:payments:write`) | `PaymentsController` mutations | `@RateLimitPolicy` (`request.user?.sub`) | `30` / `900s` (15m) |
+| `profile-write` (`rl:users:profile`) | `PATCH /users/me/profile`, `/payment-accounts` | `@RateLimitPolicy` (`request.user?.sub`) | `10` / `900s` (15m) |
+| `upload-write` (`rl:uploads:write`) | `POST /uploads/presign` | `@RateLimitPolicy` (`request.user?.sub`) | `30` / `900s` (15m) |
 
 - Exceeded limits throw `TooManyRequestsException` (`429`) with `Retry-After` HTTP header and `retryAfterSeconds` JSON field.
 - **Resilient Fallback Design:** `RedisService` uses `maxRetriesPerRequest: 2`, `enableOfflineQueue: false`, and `connectTimeout: 3000`. When Redis is unavailable or unready, `RateLimitService` logs a warning and enforces quotas using `RateLimiterMemory` rather than disabling throttling completely. Successful logins reset `login` (`ip:email`) and `loginEmail`, keeping `loginIp` intact against spray attacks.
@@ -156,17 +158,16 @@ Canonical source: `apps/api/src/infrastructure/rate-limit/rate-limit.service.ts`
 - Startup fails fast via `envSchema.parse(config)` in `AppModule`:
   - Required always: `DATABASE_URL` (URL), `DIRECT_URL` (URL), `JWT_ACCESS_TOKEN` (min 32 chars), `FRONTEND_URL` (URL), `REDIS_URL` (non-empty).
   - Optional with defaults: `NODE_ENV` (`development`), `PORT` (`3001`), `TRUST_PROXY` (`0..5`, default `0`).
-  - Required when `NODE_ENV === 'production'`: `GOOGLE_GENERATIVE_AI_API_KEY`.
-  - Optional (trimmed empty string normalized to `undefined`): `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET`.
+  - Required when `NODE_ENV === 'production'`: `GOOGLE_GENERATIVE_AI_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET` (optional in `development`/`test`; trimmed empty strings normalized to `undefined`).
 
-### 6.3 S3 Presigned URL Infrastructure (`apps/api/src/infrastructure/s3/s3.service.ts`) — **Parked Post-MVP**
-- Empty `UploadsModule` / `UploadsController` / `UploadsService` stubs were removed. `S3Service` (`@Global() S3Module`) remains parked with `300s` presigned URLs and lazy `AWS_*` checks (throwing `503 ServiceUnavailableException` if invoked unconfigured) until Post-MVP object-storage migration.
+### 6.3 S3 Presigned Upload Infrastructure (`apps/api/src/infrastructure/s3/s3.service.ts` & `apps/api/src/modules/uploads/`) — **Active**
+- `S3Service` (`@Global() S3Module`) configures `S3Client` with `requestChecksumCalculation: 'WHEN_REQUIRED'`, `300s` presigned `PUT`/`GET` URLs, 12-byte range header reads, and lazy `AWS_*` validation (throwing `503 ServiceUnavailableException` if invoked unconfigured). `UploadsModule` (`@Global()`) exposes `POST /uploads/presign` (`upload-write` rate limit) and enforces post-upload S3 object validation (`HeadObject` + magic bytes + invalid-object cleanup) before database writes.
 
 ---
 
 ## 7. Remaining Security Architecture Boundaries & Post-MVP Decisions
 
 1. **Single 24h JWT Cookie Model Without Refresh Rotation or Per-Device Revocation:** Sessions use a single 24h (`expiresIn: '1d'`) HS256 JWT; `sessionVersion` increments log out all devices simultaneously.
-2. **Inline Base64 Media vs S3 Presigned Uploads:** Receipt and avatar uploads use MIME + magic-byte validated base64 data URLs with client-side EXIF stripping (`<canvas>`); `S3Service` remains parked for Post-MVP object-storage migration.
+2. **Private S3 Signed URL Caching:** Read endpoints sign stored S3 keys locally via HMAC-SHA256 (`300s` TTL) after peer redaction; avatars rotate query strings across polls until optional CDN/CloudFront caching is added later.
 3. **Single-Node Socket.IO Adapter & Manual Account Recovery:** Horizontal scaling across multiple API instances will require `@socket.io/redis-adapter`; `/forgot-password` remains an intentional manual process via `support@siklo.ph` until transactional email (`BL-POST-002`) is added.
 4. **Per-Node In-Memory Fallback Limits:** During a Redis outage, `RateLimiterMemory` protects each API instance independently rather than globally across replicas.

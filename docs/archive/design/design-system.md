@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `apps/web/src/app/globals.css`, `apps/web/src/app/layout.tsx`, `apps/web/components.json`, `apps/web/package.json`, `apps/web/src/shared/motion/**`, `apps/web/src/shared/components/**`, `apps/web/src/shared/hooks/**`, `apps/web/src/shared/constants/navigation-motion.constants.ts`, `apps/web/src/shared/utils/switchThemeSmoothly.ts` |
 | **Related Docs** | [User Flows & Route Inventory](./user-flow.md), [Coding Standard](../engineering/coding-standard.md), [PRD](../product/prd.md), [Non-Functional Requirements](../requirements/non-functional-requirements.md), [Known Issues & Gaps](../project-management/known-issues.md) |
 
@@ -25,7 +24,7 @@ Core aesthetic characteristics verified directly in `apps/web/src/app/globals.cs
 
 ## 2. CSS Variable Tokens (Light & Dark)
 
-Defined in `apps/web/src/app/globals.css` (`:root` lines `7–81`, `.dark` lines `83–156`) and exposed to Tailwind CSS v4 utilities via `@theme inline` (`lines 158–231`). Dark mode activates via `.dark` class selector (`@custom-variant dark (&:where(.dark, .dark *));`).
+Defined in `apps/web/src/app/globals.css` (`:root` lines `7–82`, `.dark` lines `84–158`) and exposed to Tailwind CSS v4 utilities via `@theme inline` (`lines 160–234`). Dark mode activates via `.dark` class selector (`@custom-variant dark (&:where(.dark, .dark *));`).
 
 ### 2.1 Brand Tokens
 
@@ -51,7 +50,7 @@ Defined in `apps/web/src/app/globals.css` (`:root` lines `7–81`, `.dark` lines
 | `--surface-inverse-border` | `--color-surface-inverse-border` | `rgba(248, 250, 252, 0.14)` | `rgba(45, 212, 191, 0.22)` | Subtle borders/dividers inside inverse anchor panels |
 | `--elevation-surface` | `--shadow-surface` | `0 1px 2px rgba(12, 27, 46, 0.04), 0 3px 10px -4px rgba(12, 27, 46, 0.05)` | `0 1px 2px rgba(2, 6, 16, 0.42), 0 6px 16px -8px rgba(2, 6, 16, 0.44)` | Sticky scrolled navbar, segmented theme active button |
 | `--elevation-elevated` | `--shadow-elevated` | `0 14px 32px -14px rgba(12, 27, 46, 0.13), 0 2px 6px -2px rgba(12, 27, 46, 0.05)` | `0 18px 40px -16px rgba(2, 6, 16, 0.68), 0 3px 10px -2px rgba(2, 6, 16, 0.4)` | Dialogs, sheets, dropdown menus, auth cards |
-| `--elevation-accent` | `--shadow-accent` | `inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px -4px rgba(12, 27, 46, 0.22), 0 1px 2px rgba(11, 122, 112, 0.18)` | `inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px -6px rgba(2, 6, 16, 0.55), 0 1px 3px rgba(20, 184, 166, 0.16)` | Primary brand CTA buttons (`variant="brand"`, `GetStartedButton`) |
+| `--elevation-accent` | `--shadow-accent` | `inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px -4px rgba(12, 27, 46, 0.22), 0 1px 2px rgba(11, 122, 112, 0.18)` | `inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px -6px rgba(2, 6, 16, 0.55), 0 1px 3px rgba(20, 184, 166, 0.16)` | Primary brand CTA buttons (`variant="brand"`, `GetStartedButton` `md`/`lg`; `sm` uses `shadow-xs`) |
 | `--optical-anchor-sheen` | *(CSS var only)* | `rgba(45, 212, 191, 0.13)` | `rgba(45, 212, 191, 0.15)` | `OpticalSurface tone="anchor"` pointer spotlight |
 | `--optical-anchor-rim` | *(CSS var only)* | `rgba(94, 234, 212, 0.48)` | `rgba(94, 234, 212, 0.54)` | `OpticalSurface tone="anchor"` 1px masked border rim |
 | `--optical-surface-sheen` | *(CSS var only)* | `rgba(11, 122, 112, 0.07)` | `rgba(20, 184, 166, 0.1)` | `OpticalSurface tone="surface"` pointer spotlight |
@@ -67,7 +66,7 @@ Defined in `apps/web/src/app/globals.css` (`:root` lines `7–81`, `.dark` lines
 | `--color-success-bg` | `--color-success-bg` | `#d1fae5` | `rgba(16, 185, 129, 0.16)` | Success banners, badges, toast success surface |
 | `--color-warning` | `--color-warning` | `#b45309` | `#fbbf24` | Pending review, overdue alerts, late penalties |
 | `--color-warning-bg` | `--color-warning-bg` | `#fef3c7` | `rgba(245, 158, 11, 0.16)` | Warning banners & pending status badges |
-| `--color-warning-border` | `--color-warning-border` | `#fcd34d` | Configured in `.dark` | Warning banner borders (`DigitalPayoutNoticeBanner`, `PayoutRecipientAccounts`) |
+| `--color-warning-border` | `--color-warning-border` | `#fcd34d` | `rgba(251, 191, 36, 0.42)` | Warning banner borders (`DigitalPayoutNoticeBanner`, `PayoutRecipientAccounts`) |
 | `--color-danger` | `--color-danger` | `#dc2626` | `#f87171` | Rejected proofs, destructive actions, field validation errors |
 | `--color-danger-bg` | `--color-danger-bg` | `#fee2e2` | `rgba(248, 113, 113, 0.16)` | Danger banners, error toast fill, rejected cards |
 | `--color-danger-border` | `--color-danger-border` | `#fca5a5` | `rgba(248, 113, 113, 0.42)` | Danger/error borders |
@@ -195,7 +194,7 @@ Defined in `apps/web/src/app/globals.css` (`:root` lines `7–81`, `.dark` lines
 | `RouteProgressBar` | Top fixed `2px` bar driven by `useRouteProgress` (`ROUTE_PROGRESS_INITIAL=0.24`, `MID=0.58 @ 160ms`, `CAP=0.84 @ 460ms`, `FAILSAFE=6000ms`) | Returns `null` |
 | `ScrollProgressBar` | Scroll-linked `useScroll` + `useSpring` `2px` bar under `Navbar` | Returns `null` |
 
-In CSS (`globals.css:305-324`), `@media (prefers-reduced-motion: reduce)` forces `scroll-behavior: auto`, disables view transition animations, sets `.siklo-progress` transitions to `0.01ms`, and applies `animation: none !important` on `.siklo-shimmer::after`, `.siklo-spin-arc`, `.siklo-progress-sweep`, `.siklo-ripple`, and `.siklo-error-shake`.
+In CSS (`globals.css:308-327`), `@media (prefers-reduced-motion: reduce)` forces `scroll-behavior: auto`, disables view transition animations, sets `.siklo-progress` transitions to `0.01ms`, and applies `animation: none !important` on `.siklo-shimmer::after`, `.siklo-spin-arc`, `.siklo-progress-sweep`, `.siklo-ripple`, and `.siklo-error-shake`.
 
 ---
 
@@ -244,7 +243,7 @@ In CSS (`globals.css:305-324`), `@media (prefers-reduced-motion: reduce)` forces
 
 Earlier gaps (`--color-warning-border`, non-Dialog modals, unused `UserAvatar` `seed`, unwired `onOpenPay`) have been resolved. Minor optional polish items still present in existing feature components:
 - **Raw Inputs Bypassing `FormFieldShell`:** `EditGroupBasicsFields.tsx`, `EditGroupPaymentFields.tsx`, `PaymentSubmissionModal.tsx`, `PaymentRejectionReasonModal.tsx`, `DisbursePayoutModal.tsx`, `ConfirmPayoutReceiptModal.tsx`, `GroupAnnouncementDialog.tsx`, and `OrganizerInviteSection.tsx` still render raw `<input>`/`<textarea>` tags instead of `FormFieldShell`.
-- **Raw Buttons in `AvatarCropModal.tsx`:** Uses raw `<button>` tags instead of shared `Button`.
+- **Raw Button in `AvatarCropModal.tsx`:** Uses one raw `<button>` (`Cancel`) alongside shared `<Button>` (`Apply`).
 
 ---
 

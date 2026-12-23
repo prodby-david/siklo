@@ -8,7 +8,7 @@ Siklo is a TypeScript monorepo helping organizers and members create paluwagan g
 
 ## Tech Stack
 
-- **Monorepo:** `pnpm@12.4.2` workspaces, Node.js `>=22.13` (CI & Docker run Node `24`), TypeScript `5.x`
+- **Monorepo:** `pnpm@12.4.2` workspaces, Node.js `24` (matches CI & Dockerfiles), TypeScript `5.x`
 - **Frontend (`apps/web`):** Next.js `16` (App Router), React `19`, Tailwind CSS `4`, shadcn / `@base-ui/react`, React Hook Form + Zod, TanStack Query, Axios, `socket.io-client`
 - **Backend (`apps/api`):** NestJS `11`, Express `5`, Prisma `7` (`@prisma/adapter-pg`), PostgreSQL `16`, Redis `7` (`rate-limiter-flexible` + `RateLimiterMemory` fallback), Socket.IO, `bcrypt`
 - **Shared Contracts (`packages/shared-schemas`):** `@siklo/shared-schemas` (Zod v4 DTOs, limits, penalty math, payment-account helpers, raster magic-byte validation)
@@ -22,18 +22,20 @@ Siklo/
 ├── apps/
 │   ├── web/                        # Next.js 16 App Router frontend
 │   │   ├── src/app/                # Public marketing & dashboard App Router pages
-│   │   ├── src/features/           # Auth, groups, invites, payments, dashboard, chat, settings
+│   │   ├── src/features/           # auth, groups, invite, payments, dashboard, chat, settings, + public pages
 │   │   ├── src/shared/             # Shared UI primitives, Axios client, SocketProvider, config
 │   │   └── Dockerfile
 │   └── api/                        # NestJS 11 API + Socket.IO gateway
-│       ├── src/modules/            # auth, users, groups, invites, payments, activity, notifications, ai, health, token, websocket
-│       ├── src/infrastructure/     # rate-limit, redis, s3 (parked Post-MVP scaffold)
-│       ├── src/commons/            # Guards, pipes, filters, decorators, shared helpers
-│       ├── prisma/                 # schema.prisma, migrations, prisma.config.ts
+│       ├── src/modules/            # auth, users, groups, invites, payments, activity, notifications, uploads, ai, health, token, websocket
+│       ├── src/infrastructure/     # rate-limit, redis, s3 (presigned uploads)
+│       ├── src/commons/            # Guards, pipes, filters, decorators, exceptions, context, helpers
+│       ├── src/configs/            # env.schema.ts
+│       ├── prisma/                 # schema.prisma, migrations
+│       ├── prisma.config.ts        # Prisma CLI config (uses DIRECT_URL)
 │       └── test/                   # Supertest HTTP integration suite (jest-e2e)
 ├── packages/
 │   └── shared-schemas/             # @siklo/shared-schemas Zod validation & domain utilities
-├── docs/                           # Product, requirements, architecture, and project docs
+├── docs/                           # Lean 3-file docs (README, feature-map, next-feature) + archive/
 ├── .github/workflows/ci.yml        # GitHub Actions CI + Prisma Postgres migration verification
 ├── docker-compose.yaml             # Local PostgreSQL 16 & Redis 7 backing services
 ├── docker-compose.prod.yaml        # Full multi-container production stack
@@ -46,7 +48,7 @@ Siklo/
 
 | Dependency | Version | Notes |
 | --- | --- | --- |
-| **Node.js** | `24.x` (`>=22.13`) | Matches `.github/workflows/ci.yml` and Dockerfiles |
+| **Node.js** | `24.x` | Matches `.github/workflows/ci.yml` and Dockerfiles (no `engines` floor pinned) |
 | **pnpm** | `12.4.2` | Enable via `corepack enable` |
 | **PostgreSQL** | `16+` | Included in `docker-compose.yaml` (`127.0.0.1:5433`) |
 | **Redis** | `7+` | Included in `docker-compose.yaml` (`127.0.0.1:6379`) |
@@ -95,10 +97,10 @@ Validated on startup via `apps/api/src/configs/env.schema.ts`:
 | `PORT` | Optional | API listen port (default `3001`) |
 | `TRUST_PROXY` | Optional | Number of trusted reverse-proxy hops (`0..5`, default `0`) for `req.ip` |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | In `production` | Google Gemini API key; non-prod AI mode lazily imports local Ollama (`qwen3:4b`) |
-| `AWS_ACCESS_KEY_ID` | Optional | Reserved for Post-MVP S3 presigned uploads (`S3Service`) |
-| `AWS_SECRET_ACCESS_KEY` | Optional | Reserved for Post-MVP S3 presigned uploads (`S3Service`) |
-| `AWS_REGION` | Optional | Reserved for Post-MVP S3 presigned uploads (`S3Service`) |
-| `AWS_S3_BUCKET` | Optional | Reserved for Post-MVP S3 presigned uploads (`S3Service`) |
+| `AWS_ACCESS_KEY_ID` | In `production` (Optional in dev/test) | AWS credentials for S3 presigned uploads (`S3Service` / `UploadsModule`) |
+| `AWS_SECRET_ACCESS_KEY` | In `production` (Optional in dev/test) | AWS credentials for S3 presigned uploads (`S3Service` / `UploadsModule`) |
+| `AWS_REGION` | In `production` (Optional in dev/test) | AWS region for S3 bucket (`S3Service`) |
+| `AWS_S3_BUCKET` | In `production` (Optional in dev/test) | Private AWS S3 bucket name for avatars and payment/payout proofs |
 
 Authentication uses a single `HttpOnly` cookie (`access_token`) backed by `User.sessionVersion` for instant revocation — there is no `JWT_REFRESH_TOKEN`.
 
@@ -108,6 +110,7 @@ Authentication uses a single `HttpOnly` cookie (`access_token`) backed by `User.
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Base URL for Axios REST API requests |
 | `NEXT_PUBLIC_WEBSOCKET_URL` | Falls back to `NEXT_PUBLIC_API_URL` | Socket.IO endpoint for `SocketProvider` |
+| `NEXT_PUBLIC_S3_ORIGIN` | Optional (`""`) | S3 bucket origin (`https://<bucket>.s3.<region>.amazonaws.com`) allowed in web CSP `img-src` and `connect-src` |
 
 ---
 
@@ -126,7 +129,7 @@ pnpm web:dev     # Next.js web app in dev mode (port 3000)
 | `pnpm web:lint` | Run ESLint on `apps/web` |
 | `pnpm api:dev` | Start NestJS development server |
 | `pnpm api:build` | Build NestJS API (`nest build`) |
-| `pnpm api:lint` | Run ESLint check on `apps/api` (use `pnpm --filter api run lint:fix` to auto-fix) |
+| `pnpm api:lint` | Run ESLint on `apps/api` (`src/**/*.ts` and `test/**/*.ts`, matching CI) |
 
 Package-level checks:
 
@@ -142,16 +145,21 @@ pnpm --filter api exec eslint "src/**/*.ts" "test/**/*.ts"
 ## Docker Compose
 
 - **Local backing services (`docker-compose.yaml`):** Starts `postgres:16-alpine` (`127.0.0.1:5433:5432`) and `redis:7-alpine` (`127.0.0.1:6379:6379`) for host-run `api:dev` and `web:dev`.
-- **Production stack (`docker-compose.prod.yaml`):** Builds and runs `postgres`, `redis`, `api`, and `web`. Put an HTTPS-terminating reverse proxy in front of both services in production so browsers persist `access_token` cookies (`secure: true`, `sameSite: 'none'`).
+- **Production stack (`docker-compose.prod.yaml`):** Builds and runs `postgres`, `redis`, a one-shot `migrate` service (`prisma migrate deploy`), `api` (`TRUST_PROXY`, default `0`), and `web`. Put an HTTPS-terminating reverse proxy in front of both services in production so browsers persist `access_token` cookies (`secure: true`, `sameSite: 'none'`).
 
 ---
 
 ## Database Schema Summary
 
-`apps/api/prisma/schema.prisma` defines 8 models: `User`, `Group`, `Membership`, `Round`, `Payment`, `Activity`, `Notification`, and `Invite` with `21` PostgreSQL `CHECK` constraints, `7` cascading FKs, composite/partial indexes, and `35` migrations. See [`docs/architecture/db-schema.md`](./docs/architecture/db-schema.md) for the authoritative ERD and column reference.
+`apps/api/prisma/schema.prisma` defines 8 models: `User`, `Group`, `Membership`, `Round`, `Payment`, `Activity`, `Notification`, and `Invite` with `21` PostgreSQL `CHECK` constraints, `7` cascading FKs, composite/partial indexes, and `36` migrations. See [`docs/README.md`](./docs/README.md#rough-data-model) for the compact data model overview (or [`apps/api/prisma/schema.prisma`](./apps/api/prisma/schema.prisma) as source of truth).
 
 ---
 
 ## Documentation
 
-Full product, requirements, architecture, security, and project-management documentation lives in [`docs/README.md`](./docs/README.md).
+Siklo uses a lean 3-file documentation system in `docs/`:
+
+- [`docs/README.md`](./docs/README.md) — One-page overview (who it's for, data model, locked decisions, non-goals, workflow)
+- [`docs/feature-map.md`](./docs/feature-map.md) — Built core features + next 4 roadmap features
+- [`docs/next-feature.md`](./docs/next-feature.md) — Short spec for the active ~1-day slice
+- [`docs/archive/`](./docs/archive/) — Historical legacy docs (reference only)

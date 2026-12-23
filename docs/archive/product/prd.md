@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `apps/api/prisma/schema.prisma`, `apps/api/src/app.module.ts`, `apps/api/src/main.ts`, `apps/api/src/configs/env.schema.ts`, `apps/api/src/modules/**`, `packages/shared-schemas/src/**`, `apps/web/src/app/**`, `apps/web/src/shared/constants/**`, `apps/web/src/features/**`, `.github/workflows/ci.yml` |
 | **Related Docs** | [MVP Scope](./mvp-scope.md), [Functional Requirements](../requirements/functional-requirements.md), [Non-Functional Requirements](../requirements/non-functional-requirements.md), [Acceptance Criteria](../requirements/acceptance-criteria.md), [User Flows](../design/user-flow.md), [System Architecture](../architecture/architecture.md), [Database Schema Reference](../architecture/db-schema.md), [Known Issues & Gaps](../project-management/known-issues.md), [Realignment Backlog](../project-management/backlog.md) |
 
@@ -34,12 +33,12 @@ Per `NON_CUSTODIAL_BOUNDARY` (`apps/web/src/shared/constants/financial-workflow.
 
 ## 2. Project Realignment & Anti-Feature-Creep Policy
 
-Siklo is currently in an active **Project Realignment** phase on `master` (reflected in HEAD `9ca6a7e` and uncommitted workspace hardening, service decomposition, `@siklo/shared-schemas` consolidation, and database constraint migrations). During this phase, product and engineering follow strict anti-feature-creep guardrails:
+Siklo is currently closing the last real gaps on `master` before adding new features. During this phase:
 
-1. **Stabilize Before Expanding:** Prioritize P0/P1/P2 security, data-integrity, schema-alignment, and test/CI gaps (`ISS-*` / `BL-*`) over net-new product verticals.
-2. **Feature Freeze on Post-MVP Scope:** Paid `PRO`/`PREMIUM` billing checkout, automated password-reset email pipelines, exportable cycle reports, S3 upload migration completion (until prioritized post-stabilization), and custodial payment processing remain **frozen / out of scope** (see [MVP Scope](./mvp-scope.md)).
-3. **Single Source of Truth:** All shared DTOs, enums, limits (`SUBSCRIPTION_PLAN_LIMITS`, `GROUP_RULE_LIMITS`), and date/penalty math live in `packages/shared-schemas/src/` (`@siklo/shared-schemas`), paired with `apps/api/prisma/schema.prisma`. Documentation and UI copy must never diverge from live code or trust the stale root `README.md` (`ISS-016`).
-4. **Honest Maturity Labeling:** Every capability in this PRD uses explicit maturity labels distinguishing live functionality from upcoming/manual/scaffolded areas.
+1. **Stabilize Before Expanding:** Close the remaining open gaps listed in [Known Issues & Gaps](../project-management/known-issues.md) before starting net-new features.
+2. **Feature Freeze on Post-MVP Scope:** Paid `PRO`/`PREMIUM` billing checkout, automated password-reset emails, exportable cycle reports, S3 upload rollout, and custodial payment processing remain **out of scope** (see [MVP Scope](./mvp-scope.md)).
+3. **Single Source of Truth:** Shared DTOs, enums, limits (`SUBSCRIPTION_PLAN_LIMITS`, `GROUP_RULE_LIMITS`), and date/penalty math live in `packages/shared-schemas/src/` (`@siklo/shared-schemas`), paired with `apps/api/prisma/schema.prisma`.
+4. **Honest Maturity Labeling:** Every capability below uses explicit labels separating live code from manual, upcoming, parked, or deferred items.
 
 ---
 
@@ -100,10 +99,10 @@ Every capability uses one of five canonical maturity labels:
 ### 5.1 Authentication, Session & Recovery (`FR-AUTH-*`)
 | Feature | Maturity Label | Verified Implementation Summary | Code / Doc Reference |
 | --- | --- | --- | --- |
-| User Sign-Up (`/signup`, `POST /users`) | **Implemented & Active** | Validates `createUserSchema` (name, email, 11-digit PH mobile `contactNumber` `/^09\d{9}$/`, password `8..72`, omits `avatarUrl`; standard `100kb` JSON body), IP rate-limited, bcrypt (`10` rounds), sets `access_token` HttpOnly cookie (`1d`), clears query cache, redirects to `/dashboard`. | `FR-AUTH-001`, `apps/api/src/modules/users/users.controller.ts` |
+| User Sign-Up (`/signup`, `POST /users`) | **Implemented & Active** | Validates `createUserSchema` (name, email, 11-digit PH mobile `contactNumber` `/^09\d{9}$/`, password `8..72`, required `acceptedPolicies: true` checkbox stamping `termsAcceptedAt`/`privacyAcceptedAt`/`policyVersion` [uncommitted `2026-12-19`], omits `avatarUrl`; standard `100kb` JSON body), IP rate-limited, bcrypt (`10` rounds), sets `access_token` HttpOnly cookie (`1d`), clears query cache, redirects to `/dashboard`. | `FR-AUTH-001`, `apps/api/src/modules/users/users.controller.ts` |
 | User Sign-In (`/signin`, `POST /auth/signin`) | **Implemented & Active** | Validates `signInSchema`, IP + email rate limits (`5/15m`), dummy bcrypt compare on missing email to mitigate timing leaks, resets limiters on success, sets `access_token` cookie, redirects to `/dashboard`. | `FR-AUTH-002`, `apps/api/src/modules/auth/auth.controller.ts`, `auth.service.ts` |
 | Protected Route Guard & `sessionVersion` | **Implemented & Active** | `JwtAuthGuard` and Socket.IO handshake verify JWT + DB `User.sessionVersion`; frontend `(protected)/layout.tsx` uses `useAuthGuard` (`GET /users/me`), redirecting `401` to `/signin` and showing a retry card on non-401 errors. | `FR-AUTH-003`, `apps/api/src/commons/guards/jwt-auth.guard.ts`, `apps/web/src/app/(protected)/layout.tsx` |
-| Sign-Out & Session Revocation (`POST /auth/signout`) | **Implemented & Active** | Same-origin check in `main.ts`; increments `User.sessionVersion`, disconnects user's active Socket.IO sockets, clears `access_token` cookie, clears TanStack Query cache, redirects to `/`. | `FR-AUTH-004`, `apps/api/src/modules/auth/auth.service.ts`, `apps/web/src/features/auth/signout/` |
+| Sign-Out & Session Revocation (`POST /auth/signout`) | **Implemented & Active** | Same-origin check in `main.ts`; increments `User.sessionVersion`, disconnects user's active Socket.IO sockets, clears `access_token` cookie; browser calls `queryClient.cancelQueries()` and hard-reloads `/` via `window.location.replace("/")`. | `FR-AUTH-004`, `apps/api/src/modules/auth/auth.service.ts`, `apps/web/src/features/auth/signout/` |
 | Password Change (`/settings?tab=security`, `PATCH /users/me/password`) | **Implemented & Active** | Rate-limited (`5/15m` per `userId`), verifies `currentPassword`, hashes `newPassword`, increments `sessionVersion`, disconnects sockets, clears cookie, redirects to `/signin`. | `FR-AUTH-005`, `packages/shared-schemas/src/auth/password.schema.ts`, `apps/api/src/modules/users/users.service.ts` |
 | Account Recovery (`/forgot-password`) | **Intentional Manual Process** | Intentionally directs locked-out users to email `support@siklo.ph` from their registered address (`mailto:` CTA) for manual verification and access restoration. | `FR-AUTH-006`, `apps/web/src/features/auth/forgot-password/` |
 | Automated Password Reset Emails | **Not Implemented / Out of Scope** | No reset token table, forgot-password API route, or email sender (`resend` dependency was pruned during realignment). Deferred to post-MVP (`BL-POST-002`). | `FR-AUTH-006`, [MVP Scope](./mvp-scope.md) |
@@ -136,7 +135,7 @@ Every capability uses one of five canonical maturity labels:
 | --- | --- | --- | --- |
 | Join via 12-Character Invite Code (`POST /groups/memberships`) | **Implemented & Active** | Validates `joinGroupBodySchema`, enforces unstarted/capacity/`maxActiveJoinedGroupsPerUser: 3`, assigns slot (`requestedPosition` if `FREECHOOSING` else lowest free slot), redirects to `/group/[groupId]`. Note: `JoinGroupModal` does not pass `position` during join; free-choice picking happens in `TurnActionPanel` after joining. | `FR-INV-001`, `apps/web/src/features/groups/components/modals/JoinGroupModal.tsx` |
 | Direct Email Invites (`/invites`, `POST /invites`, `GET /invites`, `PATCH /invites/:id/accept`, `PATCH /invites/:id/decline`) | **Implemented & Active** | Organizer invites registered users by email (`SYSTEM` notification sent); invitee lists up to `50` `PENDING` invites and atomically accepts or declines. Re-inviting a declined/cancelled user resets invite to `PENDING`. | `FR-INV-002`, `FR-INV-003`, `FR-INV-004`, `FR-INV-005`, `apps/api/src/modules/invites/invites.service.ts` |
-| Organizer Sent-Invites View & Pending Invite Cancellation | **Not Implemented / Out of Scope** | `InviteStatus.CANCELLED` exists in schema (used internally on `removeMember`), and `startGroupCycle` leaves stale `PENDING` invites open (`ISS-010`, `BL-010`). | `FR-INV-006`, `apps/api/src/modules/invites/invites.controller.ts` |
+| Organizer Sent-Invites View & Pending Invite Cancellation | **Not Implemented / Out of Scope** | `InviteStatus.CANCELLED` is used automatically by `removeMember` and `startGroupCycle`; manual pending-invite list/cancel endpoints and UI are deferred Post-MVP. | `FR-INV-006`, `apps/api/src/modules/invites/invites.controller.ts` |
 
 ### 5.5 Contributions, Proofs & Payouts (`FR-PAY-*`, `FR-OUT-*`)
 | Feature | Maturity Label | Verified Implementation Summary | Code / Doc Reference |
@@ -144,8 +143,8 @@ Every capability uses one of five canonical maturity labels:
 | 4-Stage Payment Submission, Verification, Rejection & Resubmission (`POST /payments`, `GET /payments`, `PATCH /payments/:id/verification`, `PATCH /payments/:id/rejection`) | **Implemented & Active** | Supports digital reference + base64 receipt proof (`E_WALLET`, `BANK_TRANSFER`) and proof-optional `CASH`, automated overdue penalty + one-time non-participating organizer fee, participating organizer self-attestation (`ORGANIZER_SELF_ATTESTED`), organizer verification queue, and in-place resubmission after `REJECTED`. | `FR-PAY-001`..`FR-PAY-006`, `apps/api/src/modules/payments/services/payments-submission.service.ts` |
 | Payout Disbursement & Confirmation (`POST /payments/disbursements`, `POST /payments/receipts`) | **Implemented & Active** | Requires 100% `VERIFIED` round payments before `DISBURSED`, strict round order, and beneficiary `RECEIVED` confirmation (or organizer self-confirmation) before next turn opens or cycle closes. | `FR-OUT-001`, `FR-OUT-002`, `apps/api/src/modules/payments/services/payments-payout.service.ts` |
 | Off-Platform Fund Transfers (0% Platform Cuts) | **Intentional Manual Process** | All contributions and payouts move directly via GCash, Maya, bank transfer, or cash outside Siklo. | `FR-OUT-003`, `apps/web/src/shared/constants/financial-workflow.constants.ts` |
-| S3 Presigned Upload Infrastructure (`S3Module` / `S3Service`) | **Parked Post-MVP** | Empty `UploadsModule` stubs were removed; `S3Service` remains parked (`0` routes). Active receipts/avatars use `4` `8mb` JSON base64 routes with magic-byte checks and client `<canvas>` EXIF stripping. | `FR-PAY-008`, `apps/api/src/infrastructure/s3/s3.service.ts` |
-| Advance Payout Request & Per-Group Member Payment Preferences | **Removed / Out of Scope** | Unused schemas and dead `Membership` payment preference columns were removed in Audit Phases 3–4. | `FR-PAY-008`, `FR-OUT-004` |
+| S3 Presigned Upload Infrastructure (`S3Module` / `S3Service`) | **Scaffolded / Stubbed** | `S3Service` lives under `apps/api/src/infrastructure/s3/` (`@Global()` `S3Module` imported in `AppModule`, `0` routes, zero runtime callers). Active receipts/avatars use `4` `8mb` JSON base64 routes with magic-byte checks and client `<canvas>` EXIF stripping. | `FR-PAY-008`, `apps/api/src/infrastructure/s3/s3.service.ts` |
+| Advance Payout Request & Per-Group Member Payment Preferences | **Not Implemented / Out of Scope** | Removed from `@siklo/shared-schemas` and `Membership`; sequential payout order and `User.paymentAccounts` handle MVP routing. | `FR-PAY-008`, `FR-OUT-004` |
 | Exportable Cycle Reports | **Not Implemented / Out of Scope** | Listed as `PLANNED` on `PRO`/`PREMIUM` tiers in `pricing.constants.ts`; no CSV/PDF export exists. | `FR-MKT-008`, `apps/web/src/features/pricing/constants/pricing.constants.ts` |
 
 ### 5.6 Activity Feed, Real-Time Notifications & AI Copilot (`FR-ACT-*`, `FR-NOTIF-*`, `FR-AI-*`)
@@ -158,7 +157,7 @@ Every capability uses one of five canonical maturity labels:
 ### 5.7 Public Marketing, Simulator, Help & Policies (`FR-MKT-*`)
 | Feature | Maturity Label | Verified Implementation Summary | Code / Doc Reference |
 | --- | --- | --- | --- |
-| Public Routes (`/`, `/about`, `/how-it-works`, `/features`, `/pricing`, `/help`, `/policy`) & `/assistance` | **Implemented & Active** | Landing comparison, Paluwagan terms & safety standards, 12-item filterable feature showcase, client-side `PaluwaganSimulator` (`3..6` members, `₱500–₱5,000`), pricing catalog & comparison table (`FREE` Active Now; `PRO`/`PREMIUM` Coming Soon), searchable FAQ + `support@siklo.ph` contact card, Privacy Policy & Terms of Service. | `FR-MKT-001`..`FR-MKT-007`, `apps/web/src/app/**`, `apps/web/src/features/**` |
+| Public Routes (`/`, `/about`, `/how-it-works`, `/features`, `/pricing`, `/help`, `/policy`) & `/assistance` | **Implemented & Active** | Landing comparison, Paluwagan terms & safety standards, 12-item filterable feature showcase, client-side `PaluwaganSimulator` (`3..6` members, `₱500–₱5,000`), pricing catalog & comparison table (`FREE` Active Now; `PRO`/`PREMIUM` Coming Soon), searchable FAQ + `support@siklo.ph` contact card, RA 10173 Privacy Policy & Terms of Service (`POLICY_VERSION` `"2026-12-19"`, uncommitted). | `FR-MKT-001`..`FR-MKT-007`, `apps/web/src/app/**`, `apps/web/src/features/**` |
 
 ---
 
@@ -178,7 +177,7 @@ Verified in `packages/shared-schemas/src/constants/subscription-plan.constants.t
 
 | Rule / Constraint | Verified Value / Formula | Enforcement Layer |
 | --- | --- | --- |
-| Minimum Members to Start Cycle (`minMembersPerGroup`) | `3` members | `createGroupBaseSchema` (`min(3)`), `GroupsCoreService.startGroupCycle` (`409` if `< 3`), DB CHECK (`maxMembers >= 3`) |
+| Minimum Members to Start Cycle (`minMembersPerGroup`) | `3` members | `createGroupBaseSchema` (`min(3)`), `GroupsCycleService.startGroupCycle` (`409` if `< 3`), DB CHECK (`maxMembers >= 3`) |
 | Max Cycles per Group (`maxCyclesPerGroup`) | `10` across `GROUP_RULE_LIMITS`, `createGroupBaseSchema`, UI input, and PostgreSQL `CHECK` | Shared Zod, frontend, and DB `CHECK` (`1..10`) |
 | Max Active Joined Groups per User (`maxActiveJoinedGroupsPerUser`) | `3` active non-completed memberships (applies to all plans including participating organizers on `createGroup`) | `GroupsCoreService.createGroup` & `GroupsMembersService.addMemberToGroupInTx` (`409 Conflict`) |
 | Group Name | `3..50` characters, globally unique | `createGroupBaseSchema`, `updateGroupSchema`, `Group.name @unique` |
@@ -186,11 +185,11 @@ Verified in `packages/shared-schemas/src/constants/subscription-plan.constants.t
 | Contribution Amount (`contributionAmount`) | Integer `₱50` – `₱10,000` | `createGroupBaseSchema`, `updateGroupSchema`, DB CHECK (`> 0`) |
 | Grace Period (`gracePeriodDays`) | Integer `0` – `7` days (default `0`) | `createGroupBaseSchema`, `updateGroupSchema`, DB CHECK (`>= 0`) |
 | Daily Late Penalty Rate (`latePenaltyAmount`) | Integer `0` – `10%` per overdue day (default `0`) | `createGroupBaseSchema`, `updateGroupSchema`, DB CHECK (`>= 0`) |
-| Late Penalty Calculation | `daysOverdue = ceil((now - (targetDate + gracePeriodDays*1d)) / 1d)` when past deadline; `Math.round(daysOverdue * (contributionAmount * (rate / 100)))` | `penalty-calculator.ts` (`@siklo/shared-schemas`), `PaymentsSubmissionService.submitPayment` |
+| Late Penalty Calculation | `effectiveDeadline` normalized to UTC `23:59:59.999Z` on `targetDate + max(0, gracePeriodDays)` days; resubmissions cap clock at `min(now, existingPayment.createdAt)`; `daysOverdue = ceil((effectiveNow - effectiveDeadline) / 1d)` when overdue; `Math.round(daysOverdue * (contributionAmount * (rate / 100)))` | `penalty-calculator.ts` (`@siklo/shared-schemas`), `PaymentsSubmissionService.submitPayment` |
 | Non-Participating Organizer Fee (`organizerFeeAmount`) | `0` when `isOrganizerParticipating = true`; `1` – `1,000` PHP integer when `false`; charged once per non-organizer `Member` on first `VERIFIED` contribution | `createGroupSchema.superRefine`, `GroupsCoreService.createGroup`, `PaymentsSubmissionService.submitPayment`, DB CHECK (`>= 0`) |
 | Billing Cycle Day Intervals (`BILLING_CYCLE_DAYS`) | `DAILY` = `1`, `WEEKLY` = `7`, `BIMONTHLY` = `15`, `MONTHLY` = `30`, `QUARTERLY` = `90` days | `packages/shared-schemas/src/enums/billing-cycle.ts`, `calculateRoundTargetDate` |
 | Allowed Payment Methods | Subset of `["E_WALLET", "BANK_TRANSFER", "CASH"]`, non-empty, default `["CASH"]`; digital channels require matching `User.paymentAccounts` | `createGroupBaseSchema`, `has-usable-payment-account.ts`, `GroupsCoreService` (`403`) |
-| Invite Code | `12`-character uppercase hex string, cleared (`null`) when `startGroupCycle` executes | `generateInviteCode.ts`, `joinGroupBodySchema`, `GroupsCoreService.startGroupCycle` |
+| Invite Code | `12`-character uppercase hex string, cleared (`null`) when `startGroupCycle` executes | `generateInviteCode.ts`, `joinGroupBodySchema`, `GroupsCycleService.startGroupCycle` |
 | Rejection Reason | Trimmed string `5` – `300` characters | `rejectPaymentSchema` |
 | Announcement Message | `1` – `1,000` characters (`sendAnnouncementSchema`) | `GroupsController.sendAnnouncement` |
 
@@ -204,21 +203,10 @@ Verified in `packages/shared-schemas/src/`, `apps/api/src/main.ts`, `apps/api/sr
 
 ---
 
-## 7. Remaining Product Boundaries (Post-MVP)
+## 7. Current Boundaries & Deferred Next Features
 
-All stabilization items (`ISS-001`–`ISS-020`) are resolved (see [Known Issues](../project-management/known-issues.md) and [Changelog](../project-management/changelog.md)). Remaining deliberate product boundaries:
-1. **`S3Module` / `S3Service` Parked:** Receipts and avatars stay inline base64 (`<canvas>` EXIF-stripped) until S3 migration is scheduled Post-MVP.
-2. **Manual Sent-Invite Management & `FREECHOOSING` Join Picker:** `JoinGroupModal` assigns the first open slot, then members switch slots on `/group/[groupId]` before start; manual pending-invite cancel UI is deferred Post-MVP.
-3. **Frontend & Live Service Integration Tests:** Automated component/browser E2E tests (`apps/web`) and live PostgreSQL/Redis integration tests are tracked Post-MVP in [Testing Strategy](../engineering/testing-strategy.md).
-
----
-
-## 8. Success Metrics, SLAs & Product Roadmap (`[TBD — Owner Decision Required]`)
-
-| Category | Metric / Decision Item | Current Baseline / Observed State | Owner Target |
-| --- | --- | --- | --- |
-| **Product KPIs** | Weekly Active Circles, Circle Completion Rate (`CYCLE_CLOSED`), Proof Verification Turnaround, Onboarding Conversion | Not instrumented with analytics/telemetry in repo | `[TBD — Owner Decision Required]` |
-| **Support & Operational SLAs** | Formal Support Response SLA & Uptime SLA % | Informational UI copy in `SUPPORT_CONTACT_INFO` (`help.constants.ts:10-15`): `Monday to Saturday, 8:00 AM to 8:00 PM (PST)`, `"Typically within 2 to 4 hours during Philippine business hours"`; `/health` endpoint checks DB & Redis | `[TBD — Owner Decision Required]` |
-| **Monetization Launch** | Launch dates, payment provider, and billing rollout for `PRO` (`₱99/mo`) and `PREMIUM` (`₱199/mo`) | Tiers & pricing copy live (`Coming Soon`); backend limits enforced; zero billing checkout | `[TBD — Owner Decision Required]` |
-| **Media Storage Migration** | Go/no-go timeline to activate `UploadsModule` + `S3Service` and retire `8mb` base64 JSON payloads | `S3Service` implemented (`300s` presign); `UploadsController` empty (`ISS-008`) | `[TBD — Owner Decision Required]` |
-| **Post-MVP Expansion** | Exportable Cycle Reports (CSV/PDF), automated password reset emails, scheduled `REMINDER` jobs, multi-instance Redis WS adapter | Marked `PLANNED` or deferred in [MVP Scope](./mvp-scope.md) | `[TBD — Owner Decision Required]` |
+See [Known Issues & Gaps](../project-management/known-issues.md) for the few real open gaps left in the app and [Backlog](../project-management/backlog.md) for the prioritized Post-MVP list. Key deliberate boundaries today:
+1. **Inline Base64 Media (`S3Service` Unused):** Receipts and avatars stay inline base64 (`<canvas>` EXIF-stripped); `S3Module` is still `@Global()`-imported in `AppModule` with zero callers.
+2. **Manual Sent-Invite Management & `FREECHOOSING` Join Picker:** `JoinGroupModal` assigns the first open slot, then members switch slots on `/group/[groupId]` before cycle start; manual pending-invite cancel UI is deferred.
+3. **Testing Scope:** API unit, `shared-schemas`, E2E (mocked DB/Redis), and CI Postgres 16 migration checks are in place; frontend UI tests and live DB/Redis integration tests are deferred (see [Testing Strategy](../engineering/testing-strategy.md)).
+4. **No Analytics / Billing Yet:** Product KPIs are not instrumented in code, and `PRO`/`PREMIUM` checkout, automated password-reset emails, and CSV/PDF exports remain unbuilt next features. Support hours shown in UI (`SUPPORT_CONTACT_INFO` in `help.constants.ts:10-15`) are informational (`Monday to Saturday, 8:00 AM to 8:00 PM (PST)`, typical 2–4h reply).

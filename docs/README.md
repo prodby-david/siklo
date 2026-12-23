@@ -1,76 +1,72 @@
-# Siklo Documentation Hub
+# Siklo — One-Page Overview
 
-| Field | Value |
-| --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
-| **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
-| **Source of Truth** | `apps/api/**`, `apps/web/**`, `packages/shared-schemas/**`, `docker-compose.yaml`, `docker-compose.prod.yaml`, `.github/workflows/ci.yml` |
-| **Related Docs** | [PRD](./product/prd.md), [MVP Scope](./product/mvp-scope.md), [System Architecture](./architecture/architecture.md), [Realignment Backlog](./project-management/backlog.md) |
+**Start here.** These 3 files are the only living docs for Siklo:
+- **[README.md](./README.md)** *(this page)* — Who it's for, rough data model, locked decisions, non-goals, and daily workflow.
+- **[feature-map.md](./feature-map.md)** — What works today + the 4 solid next features to build.
+- **[next-feature.md](./next-feature.md)** — Short spec for the single ~1-day slice being built right now.
 
-Welcome to the authoritative documentation suite for **Siklo** — a non-custodial **Paluwagan** (Filipino community savings and rotation) platform charging **0% platform cuts**.
-
-> **Ground-Truth Baseline:** Every document in this suite is aligned with the live working tree on `master` (updated `2026-12-19` after Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure). Volatile counts and rule tables live in **one canonical owner doc** each (`db-schema.md`, `api-design.md`, `security.md`, `testing-strategy.md`) and are linked elsewhere instead of duplicated.
+> Everything in [`docs/archive/`](./archive/) is historical reference only — ignore it for day-to-day work.
 
 ---
 
-## Complete Documentation Index (18 Core Documents)
+## Who It's For
 
-### 1. Product Strategy & Scope (`docs/product/`)
-| Document | Scope & Contents |
-| --- | --- |
-| [Product Requirements Document (PRD)](./product/prd.md) | Vision, Paluwagan personas, 4-stage non-custodial financial lifecycle (`0%` platform cuts), maturity-labeled feature inventory, `SUBSCRIPTION_PLAN_LIMITS` / `GROUP_RULE_LIMITS`, `[TBD — Owner Decision Required]` KPIs, and anti-feature-creep policy. |
-| [MVP Scope & Realignment Guardrails](./product/mvp-scope.md) | In-scope MVP boundaries, partial/hardening items, intentional manual workarounds (`/forgot-password` via `support@siklo.ph`, cash-first onboarding), deferred post-MVP parking lot, and MVP stabilization exit criteria. |
+Everyday **Filipino friend, family, and office Paluwagan circles** (adults 18+) — both **organizers** (participating saver or facilitator-only manager) and **members**.
 
-### 2. Requirements & Verification (`docs/requirements/`)
-| Document | Scope & Contents |
-| --- | --- |
-| [Functional Requirements](./requirements/functional-requirements.md) | Traceable catalog of `59` functional requirements (`FR-AUTH-001`–`FR-MKT-008`) across all 10 feature domains with actors, triggers, Zod/service rules, code locations, and maturity status. |
-| [Non-Functional Requirements](./requirements/non-functional-requirements.md) | Traceable catalog of `27` NFRs (`NFR-SEC-001`–`NFR-OPS-005`) explicitly separating verified implemented controls from `[TBD — Owner Decision Required]` SLAs/targets. |
-| [Acceptance Criteria](./requirements/acceptance-criteria.md) | `86` Given/When/Then scenarios (`AC-FR-*` and `AC-NFR-*`) mapped 1-to-1 to every `FR-*` and `NFR-*` ID, plus a reusable AC verification template. |
-
-### 3. Design & User Experience (`docs/design/`)
-| Document | Scope & Contents |
-| --- | --- |
-| [User Flows & Route Inventory](./design/user-flow.md) | All `18` Next.js routes (`10` public + `8` `(protected)` routes with `useAuthGuard` and Axios 401 handling), `8` end-to-end Mermaid user journeys, and loading/empty/error state matrix. |
-| [Design System](./design/design-system.md) | Light & Dark CSS tokens (`apps/web/src/app/globals.css`), `next/font/google` typography (`layout.tsx`), `siklo-*` utilities, Framer Motion & reduced-motion primitives, `@base-ui/react` / `shadcn/ui` components, and UI authoring standards. |
-
-### 4. Architecture, API & Security (`docs/architecture/`)
-| Document | Scope & Contents |
-| --- | --- |
-| [System Architecture](./architecture/architecture.md) | Monorepo layout (`apps/web`, `apps/api`, `packages/shared-schemas`), system context Mermaid diagram, exact package versions, all `11` active NestJS feature modules + `4` DB/infra modules, Docker/CI topology, and `ADR-001`–`ADR-010` traceability. |
-| [System Design & Runtime Mechanics](./architecture/system-design.md) | Cycle/round scheduling math (`computeGroupCompletion`, `computeNextPayoutee`, `calculateRoundTargetDate`), 4-stage payment/payout state machines & UTC deadline penalty math, Socket.IO rooms, Redis + in-memory fallback rate limiting, AI tooling (`qwen3:4b`/`gemini-2.0-flash`), EXIF-stripped media handling, and `HttpExceptionFilter` tracing. |
-| [Database Schema Reference](./architecture/db-schema.md) | Authoritative Prisma 7 + `@prisma/adapter-pg` pool reference covering `erDiagram`, all `8` models, `10` enums, indexes, `21` PostgreSQL `CHECK` constraints, `User.paymentAccounts` JSON shape, `7` cascading FKs, and `35` migrations. |
-| [REST API & WebSocket Contract](./architecture/api-design.md) | Complete audit of active HTTP endpoints across `9` controllers (`S3Module` parked Post-MVP), `@siklo/shared-schemas` DTOs, `access_token` cookie contract, `100kb`/`8mb` (`4` routes) body limits, `TRUST_PROXY`, error envelopes, and Socket.IO events. |
-| [Security Architecture](./architecture/security.md) | JWT + `sessionVersion` + WS `exp` model, RBAC/IDOR guards & peer redaction, CORS & Origin CSRF protection, API/Web CSP & security headers, magic-byte + EXIF-stripped payloads, `12` config-driven Redis + memory fallback rate-limit buckets, and parked S3 notes. |
-
-### 5. Engineering Standards & Decisions (`docs/engineering/`)
-| Document | Scope & Contents |
-| --- | --- |
-| [Coding Standard](./engineering/coding-standard.md) | Repo-verified rules from `AGENTS.md`, ESLint, and TypeScript configs: naming conventions, Next.js & NestJS SoC layers, `@siklo/shared-schemas` boundaries, Conventional Commits, and pre-merge checklist. |
-| [Testing Strategy](./engineering/testing-strategy.md) | Canonical test inventory (`36/36` API unit suites / `175` tests, `8/8` `shared-schemas` suites / `21` tests, `1/1` E2E suite / `9` tests), CI coverage breakdown (`.github/workflows/ci.yml`), and Post-MVP testing plan. |
-| [Architecture Decision Records (ADRs)](./engineering/decisions.md) | Evidence-based `ADR-001` through `ADR-010` documenting decisions encoded in the live codebase plus a blank ADR template for future changes. |
-
-### 6. Project Management & Stabilization (`docs/project-management/`)
-| Document | Scope & Contents |
-| --- | --- |
-| [Changelog](./project-management/changelog.md) | `[Unreleased]` entries covering Waves 1–4 (`2026-12-15`), Audit Phases 1–4 (`2026-12-16`), and Pre-Commit Gap Closure (`2026-12-19`), plus full commit milestone history (`2026-06-12`–`2026-12-11`, through HEAD `9ca6a7e`). |
-| [Known Issues & Gaps](./project-management/known-issues.md) | Deduplicated register of resolved stabilization issues (`ISS-001`–`ISS-020`), covering Waves 1–4 and Pre-Commit Gap Closure. |
-| [Realignment Backlog](./project-management/backlog.md) | Prioritized tasks (`BL-001`–`BL-018`) mapped 1-to-1 to `ISS-001`–`ISS-018` across P0–P3 plus the `BL-POST-001`–`BL-POST-005` Deferred Parking Lot. |
+- **Non-custodial shared ledger (0% platform cut):** Money always moves directly off-platform via **GCash, Maya, Philippine banks, or Cash** in **₱ PHP** (₱50–₱10,000/turn, `09XXXXXXXXX` mobile numbers). Siklo tracks schedules, proofs, verifications, and payout confirmations only.
+- **Free right now:** All core ledger features run on the free tier (`1` active owned group, up to `10` members/group, up to `3` active joined groups). Paid plans stay parked until real users ask.
 
 ---
 
-## Recommended Reading Order
+## Core Features (At a Glance)
 
-### For Engineers Starting Stabilization Work
-1. [MVP Scope & Realignment Guardrails](./product/mvp-scope.md) — understand intentional MVP boundaries and anti-feature-creep rules before touching code.
-2. [System Architecture](./architecture/architecture.md) & [Architecture Decision Records](./engineering/decisions.md) — learn monorepo boundaries (`apps/web`, `apps/api`, `packages/shared-schemas`) and existing design trade-offs.
-3. [Database Schema Reference](./architecture/db-schema.md) & [REST API & WebSocket Contract](./architecture/api-design.md) — verify canonical models, routes, guards, and events.
-4. [Coding Standard](./engineering/coding-standard.md) & [Testing Strategy](./engineering/testing-strategy.md) — align with repo conventions and automated test baselines.
-5. [Known Issues & Gaps](./project-management/known-issues.md) & [Realignment Backlog](./project-management/backlog.md) — pick up prioritized P0–P3 work items.
+1. **Auth, Profile & Payout Accounts** — Sign up (18+ policy consent), sign in, sign out, profile + cropped S3 avatar, password change, GCash/Maya/bank account details.
+2. **Create & Join Groups** — 3-step group wizard, participating vs. facilitator-only organizer (one-time fee), 3 turn modes (`MANUAL`, `RANDOM`, `FREECHOOSING`), 12-char invite codes, direct email invites, pre-start edit/delete/removal, cycle start.
+3. **4-Stage Contribution & Payout Ledger** — Submit S3 receipt proof (or organizer self-attest) → verify/reject/resubmit → disburse pooled lump sum → beneficiary confirm receipt → auto-close cycle.
+4. **Dashboard & Real-Time Alerts** — Multi-group KPIs, nearest due/payout summary, Organizer Action Center, live Socket.IO activity feed, notification bell drawer, group announcements.
 
-### For Product, Design & Security Review
-1. [PRD](./product/prd.md) & [MVP Scope](./product/mvp-scope.md)
-2. [Functional Requirements](./requirements/functional-requirements.md), [Non-Functional Requirements](./requirements/non-functional-requirements.md), & [Acceptance Criteria](./requirements/acceptance-criteria.md)
-3. [User Flows](./design/user-flow.md) & [Design System](./design/design-system.md)
-4. [Security Architecture](./architecture/security.md) & [Realignment Backlog](./project-management/backlog.md) (focus on `[TBD — Owner Decision Required]` owner sign-offs)
+See [feature-map.md](./feature-map.md) for code locations and the next 4 features to build.
+
+---
+
+## Rough Data Model
+
+Authoritative source of truth: [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma) (PostgreSQL 16 + Prisma 7).
+
+| Model | Role | Key Rules / Constraints |
+| --- | --- | --- |
+| `User` | Account & auth | Unique `email` & `contactNumber`, `sessionVersion`, `subscriptionPlan`, policy consent, `paymentAccounts` JSON |
+| `Group` | Paluwagan circle | Unique `name` & optional `inviteCode`, ₱50–₱10k contribution, 1–10 cycles, 3–50 members, XOR check on participating vs. organizer fee |
+| `Membership` | Member slot | Unique `(userId, groupId)` and `(groupId, position)` |
+| `Round` | Payout turn | Unique `(groupId, cycleNumber, roundNumber)`; status `PENDING → DISBURSED → RECEIVED` + disbursement proof/notes |
+| `Payment` | Member contribution | Unique `(groupId, roundId, userId)`; `totalAmount = base + penalty + fee`; status `PENDING → VERIFIED \| REJECTED` |
+| `Invite` | Direct email invite | Unique `(groupId, inviteeId)`; status `PENDING \| ACCEPTED \| DECLINED \| CANCELLED` |
+| `Activity` | Group audit log | Append-only group feed + announcements, broadcast via Socket.IO |
+| `Notification` | User bell alerts | Per-user unread alerts (`WHERE isRead = false` partial index), pushed via Socket.IO |
+
+*Cascades:* Deleting a `Group` cascades to child rows; `User` FKs do not cascade (user deletion stays manual for now).
+
+---
+
+## Costly-to-Change Decisions (Locked)
+
+- **Responsive mobile web only — no native mobile app and no offline sync.** Keeps browser `HttpOnly` cookie auth (`access_token` + `User.sessionVersion` + `Origin` CSRF guard) simple without building bearer/refresh tokens or an offline sync engine.
+- **Non-custodial (0% platform cut).** Siklo never holds, escrows, or moves money.
+- **Monorepo with shared Zod v4 contracts (`@siklo/shared-schemas`).** One schema/math package ([`packages/shared-schemas`](../packages/shared-schemas/src/index.ts)) shared by Next.js 16 (`apps/web`) and NestJS 11 (`apps/api`).
+- **Single-node pragmatic infra.** PostgreSQL 16, private AWS S3 presigned uploads, Redis rate limiting (with in-memory fallback), and single-node Socket.IO.
+
+---
+
+## What We're NOT Building
+
+- **Never:** Custodial wallets, escrow, in-app payment processing, or advance out-of-turn payouts.
+- **Not Now (Parked):** Paid `PRO`/`PREMIUM` billing & checkout, commercial Siklo AI Copilot launch (`/chat` stays gated), cooperative-scale limits (>₱10k/turn or >50 members), native iOS/Android app & offline sync, multi-node Socket.IO Redis adapter, CSV/PDF reports.
+
+---
+
+## How We Work (Daily Loop)
+
+1. Pick **one small slice** from [feature-map.md](./feature-map.md).
+2. Spec **only that slice** in a few lines inside [next-feature.md](./next-feature.md).
+3. Build it end-to-end (screen → API → saved data) in **~1 day** — if it won't fit, split it.
+4. Run checks (`pnpm shared:build`, unit tests, lint), try it in the browser, merge, then update this page **only if you learned something that changes the big picture**.

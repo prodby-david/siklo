@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `apps/api/src/main.ts`, `apps/api/src/configs/env.schema.ts`, `apps/api/src/commons/filters/http-exception.filter.ts`, `apps/api/src/commons/guards/jwt-auth.guard.ts`, `apps/api/src/commons/utils/computeNextPayoutee.ts`, `apps/api/src/infrastructure/redis/redis.service.ts`, `apps/api/src/infrastructure/rate-limit/rate-limit.service.ts`, `apps/api/src/infrastructure/s3/s3.service.ts`, `apps/api/src/modules/groups/**`, `apps/api/src/modules/invites/**`, `apps/api/src/modules/payments/**`, `apps/api/src/modules/activity/**`, `apps/api/src/modules/notifications/**`, `apps/api/src/modules/websocket/**`, `apps/api/src/modules/ai/**`, `apps/api/src/modules/health/health.controller.ts`, `packages/shared-schemas/src/**`, `apps/web/src/shared/lib/axios.ts`, `apps/web/src/shared/providers/SocketProvider.tsx`, `apps/web/src/shared/utils/error.helper.ts`, `apps/web/src/shared/constants/financial-workflow.constants.ts`, `apps/web/src/features/groups/hooks/useGroupSocket.ts`, `apps/web/src/features/notifications/hooks/useNotificationSocket.ts`, `apps/web/src/features/chat/hooks/useChatUI.ts`, `apps/web/src/features/payments/hooks/useReceiptImageUpload.ts`, `apps/web/src/features/settings/components/AvatarUploader.tsx` |
 | **Related Docs** | [Docs Index](../README.md), [System Architecture](./architecture.md), [Database Schema](./db-schema.md), [API Design](./api-design.md), [Security Architecture](./security.md), [User Flows](../design/user-flow.md), [Architecture Decisions](../engineering/decisions.md), [Known Issues](../project-management/known-issues.md) |
 
@@ -132,7 +131,7 @@ stateDiagram-v2
 - **Organizer Self-Attestation (`PaymentsSubmissionService.submitPayment`):** When `userId === group.organizerId`, `Payment` is stored immediately as `status: VERIFIED` with `verificationSource: ORGANIZER_SELF_ATTESTED`. Organizers are blocked (`409 Conflict`) from calling `verifyPayment` or `rejectPayment` on their own payment record.
 - **One-Time Organizer Fee & Shared Due Math (`calculateContributionDue`):** For non-participating organizer groups (`organizerFeeAmount > 0`), both submission and `GET /payments/nearest-due` reuse `calculateContributionDue` (`apps/api/src/modules/payments/utils/paymentCalculator.ts`), charging `group.organizerFeeAmount` only on a non-organizer member's first verified contribution.
 - **Optimistic Conditional Transitions (`PaymentsRepository`):**
-  - `updatePaymentStatusVerified` and `updatePaymentStatusRejected` filter `where: { id, status: PaymentStatus.PENDING }` so duplicate approvals/rejections return `null` and throw `409 Conflict`.
+  - `updatePaymentStatusVerified` and `updatePaymentStatusRejected` filter `where: { id, status: PaymentStatus.PENDING, updatedAt: expectedUpdatedAt }` (CAS guard) so concurrent approvals/rejections/resubmissions return `null` and throw `409 Conflict`.
   - `resubmitPaymentRecord` filters by allowed statuses (`[REJECTED]`, or `[REJECTED, PENDING]` for organizer self-attestation).
   - `transitionRoundStatus` filters `where: { id: roundId, status: currentStatus }` for `PENDING -> DISBURSED` and `DISBURSED -> RECEIVED` under `lockGroupForUpdate`, with round-order checks executed inside `$transaction`.
 - **Resubmission Penalty Clock Cap:** On resubmission, `penaltyReferenceTime = min(now, existingPayment.createdAt)` so members are not penalized for organizer review delays.
@@ -162,7 +161,7 @@ sequenceDiagram
   participant Service as "Domain Service + WebsocketService"
 
   Client->>Gateway: Connect (withCredentials true, transports ['websocket'])
-  Gateway->>Gateway: engine.opts.allowRequest validates Origin === FRONTEND_URL
+  Gateway->>Gateway: engine.opts.allowRequest rejects mismatched Origin (and missing Origin in production)
   Gateway->>Gateway: server.use parses access_token cookie & verifies JWT
   Gateway->>DB: User.findUnique(sub) -> verify sessionVersion === payload.sessionVersion
   DB-->>Gateway: Authenticated userId
@@ -187,7 +186,7 @@ sequenceDiagram
 ### 3.2 Room & Event Contract
 - **Personal Room (`user_<userId>`):** Joined automatically in `WebsocketGateway.handleConnection`. Receives `notification.created` events from `NotificationsService`.
 - **Group Room (`<groupId>`):** Joined explicitly via `join-group` (validated with `uuidSchema` and checked against `Group.organizerId` or `Membership`) and left via `leave-group`. Receives `activity.created` events from `ActivityService.broadcastActivity`.
-- **Post-Commit Broadcast Rule:** Domain services (`GroupsCoreService`, `GroupsMembersService`, `GroupsTurnsService`, `InvitesService`, `PaymentsSubmissionService`, `PaymentsPayoutService`) pass `tx` into `ActivityService.createActivity(data, tx)` (which suppresses emission while `tx` is open) and call `activityService.broadcastActivity(...)` only after `prisma.$transaction` commits.
+- **Post-Commit Broadcast Rule:** Domain services (`GroupsCoreService`, `GroupsCycleService`, `GroupsMembersService`, `GroupsTurnsService`, `InvitesService`, `PaymentsSubmissionService`, `PaymentsPayoutService`) pass `tx` into `ActivityService.createActivity(data, tx)` (which suppresses emission while `tx` is open) and call `activityService.broadcastActivity(...)` only after `prisma.$transaction` commits.
 - **Eviction & Forced Disconnect:**
   - `WebsocketService.evictUserFromGroup(userId, groupId)` executes `server.in('user_' + userId).socketsLeave(groupId)` **before** broadcasting `ROTATED` activity when a member is removed (`GroupsMembersService.removeMember`).
   - `WebsocketService.disconnectUser(userId)` executes `server.in('user_' + userId).disconnectSockets(true)` on `AuthService.signOut`, email changes in `UsersService.updateUserProfile`, and `UsersService.changeUserPassword`.
@@ -235,9 +234,8 @@ sequenceDiagram
     User->>ChatUI: Submits prompt
     ChatUI->>Ctrl: POST /chat (last <= 30 messages, 1-2000 char text parts)
     Ctrl->>Ctrl: JwtAuthGuard + ZodValidationPipe(chatRequestSchema)
-    Ctrl->>RL: consumeAiChatAttempt(userId) (20 / 15m)
-    Ctrl->>Svc: handleMessage(messages, userId)
     Svc->>Svc: Verify DB user.subscriptionPlan === PREMIUM (else 403)
+    Svc->>RL: consumeAiChatAttempt(userId) (20 / 15m)
     Svc->>LLM: generateText(model, SIKLO_SYSTEM_PROMPT, stopWhen isStepCount(5), tools)
     opt LLM invokes prepareGroupCreation
       LLM->>Tool: Validate args via createGroupSchema
@@ -261,12 +259,12 @@ sequenceDiagram
 
 ## 6. Media & Proof Storage Current State
 
-| Capability | Current Active Implementation (`Implemented & Active`) | Parked S3 Infrastructure (`Post-MVP`) |
-| --- | --- | --- |
-| **Client Capture** | `useReceiptImageUpload.ts` (receipts, `<= 5 MB`, offscreen `<canvas>` re-encoding to strip EXIF) and `AvatarUploader.tsx` + `cropImage.ts` (`400x400` JPEG at `0.9` quality) produce JPEG/PNG/WebP data URLs | Presigned direct-to-S3 uploads deferred Post-MVP (`UploadsModule` removed) |
-| **Schema Validation** | `optionalProofSchema` (max `7_000_000` chars) & `safeAvatarUrlSchema` (max `2_000_000` chars) enforce `RASTER_DATA_URL_REGEX` **plus** raster magic-byte verification | Would accept validated S3 keys/URLs when migrated |
-| **API Transport** | `apps/api/src/main.ts` caps standard routes at `100kb` JSON and grants `8mb` JSON parsing solely to `4` `LARGE_BODY_ROUTES` (`POST /payments`, `POST /payments/disbursements`, `PATCH /payments/:id/rejection`, `PATCH /users/me/profile`) | `S3Service` (`apps/api/src/infrastructure/s3/s3.service.ts`) stays parked with `300s` presign helpers |
-| **Persistence & Env** | Base64 strings stored inline in PostgreSQL (`User.avatarUrl`, `Payment.proofUrl`, `Payment.rejectionProofUrl`, `Round.disbursementProofUrl`) | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET` stay optional in `env.schema.ts` |
+| Capability | Active Implementation (`Implemented & Active`) |
+| --- | --- |
+| **Client Capture & Upload** | `useReceiptImageUpload.ts` (`<= 5 MB`, offscreen `<canvas>` EXIF-stripped `Blob`) and `AvatarUploader.tsx` + `cropImage.ts` (`400x400` JPEG `Blob`, `<= 2 MB`) upload on form submit via `uploadImageToS3.ts` (`POST /uploads/presign` -> direct S3 `PUT`, no cookies, per-`Blob` retry cache) |
+| **Key Format & Validation** | `createPresignedUploadSchema`, `optionalProofSchema`, and `safeAvatarUrlSchema` enforce `{resources}/{userId}/{category}/{unique_uuid}.{file_extension}` (`jpg\|png\|webp`). `UploadsService.validateUploadedImage` checks prefix ownership, S3 `HeadObject` size/MIME, and 12-byte range magic bytes before DB writes (auto-deleting invalid S3 objects) |
+| **API Transport & Signing** | `apps/api/src/main.ts` enforces a uniform `100kb` JSON limit across all routes. `S3Service` (`requestChecksumCalculation: 'WHEN_REQUIRED'`) signs `300s` download URLs on reads (`GET /users/me`, `GET /groups`, `GET /groups/:id` after peer redaction, `GET /payments`) and deletes replaced/removed old objects post-commit |
+| **Persistence & Env** | S3 object keys stored in existing nullable columns (`User.avatarUrl`, `Payment.proofUrl`, `Payment.rejectionProofUrl`, `Round.disbursementProofUrl`). `AWS_*` vars are optional in `dev`/`test` and required in `production`; `NEXT_PUBLIC_S3_ORIGIN` extends web CSP `img-src` and `connect-src` |
 
 ---
 
@@ -306,5 +304,5 @@ sequenceDiagram
 - **Path Sanitization:** Outputs `request.path` (not `originalUrl`) so query strings are omitted from error responses.
 
 ### 7.2 Frontend Interceptor & Error Extraction
-- **Axios Client (`apps/web/src/shared/lib/axios.ts`):** Configured with `baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"`, `timeout: 30000`, and `withCredentials: true`. On `401`, redirects to `/signin` via `window.location.replace("/signin")` whenever `isProtectedRoutePath(window.location.pathname)` is `true` and the request URL does not include `"/users/me/password"` (allowing wrong-current-password feedback in Security Settings without forced sign-out).
+- **Axios Client (`apps/web/src/shared/lib/axios.ts`):** Configured with `baseURL: url.api` (resolved in `apps/web/src/shared/config/url.ts`, defaulting to `"http://localhost:3001"`), `timeout: 30000`, and `withCredentials: true`. On `401`, redirects to `/signin` via `window.location.replace("/signin")` whenever `isProtectedRoutePath(window.location.pathname)` is `true` and the request URL does not include `"/users/me/password"` (allowing wrong-current-password feedback in Security Settings without forced sign-out).
 - **Message Extraction (`apps/web/src/shared/utils/error.helper.ts`):** `getApiErrorMessage` reads `error.response.data.message` (string or array joined by `", "`) or falls back to `data.error`, `error.message`, or a caller-provided default.

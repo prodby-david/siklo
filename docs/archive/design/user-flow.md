@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `apps/web/src/app/**`, `apps/web/src/features/**`, `apps/web/src/shared/constants/**`, `apps/web/src/shared/lib/axios.ts`, `apps/web/src/shared/utils/isProtectedRoutePath.ts`, `packages/shared-schemas/src/**`, `apps/api/prisma/schema.prisma`, `apps/api/src/modules/**` |
 | **Related Docs** | [Design System](./design-system.md), [PRD](../product/prd.md), [MVP Scope](../product/mvp-scope.md), [Functional Requirements](../requirements/functional-requirements.md), [Acceptance Criteria](../requirements/acceptance-criteria.md), [REST API & WebSocket Contract](../architecture/api-design.md), [Known Issues & Gaps](../project-management/known-issues.md) |
 
@@ -20,7 +19,7 @@ All capabilities documented in this flow reference use the verified project matu
 | **Backend-Enforced / UI Coming Soon** | Enforced by backend API/DB rules (`SubscriptionPlan` limits, `PREMIUM` gate on `/chat`), while upgrade/checkout UI is marked `"Coming Soon"`. |
 | **Intentional Manual Process** | Deliberate human/off-platform flow by product design (4-stage non-custodial money transfers with 0% platform cuts; account recovery via `support@siklo.ph`). |
 | **Scaffolded / Stubbed** | Code artifacts or schemas exist (`uploads` module, `S3Service`, unused shared Zod schemas) without active HTTP routes or UI wiring. |
-| **Not Implemented / Out of Scope** | Referenced in Prisma/enum types or UI copy without active routes/flows (e.g., `InviteStatus.CANCELLED` organizer management, pre-filled `/group/create` drafts from `/chat`, automated password reset links). |
+| **Not Implemented / Out of Scope** | Referenced in Prisma/enum types or UI copy without active routes/flows (e.g., manual `InviteStatus.CANCELLED` organizer management, automated password reset links). |
 
 Canonical terminology matches `apps/api/prisma/schema.prisma`: `User`, `Group`, `Membership`, `Round`, `Payment`, `Invite`, `Activity`, `Notification`, `Organizer`, `Member`, `Beneficiary`, `Cycle`, `BillingCycle`, `PayoutSequence`, `PaymentMethodType`, `PaymentStatus`, `PaymentVerificationSource`, `RoundStatus`, `InviteStatus`, `SubscriptionPlan`.
 
@@ -32,7 +31,7 @@ Canonical terminology matches `apps/api/prisma/schema.prisma`: `User`, `Group`, 
 
 All public routes render inside `RootLayout` (`apps/web/src/app/layout.tsx`) with `TanstackQueryProvider`, `ThemeProvider`, `MotionProvider`, `RouteProgressBar`, `RouteTransition scope="root"`, and `Toaster`, and wrap page content in `<Navbar />` + `<main>` + `<Footer />`.
 
-> **Verified Auth Behavior on Public Routes:** Neither `Navbar`, `GetStartedButton`, `/signin`, `/signup`, nor `/forgot-password` checks active session state or redirects already-authenticated users to `/dashboard`. `Navbar` always displays `"Get Started"` linking to `/signin`, and `Footer` includes direct links to `(protected)` routes (`/dashboard`, `/group`, `/group/create`) which trigger `useAuthGuard` if clicked while signed out.
+> **Verified Auth Behavior on Public Routes:** Neither `Navbar`, `GetStartedButton`, `/signin`, `/signup`, nor `/forgot-password` checks active session state or redirects already-authenticated users to `/dashboard`. `Navbar` always displays `"Get Started"` linking to `/signin`, and `Footer` links exclusively to public routes (`FOOTER_SECTIONS`).
 
 | Route | App Router File | Feature Entry Component | Purpose & Hash / Query Variants | Maturity |
 | --- | --- | --- | --- | --- |
@@ -52,7 +51,7 @@ All public routes render inside `RootLayout` (`apps/web/src/app/layout.tsx`) wit
 All 8 routes inside `apps/web/src/app/(protected)/` share `(protected)/layout.tsx`:
 1. **Session Verification (`useAuthGuard`):** Calls `useGetCurrentName()` (`GET /users/me`, TanStack Query `queryKey: ["current-name"]`).
 2. **Pending State:** Renders full-screen `<Loader text="Loading workspace..." />`.
-3. **Unauthorized (`401`) State:** `useAuthGuard` executes `router.replace("/signin")` and returns `null`. Additionally, the global Axios response interceptor in `apps/web/src/shared/lib/axios.ts` watches all API responses when `isProtectedRoutePath(window.location.pathname)` is `true` (prefixes: `/dashboard`, `/group`, `/invites`, `/assistance`, `/chat`, `/settings` in `navigation-motion.constants.ts`) and triggers `window.location.replace("/signin")` on any `401` except `PATCH /users/me/password` (so wrong current-password submissions show inline/toast errors rather than kicking the user out).
+3. **Unauthorized (`401`) State:** `useAuthGuard` executes `router.replace("/signin")` and returns `null`. Additionally, the global Axios response interceptor in `apps/web/src/shared/lib/axios.ts` watches all API responses when `isProtectedRoutePath(window.location.pathname)` is `true` (prefixes: `/dashboard`, `/group`, `/invites`, `/assistance`, `/chat`, `/settings` in `navigation-motion.constants.ts`) and triggers `window.location.replace("/signin")` on any `401` unless `requestUrl.includes("/users/me/password")` (so wrong current-password submissions show inline/toast errors rather than kicking the user out).
 4. **Network / Non-401 Error Fallback:** If `isError && !isAuthenticated` (and not `401`), `(protected)/layout.tsx` renders an error recovery card (`"Unable to verify your session"`) with a `"Retry"` button calling `refetch()`.
 5. **Authenticated Shell (`DashboardClientLayout`):** Wraps workspace in single shared `SocketProvider` (`useNotificationSocket()`), `SidebarProvider`, `<DashboardMobileHeader />` (`< md`), fixed `<DashboardSidebar />` (`>= md`), `<RouteTransition scope="workspace">`, and `<NotificationSheet />`.
 
@@ -77,7 +76,7 @@ All 8 routes inside `apps/web/src/app/(protected)/` share `(protected)/layout.ts
 - **Sign Up (`useSignup.ts`):** Validates against `signupSchema` (shared `signupBaseSchema` + client `confirmPassword` match; `contactNumber` enforces `/^09\d{9}$/`). `POST /users` (`100kb` JSON limit, no `avatarUrl`) sets the HttpOnly `access_token` cookie immediately, clears TanStack Query cache (`queryClient.clear()`), resets the form, shows a success toast, and navigates to `/dashboard` after `1000ms`.
 - **Sign In (`useSignin.ts`):** Validates against `signInSchema`. `POST /auth/signin` sets `access_token`, clears TanStack Query cache (`queryClient.clear()`), resets form, shows toast, and navigates to `/dashboard` after `1200ms`.
 - **Forgot Password (`ForgotPasswordForm.tsx`):** Intentionally manual support recovery — renders `support@siklo.ph` instructions and a `mailto:support@siklo.ph?subject=Siklo%20Account%20Recovery%20Request` link (**Intentional Manual Process**).
-- **Sign Out (`DashboardSidebar.tsx`, `SignOutModal.tsx`, `useSignOut.ts`):** Clicking `"Sign out"` opens `SignOutModal`; confirming calls `POST /auth/signout` (treats `401` as already signed out), clears the entire TanStack Query cache (`queryClient.clear()`), and redirects to `/`.
+- **Sign Out (`DashboardSidebar.tsx`, `SignOutModal.tsx`, `useSignOut.ts`):** Clicking `"Sign out"` opens `SignOutModal`; confirming calls `POST /auth/signout` (treats `401` as already signed out); in the browser, `onSuccess` calls `await queryClient.cancelQueries()` and immediately runs `window.location.replace("/")` (`queryClient.clear()` runs only on the non-`window` fallback branch).
 
 ```mermaid
 flowchart TD
@@ -102,7 +101,7 @@ flowchart TD
     Protected -->|"401 Unauthorized"| Signin
     Protected -->|"Network / 5xx Error"| RetryCard["Session Error Card -> Retry refetch()"]
 
-    Workspace -->|"Click Sign out -> SignOutModal confirm"| SignOut["POST /auth/signout -> queryClient.clear() -> /"]
+    Workspace -->|"Click Sign out -> SignOutModal confirm"| SignOut["POST /auth/signout -> cancelQueries + replace('/')"]
 ```
 
 ---
@@ -110,7 +109,7 @@ flowchart TD
 ### 3.2 Dashboard & Workspace Navigation (`DashboardClientLayout`, `/dashboard`)
 
 **Verified Implementation Notes:**
-- **Desktop (`>= md` / 768px):** Fixed `w-64` `DashboardSidebar` with 3 sections (`MAIN_NAV_ITEMS`: Dashboard `/dashboard`, Groups `/group`, Invites `/invites`; `CUSTOMER_SERVICE_NAV_ITEMS`: Assistance `/assistance`, Chat with Siklo `/chat` with `PREMIUM` badge; `SYSTEM_NAV_ITEMS`: Notifications button opening `NotificationSheet` with `SidebarUnreadBadge`, Settings `/settings`), segmented `ThemeToggle`, `SidebarUserProfile` card linking to `/settings` (shows `SubscriptionPlan` label), and `Sign out` button.
+- **Desktop (`>= md` / 768px):** Fixed `w-64` `DashboardSidebar` with 3 sections (`MAIN_NAV_ITEMS`: Dashboard `/dashboard`, Groups `/group`, Invites `/invites`; `CUSTOMER_SERVICE_NAV_ITEMS`: Assistance `/assistance`, Chat with Siklo `/chat` with `PREMIUM` badge; `SYSTEM_NAV_ITEMS` rendered under `"Preferences"`: Notifications button opening `NotificationSheet` with `SidebarUnreadBadge`, Settings `/settings`), segmented `ThemeToggle`, `SidebarUserProfile` card linking to `/settings` (shows `SubscriptionPlan` label), and `Sign out` button.
 - **Mobile (`< md` / 768px):** Sticky `DashboardMobileHeader` (`h-[61px]`) with hamburger menu opening left `SidebarMobileDrawer` (`SidebarContext.isCollapsed`), notification bell with unread count badge opening right `NotificationSheet`, and avatar linking to `/settings`. Note: `SidebarContext` state (`isCollapsed`) only toggles `SidebarMobileDrawer`; desktop sidebar width is always fixed at `w-64`.
 - **Dashboard Content Branches (`DashboardUI` + `useDashboardData`):**
   1. Loading -> `DashboardSkeleton`.
@@ -144,7 +143,7 @@ flowchart TD
 - **Cash-First Defaults (`useCreateGroupController.ts`):** When `user` loads, `getDefaultAllowedPaymentMethods(user.paymentAccounts)` enables `CASH` automatically, plus `E_WALLET` and/or `BANK_TRANSFER` if configured in `User.paymentAccounts`, and builds `paymentDetails` via `buildOrganizerPaymentDetails`.
 - **Digital Channel Gating (`GroupPaymentMethodSelector.tsx`):** `E_WALLET` and `BANK_TRANSFER` buttons are locked (`cursor-not-allowed`, `"Optional: add in Settings"`) unless `hasPaymentAccountForMethod` passes, with a direct link to `/settings?tab=payments`. Backend `GroupsCoreService.createGroup` re-enforces this (`403 Forbidden`) plus `SUBSCRIPTION_PLAN_LIMITS` (`FREE`: 1 active owned group, max 10 members; `PRO`: 5 / 25; `PREMIUM`: unlimited / 50).
 - **3-Step Wizard (`CreateGroupFormFields.tsx`):**
-  - Step 1 (`Basics & Capacity`): validates `name`, `contributionAmount` (₱50–₱10,000, quick chips ₱500/1,000/2,000/5,000), `maxMembers` (3–50 client bound), `cycleDuration` (`1–10` enforced across UI, Zod, and DB `CHECK`), `gracePeriodDays` (0–7), `latePenaltyAmount` (0–10%/day).
+  - Step 1 (`Basics & Capacity`): triggers `["name", "contributionAmount", "maxMembers"]` on step advance (contribution ₱50–₱10,000, quick chips ₱500/1,000/2,000/5,000, `maxMembers` 3–50); `cycleDuration` (`1–10`), `gracePeriodDays` (`0–7`), and `latePenaltyAmount` (`0–10%/day`) clamp inline via `getBoundedInteger` and validate with Zod on submit.
   - Step 2 (`Schedule & Sequence`): validates `payoutSequence` (`MANUAL` / `RANDOM` / `FREECHOOSING`) and `billingCycle` (`DAILY` / `WEEKLY` / `BIMONTHLY` / `MONTHLY` / `QUARTERLY`) via shared `BillingCycleSelector.tsx`.
   - Step 3 (`Rules & Payment`): `OrganizerParticipationSelector` toggles `isOrganizerParticipating`:
     - `true` (`Participating Saver`): Organizer takes Slot #1 (counts toward `maxActiveJoinedGroupsPerUser: 3`), `organizerFeeAmount` resets to `0` (`OrganizerFeeField` hidden).
@@ -273,7 +272,7 @@ flowchart TD
 ### 3.6 Real-Time Notifications & Activity Feed (`NotificationSheet`, `GroupActivityLogs`, `GroupAnnouncementDialog`)
 
 **Verified Implementation Notes:**
-- **Global Workspace Socket (`useNotificationSocket.ts`):** Opened once inside `DashboardClientLayout` (`url.websocket`, WebSocket-only transport, `withCredentials: true`). On `connect` and `notification.created`, updates `["notifications"]` cache directly and invalidates `notifications`, `pending-invites`, `groups`, `activity`, `pending-payments`, and `nearest-due`.
+- **Global Workspace Socket (`useNotificationSocket.ts`):** Opened once inside `DashboardClientLayout` (`url.websocket`, WebSocket-only transport, `withCredentials: true`). On `notification.created`, updates `["notifications"]` cache directly and invalidates `notifications`, `pending-invites`, `groups`, `activity` (`groupId` or fallback `[ACTIVITY_QUERY_KEY]`), `pending-payments`, and `nearest-due`. Initial `connect` returns early (`hasConnectedOnceRef`); invalidation runs only on **reconnect** (without `setQueryData`).
 - **Notifications Drawer (`NotificationSheet.tsx`):** Accessible from `DashboardSidebar` or `DashboardMobileHeader` bell. Supports Escape key + backdrop close, filter pills (`ALL`, `UNREAD`, `PAYMENT`, `ANNOUNCEMENT`), `"Mark all read"` (`PATCH /notifications/read-status`), per-card `"Mark as read"` (`PATCH /notifications/:notificationId/read-status`), `"Load More"` toggle (4 items initially -> all), and `"View Group"` deep link (`/group/${groupId}`).
 - **Group Activity & Live Sync (`useGroupSocket.ts`, `GroupActivityLogs.tsx`):** On `/group/[groupId]`, joins Socket.IO group room (`socket.emit("join-group", groupId)`) and displays `"Live Sync"` when connected (or `"Completed Archive"` when `isCycleDone`). Merges `GET /groups/:groupId/activities` with derived membership/status milestones. While active (`hasStarted && !isCycleDone`), the `Organizer` can open `GroupAnnouncementDialog` (`POST /groups/:id/announcements`) to broadcast `ANNOUNCEMENT` entries.
 
@@ -345,7 +344,8 @@ flowchart TD
     Copilot -->|"API Error"| ChatErr["Inline Danger Error Banner"]
 
     HelpRoute["/help (Public) or /assistance (Protected)"] --> SupportTabs["Browse Categories / Live Search FAQs"]
-    SupportTabs -->|"0 Results"| EmptyFAQ["EmptyCycleMotif + Reset Filters / Email Support"]
+    SupportTabs -->|"0 Results (/assistance)"| EmptyFAQ["EmptyCycleMotif + Reset Filters"]
+    SupportTabs -->|"0 Results (/help)"| EmptyHelp["Search icon + No matching answers found (Back to Categories link above)"]
     SupportTabs -->|"Need Human Help"| MailSupport["HelpDirectContactCard -> mailto:support@siklo.ph (copyable)"]
 ```
 

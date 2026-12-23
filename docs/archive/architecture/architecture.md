@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `.npmrc`, `docker-compose.yaml`, `docker-compose.prod.yaml`, `.github/workflows/ci.yml`, `apps/api/package.json`, `apps/api/Dockerfile`, `apps/api/src/app.module.ts`, `apps/api/src/main.ts`, `apps/api/src/configs/env.schema.ts`, `apps/api/src/database/**`, `apps/api/src/infrastructure/**`, `apps/api/src/modules/**`, `apps/web/package.json`, `apps/web/Dockerfile`, `apps/web/next.config.ts`, `apps/web/src/app/layout.tsx`, `apps/web/src/app/(protected)/layout.tsx`, `apps/web/src/shared/**`, `packages/shared-schemas/package.json`, `packages/shared-schemas/src/index.ts`, `README.md` |
 | **Related Docs** | [Docs Index](../README.md), [System Design](./system-design.md), [Database Schema](./db-schema.md), [API Design](./api-design.md), [Security Architecture](./security.md), [Architecture Decisions](../engineering/decisions.md), [Coding Standards](../engineering/coding-standard.md), [PRD](../product/prd.md), [Known Issues](../project-management/known-issues.md) |
 
@@ -78,7 +77,7 @@ All versions below are verified directly against `package.json`, `apps/web/packa
 | Layer | Package(s) | Verified Version(s) | Role & Notes |
 | --- | --- | --- | --- |
 | Framework & Compiler | `next`, `react`, `react-dom`, `babel-plugin-react-compiler` | `next@16.4.5`, `react@19.3.1`, `react-dom@19.3.1`, `1.0.0` | App Router; `next.config.ts` enables `reactCompiler: true`, `devIndicators: false`, and conditional `output: "standalone"` |
-| Styling & UI Primitives | `tailwindcss`, `@tailwindcss/postcss`, `shadcn` *(dev)*, `@base-ui/react`, `tw-animate-css` *(dev)*, `class-variance-authority`, `clsx`, `tailwind-merge` | `^4`, `^4`, `^4.12.0`, `^1.6.0`, `^1.4.0`, `^0.7.1`, `^2.1.1`, `^3.6.0` | Tailwind CSS v4 CSS-first tokens in `apps/web/src/app/globals.css`; `shadcn` (`base-luma` style in `components.json`) + Base UI primitives |
+| Styling & UI Primitives | `tailwindcss` *(dev)*, `@tailwindcss/postcss` *(dev)*, `shadcn` *(dev)*, `@base-ui/react`, `tw-animate-css` *(dev)*, `class-variance-authority`, `clsx`, `tailwind-merge` | `^4`, `^4`, `^4.12.0`, `^1.6.0`, `^1.4.0`, `^0.7.1`, `^2.1.1`, `^3.6.0` | Tailwind CSS v4 CSS-first tokens in `apps/web/src/app/globals.css`; `shadcn` (`base-luma` style in `components.json`) + Base UI primitives |
 | Icons, Motion & Notifications | `lucide-react`, `framer-motion`, `sonner`, `next-themes` | `^1.17.0`, `^12.42.2`, `^2.0.7`, `^0.4.6` | Icons, reduced-motion-aware `MotionProvider`, bottom-right toast alerts, class-based dark/light theme |
 | Forms & Validation | `react-hook-form`, `@hookform/resolvers`, `zod`, `@siklo/shared-schemas` | `^7.79.0`, `^5.4.0`, `^4.4.3`, `workspace:*` | Client forms validated with Zod schemas re-exported or extended from `@siklo/shared-schemas` |
 | Data Fetching & Real-Time | `@tanstack/react-query`, `axios`, `socket.io-client` | `^5.101.0`, `^1.18.0`, `^4.8.3` | Query caching (`staleTime: 60s`, `retry: 1`), `withCredentials: true` HTTP client, single shared `SocketProvider` |
@@ -180,8 +179,9 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | `PrismaModule` | Database (`@Global`) | `PrismaService` (`PrismaClient` + `PrismaPg` pool) | `PrismaService` | Implemented & Active | `apps/api/src/database/prisma.module.ts` |
 | `RedisModule` | Infrastructure | `RedisService` (`ioredis`) | `RedisService` | Implemented & Active | `apps/api/src/infrastructure/redis/redis.module.ts` |
-| `RateLimitModule` | Infrastructure | `RateLimitService` (`RateLimiterRedis` + `RateLimiterMemory`) | `RateLimitService` | Implemented & Active | `apps/api/src/infrastructure/rate-limit/rate-limit.module.ts` |
-| `S3Module` | Infrastructure (`@Global`) | `S3Service` (`S3Client` + presigner) | `S3Service` | Parked Post-MVP Scaffold | `apps/api/src/infrastructure/s3/s3.module.ts` |
+| `RateLimitModule` | Infrastructure (`@Global`) | `RateLimitService` (`RateLimiterRedis` + `RateLimiterMemory`) | `RateLimitService` | Implemented & Active | `apps/api/src/infrastructure/rate-limit/rate-limit.module.ts` |
+| `S3Module` | Infrastructure (`@Global`) | `S3Service` (`S3Client` with `WHEN_REQUIRED` checksums + presigner) | `S3Service` | Implemented & Active | `apps/api/src/infrastructure/s3/s3.module.ts` |
+| `UploadsModule` | Feature (`@Global`) | `UploadsController`, `UploadsService` (`POST /uploads/presign`, S3 object validation) | `UploadsService` | Implemented & Active | `apps/api/src/modules/uploads/uploads.module.ts` |
 | `TokenModule` | Feature (Global JWT) | `TokenService`, `JwtModule.registerAsync` | `TokenService` | Implemented & Active | `apps/api/src/modules/token/token.module.ts` |
 | `AuthModule` | Feature | `AuthController`, `AuthService`, `AuthRepository` | `AuthService` | Implemented & Active | `apps/api/src/modules/auth/auth.module.ts` |
 | `UsersModule` | Feature | `UsersController`, `UsersService`, `UsersRepository` | `UsersService` | Implemented & Active | `apps/api/src/modules/users/users.module.ts` |
@@ -195,7 +195,7 @@ flowchart LR
 | `HealthModule` | Feature | `HealthController` | None | Implemented & Active | `apps/api/src/modules/health/health.module.ts` |
 
 ### 5.3 Layered Pattern & Shared Cross-Cutting Primitives
-- **Request Pipeline (`apps/api/src/main.ts`):** `configureApp` reads `TRUST_PROXY` (`0..5`, default `0`), disables `x-powered-by`, attaches security headers (including CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and production `Strict-Transport-Security`), configures strict CORS (`FRONTEND_URL` origin, `credentials: true`), parses cookies (`cookieParser()`), enforces origin verification on unsafe HTTP methods (`POST`/`PATCH`/`DELETE`/`PUT`), applies tiered JSON limits (`8mb` for 4 `LARGE_BODY_ROUTES`, `100kb` elsewhere), and registers the global `HttpExceptionFilter`.
+- **Request Pipeline (`apps/api/src/main.ts`):** `configureApp` reads `TRUST_PROXY` (`0..5`, default `0`), disables `x-powered-by`, attaches security headers (including CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and production `Strict-Transport-Security`), configures strict CORS (`FRONTEND_URL` origin, `credentials: true`), parses cookies (`cookieParser()`), enforces origin verification on unsafe HTTP methods (any method not in `GET`/`HEAD`/`OPTIONS`), applies uniform `100kb` JSON and `urlencoded({ extended: false, limit: '100kb' })` limits, and registers the global `HttpExceptionFilter`.
 - **Internal Module Layering:** Controllers handle HTTP routing, `JwtAuthGuard`, `RateLimitGuard`/`@RateLimitPolicy`, `ParseUUIDPipe`, and `ZodValidationPipe`; services enforce authorization, transactions (`PrismaService.$transaction`), and post-commit broadcasts (`ActivityService`, `NotificationsService`, `WebsocketService`); repositories encapsulate Prisma queries and raw PostgreSQL `FOR UPDATE` row locks (`lockUserForUpdate` -> `lockGroupForUpdate`).
 - **Common Utilities (`apps/api/src/commons/`):** `JwtAuthGuard`, `RateLimitGuard`, `@CurrentUser()`, `@RateLimitPolicy()`, `ZodValidationPipe`, `HttpExceptionFilter`, `TooManyRequestsException`, `buildErrorResponse`, `normalizeOrigin`, `computeNextPayoutee`, `generateInviteCode`, and `SIKLO_SYSTEM_PROMPT`. (`computeGroupCompletion` now lives in `@siklo/shared-schemas`.)
 
@@ -247,17 +247,16 @@ flowchart LR
 | Dimension | Local Dev (`docker-compose.yaml`) | Production Compose (`docker-compose.prod.yaml`) | CI Pipeline (`.github/workflows/ci.yml`) |
 | --- | --- | --- | --- |
 | **PostgreSQL** | `postgres:16-alpine` (`siklo-postgres`, host `127.0.0.1:5433:5432`, DB `siklo_dev`, volume `siklo_pgdata`) | `postgres:16-alpine` (internal `5432`, required env vars `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `pg_isready` healthcheck, volume `siklo_pgdata`) | Not provisioned (unit tests mock Prisma) |
-| **Redis** | `redis:8.4.6-alpine` (`siklo-redis`, host `127.0.0.1:6379:6379`, `redis-cli ping` healthcheck, ephemeral) | `redis:7-alpine` (persistent volume `siklo_redisdata`, `redis-cli ping` healthcheck) | Not provisioned (unit tests mock Redis) |
-| **Backend API (`apps/api`)** | Runs on host via `pnpm api:dev` (NestJS watch mode, Port `3001`) | Multi-stage `apps/api/Dockerfile` (`node:24-alpine`, `pnpm --filter api deploy --prod`, `USER node`, `CMD ["node", "dist/src/main.js"]`, Port `3001`, HTTP healthcheck `fetch('http://127.0.0.1:3001/health')`) | Runs `pnpm shared:build`, `pnpm --filter shared-schemas test`, `prisma generate`, `eslint`, `pnpm --filter api test`, `pnpm --filter api test:e2e`, `pnpm api:build`, plus `migration-check` (`postgres:16-alpine` `prisma validate` + `prisma migrate deploy`) |
-| **Web App (`apps/web`)** | Runs on host via `pnpm web:dev` (Next.js dev, Port `3000`) | Multi-stage `apps/web/Dockerfile` (`node:24-alpine`, build args `NEXT_PUBLIC_API_URL` & `BUILD_STANDALONE="true"`, copies `.next/standalone`, `.next/static`, `public`, `USER node`, `CMD ["node", "server.js"]`, Port `3000`) | Runs `pnpm web:lint`, `pnpm web:build` |
+| **Redis** | `redis:7-alpine` (`siklo-redis`, host `127.0.0.1:6379:6379`, `redis-cli ping` healthcheck, ephemeral) | `redis:7-alpine` (persistent volume `siklo_redisdata`, `redis-cli ping` healthcheck) | Not provisioned (unit tests mock Redis) |
+| **Backend API (`apps/api`)** | Runs on host via `pnpm api:dev` (NestJS watch mode, Port `3001`) | Multi-stage `apps/api/Dockerfile` (`node:24-alpine`, `pnpm --filter api deploy --prod`, `USER node`, `CMD ["node", "dist/src/main.js"]`, Port `3001`); `docker-compose.prod.yaml` runs a one-shot `migrate` service before `api`, forwards `TRUST_PROXY` (default `0`), and defines HTTP healthcheck `fetch('http://127.0.0.1:3001/health')` | Runs `pnpm shared:build`, `pnpm --filter shared-schemas test`, `prisma generate`, `eslint`, `pnpm --filter api test`, `pnpm --filter api test:e2e`, `pnpm api:build`, plus `migration-check` (`postgres:16-alpine` `prisma validate` + `prisma migrate deploy`) |
+| **Web App (`apps/web`)** | Runs on host via `pnpm web:dev` (Next.js dev, Port `3000`) | Multi-stage `apps/web/Dockerfile` (`node:24-alpine`, build args `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WEBSOCKET_URL`, `NEXT_PUBLIC_S3_ORIGIN`, & `BUILD_STANDALONE="true"`, copies `.next/standalone`, `.next/static`, `public`, `USER node`, `CMD ["node", "server.js"]`, Port `3000`) | Runs `pnpm web:lint`, `pnpm web:build` |
 | **AI Provider** | Ollama (`qwen3:4b` at `http://localhost:11434/api`) | Google Gemini (`gemini-2.0-flash`, requires `GOOGLE_GENERATIVE_AI_API_KEY`) | Mocked in tests |
 | **Triggers / Deployment** | Developer manual execution | Manual `docker compose -f docker-compose.prod.yaml up` | GitHub Actions on `push` (`master`, `features/*`) & `pull_request` (`master`) |
 
-### 8.2 Unestablished Infra & Hosting Decisions
-- **Production Cloud Provider & Topology:** `[TBD — Owner Decision Required]`
-- **Database Migration Execution Strategy in Production (`prisma migrate deploy`):** `[TBD — Owner Decision Required]` (neither `apps/api/Dockerfile` nor `docker-compose.prod.yaml` nor `.github/workflows/ci.yml` currently invokes `prisma migrate deploy`).
-- **Multi-Instance Horizontal Scaling & Socket.IO Redis Adapter Plan:** `[TBD — Owner Decision Required]` (currently single-node Socket.IO in-memory rooms).
-- **Backup, RPO/RTO & Log Retention Policies:** `[TBD — Owner Decision Required]`
+### 8.2 Practical Deployment Decisions Still Open
+- **Production hosting & TLS proxy:** Not committed in repo (external HTTPS reverse proxy required for `secure: true`, `sameSite: 'none'` cookies; `docker-compose.prod.yaml` forwards `TRUST_PROXY`, default `0`).
+- **Production `prisma migrate deploy` step:** CI runs `prisma migrate deploy` in `migration-check`, and `docker-compose.prod.yaml` runs a one-shot `migrate` service (`target: builder`) before `api` starts (the `apps/api/Dockerfile` runner stage itself does not run migrations).
+- **Horizontal scaling:** Currently single-node Socket.IO in-memory rooms (add `@socket.io/redis-adapter` only if running multiple API replicas).
 
 ## 9. Traceability to Architecture Decision Records
 
@@ -269,12 +268,12 @@ Core design choices encoded in this architecture are documented in [Architecture
 | `ADR-002` | `pnpm` monorepo with `@siklo/shared-schemas` (Zod v4) shared across Next.js 16 & NestJS 11 | Single contract source for validation, limits, enums, and calculators |
 | `ADR-003` | `HttpOnly` cookie JWT + DB `sessionVersion` (no separate refresh token table) | Stateless JWT verification paired with DB `sessionVersion` revocation check |
 | `ADR-004` | Prisma 7 with `@prisma/adapter-pg`, `DIRECT_URL`, and PostgreSQL `FOR UPDATE` locks | Separates pooled runtime (`DATABASE_URL`) from CLI migrations (`DIRECT_URL`) and serializes critical writes |
-| `ADR-005` | Redis-backed rate limiting (memory fallback) + single-socket room sync | `12` config-driven `RateLimiterRedis` + `RateLimiterMemory` buckets and single `SocketProvider` |
+| `ADR-005` | Redis-backed rate limiting (memory fallback) + single-socket room sync | `13` config-driven `RateLimiterRedis` + `RateLimiterMemory` buckets and single `SocketProvider` |
 | `ADR-006` | Cash-first onboarding & organizer payment-account gating for digital channels | Enables immediate `CASH` circle creation while gating `E_WALLET`/`BANK_TRANSFER` on configured accounts |
 | `ADR-007` | Modular service decomposition (`groups-*` & `payments-*` sub-services) | `4` cohesive `groups` services (`GroupsCycleService` extracted) and `3` `payments` services (`PaymentsManagementService` folded into `PaymentsScheduleService`) |
 | `ADR-008` | Manual support-assisted account recovery (`/forgot-password`) | Intentional `support@siklo.ph` manual recovery avoiding unbuilt email infrastructure |
 | `ADR-009` | Environment-switched AI provider (`qwen3:4b` Ollama dev lazy-imported vs `gemini-2.0-flash` prod, `PREMIUM`-gated) | Zero-cost local dev LLM paired with production Gemini 2.0 Flash (`1024` tokens, `25s` timeout) |
-| `ADR-010` | Base64 JSON proof payloads (`4` `8mb` routes, EXIF-stripped) vs parked S3 service | Active `8mb` JSON routes serve receipts/avatars while `S3Module`/`S3Service` stay parked Post-MVP |
+| `ADR-010` | Direct-to-S3 presigned uploads (`{resources}/{userId}/{category}/{uuid}.{ext}`) & uniform `100kb` limit | Active `UploadsModule` + `S3Service` presign/validation/signing replacing `8mb` base64 JSON payloads |
 
 ## 10. Remaining Architectural Scale Limits (Post-MVP)
 

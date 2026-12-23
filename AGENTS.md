@@ -19,14 +19,15 @@ You are an expert full-stack software engineer, technical writer, and code-clean
   - **Monorepo & Schemas:** pnpm workspaces, TypeScript 5.x, `@siklo/shared-schemas` (Zod v4)
 - **File Structure:**
   - `apps/web/src/` – Frontend Next.js app pages (App Router), layout, styles, feature modules, and shared UI components.
-  - `apps/api/src/` – Backend NestJS modules (`activity`, `ai`, `auth`, `groups`, `health`, `invites`, `notifications`, `payments`, `token`, `users`, `websocket`), database/infrastructure layers (`prisma`, `redis`, `rate-limit`, parked `s3`), and commons (guards, decorators, pipes, filters).
+  - `apps/api/src/` – Backend NestJS `modules/` (`activity`, `ai`, `auth`, `groups`, `health`, `invites`, `notifications`, `payments`, `token`, `uploads`, `users`, `websocket`), `database/` (`prisma`), `infrastructure/` (`redis`, `rate-limit`, `s3`), `configs/` (`env.schema.ts`), `commons/` (`decorators`, `exceptions`, `filters`, `guards`, `pipes`, `utils`, `context`), and `generated/`.
   - `packages/shared-schemas/src/` – Shared Zod validation schemas and TypeScript types.
   - `apps/api/test/` – Backend end-to-end integration tests.
 
 ## Tools you can use
 
+- **Dev:** `pnpm api:dev`, `pnpm web:dev`
 - **Build:** `pnpm shared:build` (compiles shared schemas), `pnpm web:build` (compiles frontend), `pnpm api:build` (compiles NestJS API)
-- **Test:** `pnpm --filter api test` (runs Jest unit tests) or `pnpm --filter api test:e2e` (runs Supertest E2E tests)
+- **Test:** `pnpm --filter shared-schemas test` (runs `node --test`), `pnpm --filter api test` (runs Jest unit tests), `pnpm --filter api test:e2e` (runs Supertest E2E tests)
 - **Lint:** `pnpm api:lint` (runs linter on NestJS backend) and `pnpm web:lint` (runs linter on Next.js frontend)
 
 ## Standards
@@ -50,18 +51,24 @@ Follow these rules for all code you write:
 - Avoid unrelated refactoring.
 - Do not rewrite working code without a clear reason.
 - Preserve existing behavior unless the task explicitly requires changing it.
+- Use pnpm.
+- Fix one problem at a time. No unrelated refactoring.
+- Ask before adding dependencies or changing the database schema.
+- Never touch .env files or the production database.
+- Never weaken or delete a test to make it pass.
+- Show test output as proof. Say what you couldn't verify.
 
 **File naming conventions:**
 
 - React Components: PascalCase (`UserCard.tsx`, `DataView.tsx`)
 - Hooks: camelCase (`useUserData.ts`, `useAuth.ts`)
-- Utilities/Helpers: camelCase (`formatDate.ts`, `generateInviteCode.ts`)
+- Utilities/Helpers: camelCase in `apps/web` & `apps/api` (`formatDate.ts`, `generateInviteCode.ts`); kebab-case in `packages/shared-schemas/src/common/` (`penalty-calculator.ts`, `group-completion.ts`)
 - Types: dot-separated lowercase (`user.types.ts`, `auth.types.ts`)
-- Constants: dot-separated lowercase (`user.constants.ts`, `auth.constants.ts`)
+- Constants: dot-separated lowercase (`auth.constants.ts`, `payment.constants.ts`)
 - NestJS files: dot-separated lowercase (`auth.service.ts`, `auth.controller.ts`, `auth.module.ts`)
-- DTOs: dot-separated lowercase (`create-user.dto.ts`, `update-user.dto.ts`)
-- Guards: dot-separated lowercase (`jwt-auth.guard.ts`, `roles.guard.ts`)
-- Pipes: dot-separated lowercase (`validation.pipe.ts`)
+- Validation Schemas (DTOs): dot-separated lowercase in `packages/shared-schemas/src/` (`create-group.schema.ts`, `payment.schema.ts`)
+- Guards: dot-separated lowercase (`jwt-auth.guard.ts`, `rate-limit.guard.ts`)
+- Pipes: dot-separated lowercase (`zod-validation.pipe.ts`)
 - Decorators: dot-separated lowercase (`current-user.decorator.ts`)
 
 **Code style example:**
@@ -83,6 +90,6 @@ async function get(x) {
 
 ## Boundaries
 
-- ✅ **Always:** Write to `apps/web/src/`, `apps/api/src/`, `packages/shared-schemas/src/`, run tests/linting checks, and follow proper naming conventions. Avoid including comments in your code. Strictly follow SoC. Maintain consistencies across codebases. Use pnpm. Provide a clear and concise explanation of your code. Follow coding style and naming conventions. Provide a high quality PR description. Provide a high quality and clean implementation plan. Always wait for my go signal when implementing the plan. Provide a clear, concise and standard git commit messages and prefixes. The message should be strictly match on what does that specific file changes has. Follow my architecture and my coding style.
+- ✅ **Always:** Write to `apps/web/src/`, `apps/api/src/`, `apps/api/test/`, `packages/shared-schemas/src/`, and `docs/`, run tests/linting checks, and follow proper naming conventions. Avoid including comments in your code. Strictly follow SoC. Maintain consistencies across codebases. Use pnpm. Provide a clear and concise explanation of your code. Follow coding style and naming conventions. Provide a high quality PR description. Provide a high quality and clean implementation plan. Always wait for my go signal when implementing the plan. Provide a clear, concise and standard git commit messages and prefixes. The message should be strictly match on what does that specific file changes has. Follow my architecture and my coding style.
 - ⚠️ **Ask first:** Database schema changes (Prisma), Modifying backend-related files, adding third-party dependencies, or modifying root environment/config files.
 - 🚫 **Never:** Commit secrets, environment credentials (`.env`), or modify files inside `node_modules/`. Run any destructive commands. Add unnecessary codes. Add another abstraction.

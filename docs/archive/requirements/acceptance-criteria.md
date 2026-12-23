@@ -2,9 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active Baseline (Project Realignment) |
+| **Status** | Active Blueprint |
 | **Last Verified** | 2026-12-19 |
-| **Baseline** | Working tree on `master` (HEAD `9ca6a7e` + Waves 1–4, Audit Phases 1–4, and Pre-Commit Gap Closure) |
 | **Source of Truth** | `apps/api/src/modules/**`, `apps/api/src/main.ts`, `apps/api/src/commons/**`, `apps/api/src/infrastructure/**`, `apps/api/test/app.e2e-spec.ts`, `packages/shared-schemas/src/**`, `apps/web/src/features/**`, `apps/web/src/app/**`, `.github/workflows/ci.yml` |
 | **Related Docs** | [Functional Requirements](./functional-requirements.md), [Non-Functional Requirements](./non-functional-requirements.md), [Testing Strategy](../engineering/testing-strategy.md), [API Design](../architecture/api-design.md), [Security](../architecture/security.md), [Known Issues](../project-management/known-issues.md) |
 
@@ -40,13 +39,13 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 - **Happy Path:**
   - **Given** a registered user with valid email and password
   - **When** `POST /auth/signin` is submitted from `FRONTEND_URL`
-  - **Then** login failure counters for `ip:<ip>` and `email:<email>` reset, `access_token` HttpOnly cookie (`maxAge: 86,400,000ms`) is issued, and UI navigates to `/dashboard`.
+  - **Then** `login` (`ip:email`) and `loginEmail` (`email`) reset (**not** `loginIp`), `access_token` HttpOnly cookie (`maxAge: 86,400,000ms`) is issued, and UI navigates to `/dashboard`.
 - **Auth & Rate-Limit Denials:**
   - **Given** an unknown email or incorrect password
   - **When** `POST /auth/signin` is called
-  - **Then** the server runs dummy/real bcrypt compare, increments both `ip:<ip>` and `email:<email>` failure counters, and responds `401 Unauthorized` (`"Invalid credentials. Please check and try again."`).
-  - **Given** 5 prior failed login attempts for an IP or email within `900s`
-  - **When** a 6th `POST /auth/signin` is sent
+  - **Then** the server runs dummy/real bcrypt compare, consumes `1` point across all `3` login buckets (`login`: `5`, `loginIp`: `20`, `loginEmail`: `20` per `900s`), and responds `401 Unauthorized` (`"Invalid credentials. Please check and try again."`).
+  - **Given** `5` failed attempts for an `ip:email` pair (or `20` for an IP / email) within `900s`
+  - **When** another `POST /auth/signin` is sent
   - **Then** `checkLoginAllowed` blocks with `429 Too Many Requests` and `Retry-After`.
 
 #### AC-FR-AUTH-003 (`FR-AUTH-003`) — Session Guard & `sessionVersion`
@@ -66,7 +65,7 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 - **Happy Path:**
   - **Given** an authenticated user with active REST cookie and Socket.IO connection
   - **When** confirming sign-out (`POST /auth/signout` from `FRONTEND_URL`)
-  - **Then** `User.sessionVersion` increments by `1`, all sockets in `user_<userId>` disconnect, `access_token` cookie clears, TanStack Query cache clears, and UI navigates to `/`.
+  - **Then** `User.sessionVersion` increments by `1`, all sockets in `user_<userId>` disconnect, `access_token` cookie clears, and the browser runs `queryClient.cancelQueries()` followed by `window.location.replace("/")` (`queryClient.clear()` runs only on the non-`window` fallback branch).
 - **CSRF Denial:**
   - **Given** a `POST /auth/signout` request carrying `access_token` cookie without matching `Origin` header
   - **When** Express origin middleware inspects the request
@@ -205,7 +204,7 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 - **Happy Path & Privacy:**
   - **Given** a non-organizer member requests `GET /groups/:id` for a group they belong to
   - **When** `GroupsCoreService.getGroupById` maps `memberships`
-  - **Then** their own `user.paymentAccounts` is returned, while other members' `user.paymentAccounts` fields are omitted; an Organizer receives all members' `user.paymentAccounts`.
+  - **Then** `inviteCode` is omitted, their own `user.paymentAccounts` is returned while other members' `user.paymentAccounts` are omitted, and payment proof/ref/rejection fields plus round disbursement proof/ref/notes are stripped for peers (Organizers receive full records; new `Activity.description` writes omit ref/reason/notes — `GAP-001`, fixed `2026-12-20`, uncommitted).
 - **Authorization Denial:**
   - **Given** an authenticated user who is neither `organizerId` nor a member calls `GET /groups/:id`
   - **When** `GroupsRepository.getGroupById` queries
@@ -225,6 +224,8 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
   - **Then** backend rejects with `409 Conflict`.
   - **Given** a non-organizer member calling `PATCH /groups/:id`
   - **Then** backend rejects with `403 Forbidden`.
+  - **Given** a completed group
+  - **Then** backend rejects `PATCH /groups/:id` with `409 Conflict` (`"Cannot edit a group whose cycle has already completed"`).
 
 #### AC-FR-GRP-007 (`FR-GRP-007`) — Pre-Start Group Deletion
 - **Happy Path:**
@@ -232,9 +233,9 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
   - **When** `deleteGroup` executes
   - **Then** related `Payment`, `Round`, `Activity`, `Notification`, `Membership`, `Invite`, and `Group` records are deleted atomically.
 - **State & RBAC Denials:**
-  - **Given** a started group (`startDate !== null`) or a non-organizer caller
+  - **Given** a started group (`startDate !== null`), another member still joined, or a non-organizer caller
   - **When** `DELETE /groups/:id` is called
-  - **Then** backend responds `409 Conflict` (started) or `403 Forbidden` (non-organizer).
+  - **Then** backend responds `409 Conflict` (started or other members joined) or `403 Forbidden` (non-organizer).
 
 #### AC-FR-GRP-008 (`FR-GRP-008`) — Free-Choosing Slot Selection
 - **Happy Path:**
@@ -252,7 +253,7 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 - **Happy Path:**
   - **Given** an unstarted group and organizer removing member `userB` via `DELETE /groups/:id/members/:memberUserId`
   - **When** `removeMember` commits
-  - **Then** `userB`'s `Membership` is deleted, any `ACCEPTED` `Invite` for `(groupId, userB)` becomes `CANCELLED`, `ROTATED` activity broadcasts, and `userB` sockets leave room `groupId`.
+  - **Then** `userB`'s `Membership` is deleted, any `ACCEPTED` or `PENDING` `Invite` for `(groupId, userB)` becomes `CANCELLED`, `ROTATED` activity broadcasts, and `userB` sockets leave room `groupId`.
 - **State & RBAC Rejections:**
   - **Given** a started group -> `409 Conflict`; caller is not organizer or `memberUserId === organizerUserId` -> `403 Forbidden`; target not a member -> `404 Not Found`.
 
@@ -399,13 +400,13 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 - **Happy Path:**
   - **Given** an authenticated member in active non-completed groups
   - **When** calling `GET /payments/nearest-due`
-  - **Then** response returns earliest unverified round's `dueDate` & base `nextContributionAmount`, `activeGroupsCount`, and earliest unreceived beneficiary `nextPayoutDate` & `nextPayoutAmount` (or `0`/`""`/`null` when none).
+  - **Then** response returns earliest unverified round's `dueDate` & `totalAmount` (`nextContributionAmount`: base + accrued penalty + one-time organizer fee), `activeGroupsCount`, and earliest unreceived beneficiary `nextPayoutDate` & `nextPayoutAmount` (or `0`/`""`/`null` when none).
 
-#### AC-FR-PAY-008 (`FR-PAY-008`) — Parked S3 Uploads Infrastructure
-- **Parked Post-MVP Boundary:**
-  - **Given** `S3Module` / `S3Service` stays parked Post-MVP (`UploadsModule` and `Membership` preference columns removed)
-  - **When** inspecting active NestJS routes
-  - **Then** zero upload presign routes are exposed and proofs use the `4` `8mb` base64 JSON routes (`POST /payments`, `POST /payments/disbursements`, `PATCH /payments/:id/rejection`, `PATCH /users/me/profile`); invoking `S3Service` without `AWS_*` env vars throws `503 ServiceUnavailableException`.
+#### AC-FR-PAY-008 (`FR-PAY-008`) — Presigned S3 Uploads & S3 Object Validation
+- **Happy Path & Security Boundaries:**
+  - **Given** an authenticated user with valid resource permission calling `POST /uploads/presign`
+  - **When** uploading an EXIF-stripped JPEG/PNG/WebP `Blob` to the returned `300s` presigned `PUT` URL and submitting the `{resources}/{userId}/{category}/{uuid}.{ext}` key to the target mutation
+  - **Then** `UploadsService.validateUploadedImage` verifies prefix ownership, S3 `HeadObject` size/MIME, and 12-byte magic bytes before saving (auto-deleting invalid S3 objects and rejecting with `400`/`403`); read routes return `300s` signed download URLs after peer redaction.
 
 ---
 
@@ -443,9 +444,9 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 
 #### AC-FR-OUT-004 (`FR-OUT-004`) — Advance Payout Request
 - **Out-of-Scope Boundary:**
-  - **Given** `requestAdvancePayoutSchema` in `shared-schemas`
-  - **When** inspecting `PaymentsController` and `GroupTurnShowcase`
-  - **Then** no endpoint or UI exists for advance payout requests; payouts remain strictly sequential (`AC-FR-OUT-001`).
+  - **Given** no advance-payout schema, endpoint, or UI exists in the repo
+  - **When** inspecting `payout.schema.ts`, `PaymentsController`, and `GroupTurnShowcase`
+  - **Then** payouts remain strictly sequential (`AC-FR-OUT-001`).
 
 ---
 
@@ -504,7 +505,7 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 
 #### AC-FR-NOTIF-005 (`FR-NOTIF-005`) — Scheduled Reminder Notifications
 - **Out-of-Scope Boundary:**
-  - **Given** `NotificationType.REMINDER` in schema/mappers
+  - **Given** `NotificationType.REMINDER` reserved in Prisma schema and `shared-schemas` (UI branches removed)
   - **When** checking backend modules
   - **Then** no cron or scheduler emits `REMINDER` notifications yet.
 
@@ -585,7 +586,7 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 - **AC-NFR-SEC-003 (`NFR-SEC-003`):** *Given* a valid JWT whose user subsequently signs out, changes email, or changes password, *When* reusing the old `access_token` on HTTP or WebSocket, *Then* `sessionVersion` mismatch rejects with `401` / `"Unauthorized"`, and expired WS tokens auto-disconnect via `expiryTimer`.
 - **AC-NFR-SEC-004 (`NFR-SEC-004`):** *Given* an unauthorized role/user calling organizer/beneficiary/member-scoped routes or `join-group` WS event, *When* checked, *Then* access is denied (`403`/`404` or WS ignore) and peers never receive `inviteCode`, other members' `paymentAccounts`, receipts, or disbursement proofs.
 - **AC-NFR-SEC-005 (`NFR-SEC-005`):** *Given* unknown JSON keys on strict DTOs, malformed UUIDs, spoofed/SVG/HTML data URLs, or invalid `x-request-id` values, *When* processed, *Then* DTOs/UUIDs fail with `400`, bad data URLs fail magic-byte validation, receipts strip EXIF via `<canvas>`, and invalid `x-request-id` is replaced with a fresh UUID.
-- **AC-NFR-SEC-006 (`NFR-SEC-006`):** *Given* exceeded quotas across any of the `12` buckets in [Security Architecture](../architecture/security.md#61-redis-backed-rate-limiting-with-in-memory-fallback), *When* another request arrives (whether Redis is online or using `RateLimiterMemory` fallback), *Then* backend responds `429` with `Retry-After` header and `retryAfterSeconds`.
+- **AC-NFR-SEC-006 (`NFR-SEC-006`):** *Given* exceeded quotas across any of the `13` buckets in [Security Architecture](../architecture/security.md#61-redis-backed-rate-limiting-with-in-memory-fallback), *When* another request arrives (whether Redis is online or using `RateLimiterMemory` fallback), *Then* backend responds `429` with `Retry-After` header and `retryAfterSeconds`.
 
 ### 3.2 Reliability (`AC-NFR-REL-*`)
 - **AC-NFR-REL-001 (`NFR-REL-001`):** *Given* concurrent requests to join last group slot, claim same `FREECHOOSING` slot, double-verify a payment, double-disburse, or double-confirm a round, *When* executed concurrently against PostgreSQL, *Then* `FOR UPDATE` row locks + `updateMany` CAS ensure exactly one succeeds and conflicting calls return `409 Conflict`.
@@ -595,7 +596,7 @@ Every requirement in [Functional Requirements](./functional-requirements.md) and
 
 ### 3.3 Performance (`AC-NFR-PERF-*`)
 - **AC-NFR-PERF-001 (`NFR-PERF-001`):** *Given* the database schema in [Database Schema](../architecture/db-schema.md), *When* querying pending payments, groups, activities, notifications, or pending invites, *Then* composite/partial indexes exist and repositories enforce `take` caps (`100` / `50` / `20`).
-- **AC-NFR-PERF-002 (`NFR-PERF-002`):** *Given* a `150kb` JSON body sent to `POST /auth/signin` or `POST /users` vs the `4` `LARGE_BODY_ROUTES`, *When* processed by Express body parsers, *Then* non-upload routes reject with `413 Payload Too Large` (`100kb` limit) while `LARGE_BODY_ROUTES` accept payloads up to `8mb`.
+- **AC-NFR-PERF-002 (`NFR-PERF-002`):** *Given* a `150kb` JSON body sent to `POST /auth/signin`, `POST /users`, or `PATCH /users/me/profile`, *When* processed by Express body parsers, *Then* all routes reject with `413 Payload Too Large` (`100kb` uniform JSON limit).
 - **AC-NFR-PERF-003 (`NFR-PERF-003`):** *Given* a browser session in `(protected)` routes, *When* Socket.IO connects, *Then* it uses WebSocket transport only (`transports: ["websocket"]`), caches groups for `5m` (`staleTime`), and refreshes via event invalidation instead of continuous REST polling for activities.
 - **AC-NFR-PERF-004 (`NFR-PERF-004`):** *Given* latency/throughput SLAs and S3 migration trigger are `[TBD — Owner Decision Required]`, *When* owner establishes numerical targets, *Then* load/performance benchmark criteria will be added here.
 
