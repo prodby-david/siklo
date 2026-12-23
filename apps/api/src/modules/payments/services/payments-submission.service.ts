@@ -160,6 +160,20 @@ export class PaymentsSubmissionService {
         );
       }
 
+      if (normalizedProofUrl) {
+        const isProofKeyInUse =
+          await this.paymentsRepository.hasPaymentWithProofKey(
+            normalizedProofUrl,
+            existingPayment?.id,
+            tx,
+          );
+        if (isProofKeyInUse) {
+          throw new ConflictException(
+            'This payment proof image is already used by another payment.',
+          );
+        }
+      }
+
       const now = new Date();
       const penaltyReferenceTime = existingPayment?.createdAt
         ? new Date(Math.min(now.getTime(), existingPayment.createdAt.getTime()))
@@ -267,6 +281,27 @@ export class PaymentsSubmissionService {
         tx,
       );
 
+      const previousProofUrl =
+        existingPayment?.proofUrl &&
+        existingPayment.proofUrl !== normalizedProofUrl &&
+        !(await this.paymentsRepository.hasPaymentWithProofKey(
+          existingPayment.proofUrl,
+          undefined,
+          tx,
+        ))
+          ? existingPayment.proofUrl
+          : null;
+
+      const previousRejectionProofUrl =
+        existingPayment?.rejectionProofUrl &&
+        !(await this.paymentsRepository.hasPaymentWithProofKey(
+          existingPayment.rejectionProofUrl,
+          undefined,
+          tx,
+        ))
+          ? existingPayment.rejectionProofUrl
+          : null;
+
       return {
         savedPayment,
         cycleNumber: round.cycleNumber,
@@ -276,15 +311,12 @@ export class PaymentsSubmissionService {
         organizerId: group.organizerId,
         memberName: membership.user.name,
         isOrganizerPayment,
-        previousProofUrl: existingPayment?.proofUrl ?? null,
-        previousRejectionProofUrl: existingPayment?.rejectionProofUrl ?? null,
+        previousProofUrl,
+        previousRejectionProofUrl,
       };
     });
 
-    if (
-      result.previousProofUrl &&
-      result.previousProofUrl !== normalizedProofUrl
-    ) {
+    if (result.previousProofUrl) {
       await this.s3Service.deleteObjectSafely(result.previousProofUrl);
     }
 
@@ -386,6 +418,20 @@ export class PaymentsSubmissionService {
 
     const { updatedPayment, activity } = await this.prisma.$transaction(
       async (tx) => {
+        if (normalizedRejectionProofUrl) {
+          const isProofKeyInUse =
+            await this.paymentsRepository.hasPaymentWithProofKey(
+              normalizedRejectionProofUrl,
+              paymentId,
+              tx,
+            );
+          if (isProofKeyInUse) {
+            throw new ConflictException(
+              'This rejection proof image is already used by another payment.',
+            );
+          }
+        }
+
         const rejected =
           await this.paymentsRepository.updatePaymentStatusRejected(
             paymentId,

@@ -294,6 +294,22 @@ export class PaymentsRepository {
     });
   }
 
+  async hasPaymentWithProofKey(
+    proofKey: string,
+    excludePaymentId?: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    const db = tx ?? this.prisma;
+    const match = await db.payment.findFirst({
+      where: {
+        ...(excludePaymentId ? { id: { not: excludePaymentId } } : {}),
+        OR: [{ proofUrl: proofKey }, { rejectionProofUrl: proofKey }],
+      },
+      select: { id: true },
+    });
+    return match !== null;
+  }
+
   async resubmitPaymentRecord(
     id: string,
     allowedCurrentStatuses: PaymentStatus[],

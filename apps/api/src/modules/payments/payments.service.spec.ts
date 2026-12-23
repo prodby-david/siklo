@@ -32,6 +32,7 @@ describe('Payments modules', () => {
     createPayment: jest.Mock;
     findPaymentByGroupRoundAndUser: jest.Mock;
     findPriorVerifiedOrganizerFeePayment: jest.Mock;
+    hasPaymentWithProofKey: jest.Mock;
     resubmitPaymentRecord: jest.Mock;
     findVerifiedPaymentsByRoundId: jest.Mock;
     findGroupCompletionState: jest.Mock;
@@ -71,6 +72,7 @@ describe('Payments modules', () => {
       createPayment: jest.fn(),
       findPaymentByGroupRoundAndUser: jest.fn(),
       findPriorVerifiedOrganizerFeePayment: jest.fn().mockResolvedValue(null),
+      hasPaymentWithProofKey: jest.fn().mockResolvedValue(false),
       resubmitPaymentRecord: jest.fn(),
       findVerifiedPaymentsByRoundId: jest.fn().mockResolvedValue([]),
       findGroupCompletionState: jest.fn().mockResolvedValue(null),
@@ -1229,6 +1231,515 @@ describe('Payments modules', () => {
       expect(s3Service.deleteObjectSafely).toHaveBeenCalledWith(oldProofKey);
       expect(s3Service.deleteObjectSafely).toHaveBeenCalledWith(
         oldRejectionKey,
+      );
+    });
+
+    it('does not delete a shared proof file still used by another verified payment when a rejected payment is resubmitted', async () => {
+      const proofA =
+        'groups/member-1/payment-proof/11111111-1111-4111-8111-111111111111.jpg';
+      const proofB =
+        'groups/member-1/payment-proof/22222222-2222-4222-8222-222222222222.jpg';
+      const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+      const s3Objects = new Map<string, Uint8Array>([
+        [proofA, jpegBytes],
+        [proofB, jpegBytes],
+      ]);
+
+      const group = {
+        id: 'group-1',
+        organizerId: 'org-1',
+        startDate: new Date('2026-12-01T00:00:00.000Z'),
+        contributionAmount: 1000,
+        maxMembers: 1,
+        gracePeriodDays: 0,
+        latePenaltyAmount: 0,
+        organizerFeeAmount: 0,
+        allowedPaymentMethods: ['E_WALLET'],
+        memberships: [
+          {
+            userId: 'member-1',
+            groupId: 'group-1',
+            user: { id: 'member-1', name: 'Member 1' },
+          },
+        ],
+      };
+
+      const rounds = [
+        {
+          id: 'round-1',
+          groupId: 'group-1',
+          cycleNumber: 1,
+          roundNumber: 1,
+          status: 'PENDING',
+          targetDate: new Date('2026-12-31T00:00:00.000Z'),
+        },
+        {
+          id: 'round-2',
+          groupId: 'group-1',
+          cycleNumber: 1,
+          roundNumber: 2,
+          status: 'PENDING',
+          targetDate: new Date('2027-01-31T00:00:00.000Z'),
+        },
+      ];
+
+      type StoredPayment = {
+        id: string;
+        groupId: string;
+        roundId: string;
+        userId: string;
+        paymentMethod: string;
+        baseAmount: number;
+        penaltyAmount: number;
+        organizerFeeAmount: number;
+        totalAmount: number;
+        referenceNumber?: string | null;
+        proofUrl: string | null;
+        status: string;
+        verificationSource?: string | null;
+        verifiedAt?: Date | null;
+        rejectionReason?: string | null;
+        rejectionProofUrl?: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+      };
+
+      type CreatePaymentInput = {
+        groupId: string;
+        roundId: string;
+        userId: string;
+        paymentMethod: string;
+        baseAmount: number;
+        penaltyAmount: number;
+        organizerFeeAmount?: number;
+        totalAmount: number;
+        referenceNumber?: string | null;
+        proofUrl?: string | null;
+        status: string;
+        verificationSource?: string | null;
+        verifiedAt?: Date | null;
+        rejectionReason?: string | null;
+        rejectionProofUrl?: string | null;
+      };
+
+      const payments: StoredPayment[] = [];
+      let tick = new Date('2026-12-05T00:00:00.000Z').getTime();
+
+      const localPrisma = {
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        $transaction: jest.fn(
+          async (cb: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+            cb(localPrisma),
+        ),
+        group: {
+          findUnique: jest.fn(async ({ where }: { where: { id: string } }) =>
+            where.id === group.id ? group : null,
+          ),
+        },
+        membership: {
+          findUnique: jest.fn(
+            async ({
+              where,
+            }: {
+              where: { userId_groupId: { userId: string; groupId: string } };
+            }) =>
+              group.memberships.find(
+                (m) =>
+                  m.userId === where.userId_groupId.userId &&
+                  m.groupId === where.userId_groupId.groupId,
+              ) ?? null,
+          ),
+        },
+        round: {
+          findUnique: jest.fn(
+            async ({ where }: { where: { id: string } }) =>
+              rounds.find((r) => r.id === where.id) ?? null,
+          ),
+          findMany: jest.fn(async ({ where }: { where: { groupId: string } }) =>
+            rounds
+              .filter((r) => r.groupId === where.groupId)
+              .map((r) => ({
+                ...r,
+                _count: {
+                  payments: payments.filter(
+                    (p) => p.roundId === r.id && p.status === 'VERIFIED',
+                  ).length,
+                },
+              })),
+          ),
+        },
+        payment: {
+          create: jest.fn(async ({ data }: { data: CreatePaymentInput }) => {
+            tick += 1000;
+            const now = new Date(tick);
+            const created: StoredPayment = {
+              id: `pay-${payments.length + 1}`,
+              groupId: data.groupId,
+              roundId: data.roundId,
+              userId: data.userId,
+              paymentMethod: data.paymentMethod,
+              baseAmount: data.baseAmount,
+              penaltyAmount: data.penaltyAmount,
+              organizerFeeAmount: data.organizerFeeAmount ?? 0,
+              totalAmount: data.totalAmount,
+              referenceNumber: data.referenceNumber ?? null,
+              proofUrl: data.proofUrl ?? null,
+              status: data.status,
+              verificationSource: data.verificationSource ?? null,
+              verifiedAt: data.verifiedAt ?? null,
+              rejectionReason: data.rejectionReason ?? null,
+              rejectionProofUrl: data.rejectionProofUrl ?? null,
+              createdAt: now,
+              updatedAt: now,
+            };
+            payments.push(created);
+            return { ...created };
+          }),
+          findFirst: jest.fn(
+            async ({
+              where,
+            }: {
+              where: {
+                id?: { not: string };
+                groupId?: string;
+                roundId?: string;
+                userId?: string;
+                status?: string;
+                organizerFeeAmount?: { gt: number };
+                OR?: Array<{ proofUrl?: string; rejectionProofUrl?: string }>;
+              };
+            }) => {
+              const found = payments.find(
+                (p) =>
+                  (where.id?.not === undefined || p.id !== where.id.not) &&
+                  (where.groupId === undefined ||
+                    p.groupId === where.groupId) &&
+                  (where.roundId === undefined ||
+                    p.roundId === where.roundId) &&
+                  (where.userId === undefined || p.userId === where.userId) &&
+                  (where.status === undefined || p.status === where.status) &&
+                  (where.organizerFeeAmount === undefined ||
+                    p.organizerFeeAmount > where.organizerFeeAmount.gt) &&
+                  (where.OR === undefined ||
+                    where.OR.some(
+                      (clause) =>
+                        (clause.proofUrl !== undefined &&
+                          p.proofUrl === clause.proofUrl) ||
+                        (clause.rejectionProofUrl !== undefined &&
+                          p.rejectionProofUrl === clause.rejectionProofUrl),
+                    )),
+              );
+              return found ? { ...found } : null;
+            },
+          ),
+          findUnique: jest.fn(
+            async ({
+              where,
+              include,
+            }: {
+              where: { id: string };
+              include?: unknown;
+            }) => {
+              const found = payments.find((p) => p.id === where.id);
+              if (!found) return null;
+              if (!include) return { ...found };
+              return {
+                ...found,
+                group: { id: group.id, organizerId: group.organizerId },
+                user: { id: 'member-1', name: 'Member 1' },
+                round: rounds.find((r) => r.id === found.roundId) ?? null,
+              };
+            },
+          ),
+          updateMany: jest.fn(
+            async ({
+              where,
+              data,
+            }: {
+              where: {
+                id: string;
+                status: string | { in: string[] };
+                updatedAt?: Date;
+              };
+              data: Partial<StoredPayment>;
+            }) => {
+              const found = payments.find((p) => {
+                if (p.id !== where.id) return false;
+                const statusMatches =
+                  typeof where.status === 'string'
+                    ? p.status === where.status
+                    : where.status.in.includes(p.status);
+                const updatedAtMatches =
+                  !where.updatedAt ||
+                  p.updatedAt.getTime() === where.updatedAt.getTime();
+                return statusMatches && updatedAtMatches;
+              });
+              if (!found) return { count: 0 };
+              tick += 1000;
+              Object.assign(found, data, { updatedAt: new Date(tick) });
+              return { count: 1 };
+            },
+          ),
+        },
+      };
+
+      const localS3Service = {
+        headObject: jest.fn(async (key: string) => {
+          const obj = s3Objects.get(key);
+          if (!obj) throw new Error('NotFound');
+          return { ContentType: 'image/jpeg', ContentLength: obj.length };
+        }),
+        readObjectHeaderBytes: jest.fn(
+          async (key: string, byteCount = 12) =>
+            s3Objects.get(key)?.slice(0, byteCount) ?? new Uint8Array(),
+        ),
+        deleteObjectSafely: jest.fn(async (key: string | null | undefined) => {
+          if (key) s3Objects.delete(key);
+        }),
+      };
+
+      const localModule = await Test.createTestingModule({
+        providers: [
+          PaymentsSubmissionService,
+          PaymentsRepository,
+          UploadsService,
+          { provide: PrismaService, useValue: localPrisma },
+          { provide: S3Service, useValue: localS3Service },
+          { provide: ActivityService, useValue: activityService },
+          { provide: NotificationsService, useValue: notificationsService },
+        ],
+      }).compile();
+
+      const localSubmissionService = localModule.get(PaymentsSubmissionService);
+
+      const payment1 = await localSubmissionService.submitPayment(
+        {
+          roundId: 'round-1',
+          paymentMethod: 'E_WALLET',
+          referenceNumber: 'REF-PAY-1',
+          proofUrl: proofA,
+        },
+        'member-1',
+      );
+      await localSubmissionService.verifyPayment(payment1.payment.id, 'org-1');
+
+      const payment2 = {
+        payment: await localPrisma.payment.create({
+          data: {
+            groupId: 'group-1',
+            roundId: 'round-2',
+            userId: 'member-1',
+            paymentMethod: 'E_WALLET',
+            baseAmount: 1000,
+            penaltyAmount: 0,
+            organizerFeeAmount: 0,
+            totalAmount: 1000,
+            referenceNumber: 'REF-PAY-2',
+            proofUrl: proofA,
+            status: 'PENDING',
+          },
+        }),
+      };
+      await localSubmissionService.rejectPayment(
+        payment2.payment.id,
+        { rejectionReason: 'Receipt belongs to previous round' },
+        'org-1',
+      );
+
+      await localSubmissionService.submitPayment(
+        {
+          roundId: 'round-2',
+          paymentMethod: 'E_WALLET',
+          referenceNumber: 'REF-PAY-2B',
+          proofUrl: proofB,
+        },
+        'member-1',
+      );
+
+      expect(payments).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: payment1.payment.id,
+            status: 'VERIFIED',
+            proofUrl: proofA,
+          }),
+          expect.objectContaining({
+            id: payment2.payment.id,
+            status: 'PENDING',
+            proofUrl: proofB,
+          }),
+        ]),
+      );
+      expect(localS3Service.deleteObjectSafely).not.toHaveBeenCalledWith(
+        proofA,
+      );
+    });
+
+    it('rejects reusing a proof key already used by another payment for both payment and rejection proofs', async () => {
+      const reusedProofKey =
+        'groups/member-1/payment-proof/11111111-1111-4111-8111-111111111111.jpg';
+      const reusedRejectionKey =
+        'groups/org-1/rejection-proof/22222222-2222-4222-8222-222222222222.jpg';
+
+      paymentsRepository.findRoundByRoundId.mockResolvedValue({
+        id: 'round-2',
+        groupId: 'group-1',
+        cycleNumber: 1,
+        roundNumber: 2,
+        status: 'PENDING',
+        targetDate: new Date('2027-01-31T00:00:00.000Z'),
+      });
+      paymentsRepository.findGroupByGroupId.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'org-1',
+        startDate: new Date('2026-12-01T00:00:00.000Z'),
+        contributionAmount: 1000,
+        maxMembers: 1,
+        gracePeriodDays: 0,
+        latePenaltyAmount: 0,
+        organizerFeeAmount: 0,
+        allowedPaymentMethods: ['E_WALLET'],
+        memberships: [{ userId: 'member-1' }],
+      });
+      paymentsRepository.findMembership.mockResolvedValue({
+        userId: 'member-1',
+        user: { id: 'member-1', name: 'Member 1' },
+      });
+      paymentsRepository.findRoundsWithVerifiedPaymentCounts.mockResolvedValue([
+        {
+          id: 'round-2',
+          cycleNumber: 1,
+          roundNumber: 2,
+          status: 'PENDING',
+          _count: { payments: 0 },
+        },
+      ]);
+      paymentsRepository.findPaymentByGroupRoundAndUser.mockResolvedValue(null);
+      paymentsRepository.hasPaymentWithProofKey.mockResolvedValueOnce(true);
+
+      await expect(
+        submissionService.submitPayment(
+          {
+            roundId: 'round-2',
+            paymentMethod: 'E_WALLET',
+            referenceNumber: 'REF-REUSED',
+            proofUrl: reusedProofKey,
+          },
+          'member-1',
+        ),
+      ).rejects.toThrow(ConflictException);
+      expect(paymentsRepository.hasPaymentWithProofKey).toHaveBeenCalledWith(
+        reusedProofKey,
+        undefined,
+        expect.anything(),
+      );
+      expect(paymentsRepository.createPayment).not.toHaveBeenCalled();
+      expect(paymentsRepository.resubmitPaymentRecord).not.toHaveBeenCalled();
+      expect(s3Service.deleteObjectSafely).not.toHaveBeenCalled();
+
+      paymentsRepository.findPaymentById.mockResolvedValue({
+        id: 'pay-2',
+        userId: 'member-1',
+        groupId: 'group-1',
+        totalAmount: 1000,
+        status: 'PENDING',
+        updatedAt: new Date('2026-12-05T00:00:00.000Z'),
+        group: { organizerId: 'org-1' },
+        user: { name: 'Member 1' },
+        round: { cycleNumber: 1, roundNumber: 2 },
+      });
+      paymentsRepository.hasPaymentWithProofKey.mockResolvedValueOnce(true);
+
+      await expect(
+        submissionService.rejectPayment(
+          'pay-2',
+          {
+            rejectionReason: 'Duplicate rejection screenshot',
+            rejectionProofUrl: reusedRejectionKey,
+          },
+          'org-1',
+        ),
+      ).rejects.toThrow(ConflictException);
+      expect(paymentsRepository.hasPaymentWithProofKey).toHaveBeenCalledWith(
+        reusedRejectionKey,
+        'pay-2',
+        expect.anything(),
+      );
+      expect(
+        paymentsRepository.updatePaymentStatusRejected,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('does not delete previous rejectionProofUrl on resubmission when another payment still references it', async () => {
+      const oldProofKey =
+        'groups/member-1/payment-proof/11111111-1111-4111-8111-111111111111.jpg';
+      const sharedRejectionKey =
+        'groups/org-1/rejection-proof/22222222-2222-4222-8222-222222222222.jpg';
+      const newProofKey =
+        'groups/member-1/payment-proof/33333333-3333-4333-8333-333333333333.jpg';
+
+      paymentsRepository.findRoundByRoundId.mockResolvedValue({
+        id: 'round-1',
+        groupId: 'group-1',
+        cycleNumber: 1,
+        roundNumber: 1,
+        status: 'PENDING',
+        targetDate: new Date('2026-12-31T00:00:00.000Z'),
+      });
+      paymentsRepository.findGroupByGroupId.mockResolvedValue({
+        id: 'group-1',
+        organizerId: 'org-1',
+        startDate: new Date('2026-12-01T00:00:00.000Z'),
+        contributionAmount: 1000,
+        maxMembers: 1,
+        gracePeriodDays: 0,
+        latePenaltyAmount: 0,
+        organizerFeeAmount: 0,
+        allowedPaymentMethods: ['E_WALLET'],
+        memberships: [{ userId: 'member-1' }],
+      });
+      paymentsRepository.findMembership.mockResolvedValue({
+        userId: 'member-1',
+        user: { id: 'member-1', name: 'Member 1' },
+      });
+      paymentsRepository.findRoundsWithVerifiedPaymentCounts.mockResolvedValue([
+        {
+          id: 'round-1',
+          cycleNumber: 1,
+          roundNumber: 1,
+          status: 'PENDING',
+          _count: { payments: 0 },
+        },
+      ]);
+      paymentsRepository.findPaymentByGroupRoundAndUser.mockResolvedValue({
+        id: 'pay-2',
+        status: 'REJECTED',
+        proofUrl: oldProofKey,
+        rejectionProofUrl: sharedRejectionKey,
+        createdAt: new Date('2026-12-05T00:00:00.000Z'),
+      });
+      paymentsRepository.resubmitPaymentRecord.mockResolvedValue({
+        id: 'pay-2',
+        proofUrl: newProofKey,
+        status: 'PENDING',
+      });
+      paymentsRepository.hasPaymentWithProofKey.mockImplementation(
+        async (key: string) => key === sharedRejectionKey,
+      );
+
+      await submissionService.submitPayment(
+        {
+          roundId: 'round-1',
+          paymentMethod: 'E_WALLET',
+          referenceNumber: 'REF-NEW',
+          proofUrl: newProofKey,
+        },
+        'member-1',
+      );
+
+      expect(s3Service.deleteObjectSafely).toHaveBeenCalledWith(oldProofKey);
+      expect(s3Service.deleteObjectSafely).not.toHaveBeenCalledWith(
+        sharedRejectionKey,
       );
     });
   });

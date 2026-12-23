@@ -3,11 +3,12 @@ import { PrismaService } from '@/database/prisma.service';
 
 describe('PaymentsRepository', () => {
   const findMany = jest.fn().mockResolvedValue([]);
+  const findFirst = jest.fn();
   const roundFindMany = jest.fn().mockResolvedValue([]);
   const updateMany = jest.fn();
   const findUnique = jest.fn();
   const prisma = {
-    payment: { findMany, updateMany, findUnique },
+    payment: { findMany, findFirst, updateMany, findUnique },
     group: { findMany },
     round: { findMany: roundFindMany },
   } as unknown as PrismaService;
@@ -199,5 +200,41 @@ describe('PaymentsRepository', () => {
       },
     });
     expect(result).toEqual(rounds);
+  });
+
+  it('checks both proofUrl and rejectionProofUrl in hasPaymentWithProofKey with optional excludePaymentId', async () => {
+    findFirst.mockResolvedValueOnce({ id: 'payment-1' });
+
+    await expect(
+      repository.hasPaymentWithProofKey('groups/u1/payment-proof/a.jpg'),
+    ).resolves.toBe(true);
+    expect(findFirst).toHaveBeenLastCalledWith({
+      where: {
+        OR: [
+          { proofUrl: 'groups/u1/payment-proof/a.jpg' },
+          { rejectionProofUrl: 'groups/u1/payment-proof/a.jpg' },
+        ],
+      },
+      select: { id: true },
+    });
+
+    findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      repository.hasPaymentWithProofKey(
+        'groups/org-1/rejection-proof/r.jpg',
+        'payment-2',
+      ),
+    ).resolves.toBe(false);
+    expect(findFirst).toHaveBeenLastCalledWith({
+      where: {
+        id: { not: 'payment-2' },
+        OR: [
+          { proofUrl: 'groups/org-1/rejection-proof/r.jpg' },
+          { rejectionProofUrl: 'groups/org-1/rejection-proof/r.jpg' },
+        ],
+      },
+      select: { id: true },
+    });
   });
 });
