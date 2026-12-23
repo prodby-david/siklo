@@ -18,6 +18,9 @@ export default function useSignup() {
     formState: { errors, isSubmitting },
   } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
+    defaultValues: {
+      acceptedPolicies: false,
+    },
   });
 
   const router = useRouter();

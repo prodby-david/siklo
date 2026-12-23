@@ -130,6 +130,7 @@ describe("createUserSchema and userProfileSettingSchema", () => {
       password: "password123",
       contactNumber: "09171234567",
       avatarUrl: "data:image/png;base64,iVBORw0KGgo",
+      acceptedPolicies: true,
     });
     assert.equal("avatarUrl" in signupParsed, false);
 
@@ -150,8 +151,11 @@ describe("createUserSchema and userProfileSettingSchema", () => {
     };
 
     assert.equal(
-      createUserSchema.safeParse({ ...validBase, password: "password123" })
-        .success,
+      createUserSchema.safeParse({
+        ...validBase,
+        password: "password123",
+        acceptedPolicies: true,
+      }).success,
       true,
     );
     assert.equal(userProfileSettingSchema.safeParse(validBase).success, true);
@@ -162,6 +166,7 @@ describe("createUserSchema and userProfileSettingSchema", () => {
           ...validBase,
           password: "password123",
           contactNumber: invalidContact,
+          acceptedPolicies: true,
         }).success,
         false,
       );
@@ -173,6 +178,31 @@ describe("createUserSchema and userProfileSettingSchema", () => {
         false,
       );
     }
+  });
+
+  it("requires acceptedPolicies on createUserSchema only", () => {
+    const validBase = {
+      name: "Juan Dela Cruz",
+      email: "juan@example.com",
+      contactNumber: "09171234567",
+    };
+
+    assert.equal(
+      createUserSchema.safeParse({
+        ...validBase,
+        password: "password123",
+      }).success,
+      false,
+    );
+    assert.equal(
+      createUserSchema.safeParse({
+        ...validBase,
+        password: "password123",
+        acceptedPolicies: false,
+      }).success,
+      false,
+    );
+    assert.equal(userProfileSettingSchema.safeParse(validBase).success, true);
   });
 });
 

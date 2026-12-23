@@ -10,6 +10,7 @@ import { UsersRepository } from './users.repository';
 import { AuthService } from '../auth/auth.service';
 import { WebsocketService } from '../websocket/websocket.service';
 import {
+  POLICY_VERSION,
   type CreateUserDTO,
   type ChangePasswordDTO,
   type UserProfileSettingDTO,
@@ -41,11 +42,20 @@ export class UsersService {
       throw new ConflictException('Email is already used.');
     }
 
-    const hashedPassword = await this.authService.hashPassword(user.password);
+    const { acceptedPolicies, ...userData } = user;
+    void acceptedPolicies;
+
+    const hashedPassword = await this.authService.hashPassword(
+      userData.password,
+    );
+    const consentTimestamp = new Date();
 
     const createdUser = await this.usersRepository.createUser({
-      ...user,
+      ...userData,
       password: hashedPassword,
+      termsAcceptedAt: consentTimestamp,
+      privacyAcceptedAt: consentTimestamp,
+      policyVersion: POLICY_VERSION,
     });
 
     const tokens = await this.authService.generateTokensForUser(

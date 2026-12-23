@@ -72,6 +72,7 @@ describe('UsersController', () => {
       email: 'juan@example.com',
       password: 'password123',
       contactNumber: '09171234567',
+      acceptedPolicies: true as const,
     };
     const result = await controller.createUser(req, dto, res);
 

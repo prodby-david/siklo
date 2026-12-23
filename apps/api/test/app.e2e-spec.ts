@@ -203,11 +203,37 @@ describe('App Integration (e2e)', () => {
         email: 'test@example.com',
         password: 'password123',
         contactNumber: '09123456789',
+        acceptedPolicies: true,
       })
       .expect(409);
 
     expect(res.body.statusCode).toBe(409);
     expect(res.body.message).toBe('Contact number is already in use.');
+  });
+
+  it('rejects POST /users without acceptedPolicies set to true', async () => {
+    await request(app.getHttpServer())
+      .post('/users')
+      .send({
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'password123',
+        contactNumber: '09123456789',
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/users')
+      .send({
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'password123',
+        contactNumber: '09123456789',
+        acceptedPolicies: false,
+      })
+      .expect(400);
+
+    expect(prismaMock.user.create).not.toHaveBeenCalled();
   });
 
   it('enforces 100kb JSON limit on non-upload routes while allowing larger upload routes', async () => {

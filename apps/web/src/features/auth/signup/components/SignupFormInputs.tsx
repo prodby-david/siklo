@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { User, Mail, Lock, Phone } from "lucide-react";
 import useSignup from "../hooks/useSignup";
 import {
@@ -7,6 +8,7 @@ import {
   PasswordInput,
   ContactNumberInput,
 } from "@/shared/components/inputs";
+import FormFieldError from "@/shared/components/feedback/FormFieldError";
 import SubmitButton from "./buttons/SubmitButton";
 
 export default function SignupFormInputs() {
@@ -79,6 +81,39 @@ export default function SignupFormInputs() {
             showPassword={showConfirmPassword}
             setShowPassword={setShowConfirmPassword}
           />
+        </div>
+
+        <div className="flex flex-col gap-1.5 pt-1">
+          <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-neutral-subtext sm:text-[13px]">
+            <input
+              type="checkbox"
+              aria-invalid={Boolean(errors.acceptedPolicies)}
+              {...register("acceptedPolicies")}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded-sm border border-neutral-border accent-brand-accent"
+            />
+            <span>
+              I am at least 18 years old and agree to the{" "}
+              <Link
+                href="/policy?tab=terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand-accent hover:text-brand-accent-hover hover:underline"
+              >
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/policy?tab=privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand-accent hover:text-brand-accent-hover hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+          <FormFieldError message={errors.acceptedPolicies?.message} />
         </div>
 
         <SubmitButton

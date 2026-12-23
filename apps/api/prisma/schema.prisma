@@ -18,6 +18,9 @@ model User {
   contactNumber  String   @unique
   createdAt      DateTime @default(now())
   sessionVersion Int      @default(0)
+  termsAcceptedAt   DateTime?
+  privacyAcceptedAt DateTime?
+  policyVersion     String?
 
   paymentAccounts Json?
 

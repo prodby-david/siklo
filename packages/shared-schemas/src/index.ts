@@ -109,6 +109,10 @@ export {
   resolveSubscriptionPlanKey,
   type SubscriptionPlanKey,
 } from "./constants/subscription-plan.constants.js";
+export {
+  POLICY_VERSION,
+  POLICY_LAST_UPDATED,
+} from "./constants/policy.constants.js";
 
 export {
   createInviteSchema,

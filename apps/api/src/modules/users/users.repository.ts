@@ -3,6 +3,15 @@ import { PrismaService } from '@/database/prisma.service';
 import { CreateUserDTO, UserProfileSettingDTO } from '@siklo/shared-schemas';
 import { Prisma } from '@/generated/prisma/client';
 
+export type CreateUserPersistenceData = Omit<
+  CreateUserDTO,
+  'acceptedPolicies'
+> & {
+  termsAcceptedAt: Date;
+  privacyAcceptedAt: Date;
+  policyVersion: string;
+};
+
 @Injectable()
 export class UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -56,7 +65,7 @@ export class UsersRepository {
     });
   }
 
-  async createUser(data: CreateUserDTO) {
+  async createUser(data: CreateUserPersistenceData) {
     return this.prisma.user.create({
       data,
       select: {

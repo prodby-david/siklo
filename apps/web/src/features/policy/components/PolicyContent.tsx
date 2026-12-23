@@ -1,3 +1,7 @@
+import {
+  POLICY_LAST_UPDATED,
+  POLICY_VERSION,
+} from "@siklo/shared-schemas";
 import type { PolicyContentProps } from "../types/policy.types";
 
 export default function PolicyContent({
@@ -12,7 +16,7 @@ export default function PolicyContent({
             {activeTab === "privacy" ? "Privacy Policy" : "Terms of Service"}
           </h2>
           <p className="siklo-label mt-2 text-neutral-subtext">
-            Last Updated: July 2, 2026
+            Last Updated: {POLICY_LAST_UPDATED} · Version {POLICY_VERSION}
           </p>
         </div>
 

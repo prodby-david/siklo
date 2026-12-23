@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { POLICY_VERSION } from '@siklo/shared-schemas';
 import { UsersService } from './users.service';
 import { UsersRepository } from './users.repository';
 import { AuthService } from '../auth/auth.service';
@@ -75,6 +76,7 @@ describe('UsersService', () => {
       email: 'john@example.com',
       password: 'password123',
       contactNumber: '09123456789',
+      acceptedPolicies: true as const,
     };
 
     it('should throw ConflictException if email is already used', async () => {
@@ -109,9 +111,19 @@ describe('UsersService', () => {
         createUserDto.password,
       );
       expect(usersRepository.createUser).toHaveBeenCalledWith({
-        ...createUserDto,
+        name: createUserDto.name,
+        email: createUserDto.email,
         password: 'hashed-password',
+        contactNumber: createUserDto.contactNumber,
+        termsAcceptedAt: expect.any(Date),
+        privacyAcceptedAt: expect.any(Date),
+        policyVersion: POLICY_VERSION,
       });
+      expect(usersRepository.createUser).toHaveBeenCalledWith(
+        expect.not.objectContaining({
+          acceptedPolicies: expect.anything(),
+        }),
+      );
       expect(authService.generateTokensForUser).toHaveBeenCalledWith(
         'user-id-123',
         0,

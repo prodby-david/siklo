@@ -26,9 +26,15 @@ export const signupBaseSchema = z.object({
   avatarUrl: safeAvatarUrlSchema,
 });
 
-export const createUserSchema = signupBaseSchema.omit({
-  avatarUrl: true,
-});
+export const createUserSchema = signupBaseSchema
+  .omit({
+    avatarUrl: true,
+  })
+  .extend({
+    acceptedPolicies: z.literal(true, {
+      error: "You must agree to the Privacy Policy and Terms of Service.",
+    }),
+  });
 
 export const userProfileSettingSchema = signupBaseSchema
   .omit({
