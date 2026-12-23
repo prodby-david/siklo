@@ -10,7 +10,8 @@
     "api:dev": "pnpm --filter api start:dev",
     "api:build": "pnpm --filter api run build",
     "api:lint": "pnpm --filter api run lint",
-    "shared:build": "pnpm --filter shared-schemas run build"
+    "shared:build": "pnpm --filter shared-schemas run build",
+    "check": "pnpm api:lint && pnpm web:lint"
   },
   "keywords": [],
   "author": "",

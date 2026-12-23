@@ -18,7 +18,6 @@ RUN pnpm shared:build
 RUN pnpm --filter api exec prisma generate
 RUN pnpm api:build
 RUN pnpm --filter api deploy --prod /production/api
-RUN if [ ! -d /production/api/node_modules/@siklo/shared-schemas/dist ]; then cp -r /builder/packages/shared-schemas/dist /production/api/node_modules/@siklo/shared-schemas/; fi
 
 FROM node:24-alpine AS runner
 
